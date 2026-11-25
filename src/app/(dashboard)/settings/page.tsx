@@ -70,6 +70,7 @@ import { SubscriptionCard } from "@/components/settings/subscription-card";
 import { TrialRequestCard } from "@/components/settings/trial-request-card";
 import { WidgetCard } from "@/components/settings/widget-card";
 import { AlertsCard } from "@/components/settings/alerts-card";
+import { BackupCard } from "@/components/settings/backup-card";
 
 interface Category {
   id: string;
@@ -469,6 +470,9 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Data backup */}
+      <BackupCard />
 
       {/* Plan & Subscription */}
       <SubscriptionCard />

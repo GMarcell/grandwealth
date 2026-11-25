@@ -3,6 +3,16 @@ import { withUser } from "@/lib/api-handler"
 import { getAccessRecord } from "@/lib/account-access"
 import { isAdminUser, isProUser, planLabel } from "@/lib/subscription"
 import { prisma } from "@/lib/prisma"
+import { rateLimit } from "@/lib/rate-limit"
+import {
+  checkGroqQuota,
+  consumeGroqQuota,
+  PRO_GROQ_MONTHLY_LIMIT,
+} from "@/lib/ai-usage-quota"
+import {
+  generateGroqChatReply,
+  loadChatFinancialSnapshot,
+} from "@/lib/chat-ai"
 import { PREDEFINED_INCOME, PREDEFINED_EXPENSE } from "@/const/transaction"
 
 /** Structured response types for the chatbot frontend. */
@@ -668,6 +678,18 @@ async function POST_handler(userId: string, request: Request) {
     }
   }
 
+  // Free-form question: paid plans get a Groq answer grounded in their current
+  // numbers. Deterministic flows above never call the model, and Free users
+  // keep the built-in guidance (AI is a paid feature).
+  const aiReply = await maybeGroqReply({
+    userId,
+    pro,
+    admin,
+    plan,
+    messages,
+  })
+  if (aiReply) return aiReply
+
   // Fallback.
   const defaultMessage = pro || admin
     ? `I can help you find features in GrandWealth. Try asking about budgets, gold, stocks, savings, reports, dashboard, or transactions. Or type "help" to see all features. You're on ${plan}.`
@@ -686,6 +708,90 @@ async function POST_handler(userId: string, request: Request) {
     },
     newState,
   )
+}
+
+/**
+ * Answer an unmatched free-form question with Groq.
+ *
+ * Returns `null` when the deterministic reply should be used instead: Free
+ * users (AI is a paid feature), a missing API key, a failed Groq call, or a
+ * rate-limited request. Successful calls consume one monthly Groq quota unit.
+ */
+async function maybeGroqReply(args: {
+  userId: string
+  pro: boolean
+  admin: boolean
+  plan: string
+  messages: Array<{ role?: unknown; content?: unknown }>
+}): Promise<NextResponse | null> {
+  if (!args.pro && !args.admin) return null
+  if (!process.env.GROQ_API_KEY) return null
+
+  const limiter = await rateLimit(`chat-ai:${args.userId}`, {
+    limit: 15,
+    windowMs: 60_000,
+  })
+  if (!limiter.allowed) {
+    return jsonResponse(
+      {
+        kind: "text",
+        message:
+          "You're sending messages too quickly. Please wait a moment and try again.",
+        suggestions: ["Help", "Dashboard"],
+      },
+      { flow: "idle" },
+    )
+  }
+
+  const quota = await checkGroqQuota(args.userId)
+  if (!quota.allowed) {
+    const reset = new Date(quota.resetAt).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    })
+    return jsonResponse(
+      {
+        kind: "text",
+        message: `You've used all ${PRO_GROQ_MONTHLY_LIMIT} Groq AI requests for this month. Your quota resets on ${reset}. You can still use the built-in commands, like "help" or "add expense 10000 Groceries".`,
+        suggestions: ["Help", "Dashboard"],
+      },
+      { flow: "idle" },
+    )
+  }
+
+  try {
+    const history = args.messages
+      .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: String(m.content ?? ""),
+      }))
+
+    const snapshot = await loadChatFinancialSnapshot(args.userId)
+    const reply = await generateGroqChatReply({
+      userName: null,
+      planLabel: args.plan,
+      history,
+      snapshot,
+    })
+
+    // Burn quota only after the Groq call succeeds, matching the other AI routes.
+    await consumeGroqQuota(args.userId)
+
+    return jsonResponse(
+      {
+        kind: "text",
+        message: reply,
+        suggestions: ["Help", "Dashboard", "Add a transaction"],
+      },
+      { flow: "idle" },
+    )
+  } catch (error) {
+    // A Groq outage should never break the assistant — fall back to the
+    // deterministic guidance below.
+    console.error("Chat AI reply failed:", error)
+    return null
+  }
 }
 
 async function startAddTransactionFlow(

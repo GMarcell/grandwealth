@@ -27,7 +27,8 @@ GrandWealth is a single-pane-of-glass for personal finances. It brings together:
 - Monthly budgets with rollover
 - AI-generated monthly financial analysis
 - A read-only widget API for iOS/Android home-screen widgets
-- An in-app assistant chatbot for feature navigation and help
+- A Groq-backed in-app assistant for navigation, quick transaction entry, and financial Q&A
+- A one-click JSON backup of all financial data
 
 ### Target Users
 - Professionals / small business owners tracking salary, freelance income, gold, and IDX stocks
@@ -110,6 +111,7 @@ This PRD describes the **current feature set** as implemented in this repository
 - Weekly/monthly/yearly recurring income/expense transactions
 - Start date, optional end date, next occurrence date, active/inactive toggle
 - Can be linked to a savings goal
+- **Skip next occurrence:** advances `nextDate` by one frequency without creating a transaction (e.g. no rent payment this month); the schedule stays active unless the skip moves past its end date, in which case it is deactivated
 - Cron job applies recurring transactions on schedule
 
 ### 10. Savings Goals
@@ -138,6 +140,7 @@ This PRD describes the **current feature set** as implemented in this repository
 - 50/30/20 rule-type assignment per category
 - Subscription / Pro trial request flow (admin-managed)
 - Widget token management (generate / revoke)
+- **Data backup:** download all financial data as a single JSON file (see Data Export / Backup)
 
 ### 14. Phone Widgets (Read-Only)
 - Settings → generate a widget token (shown once, stored as SHA-256 hash, identifiable by prefix/label)
@@ -154,7 +157,9 @@ This PRD describes the **current feature set** as implemented in this repository
 - Feature/upgrade responses render as a tappable action card (with a "Pro" badge when proOnly)
 - Typing indicator while loading; scroll-to-bottom on new messages
 - Quick-action strip on first open (add transaction always; gold/savings/stocks when Pro)
-- Uses the same Groq-aware, quota-aware stack as the rest of the app (see Monthly Groq AI Usage Quota)
+- **Groq-backed free-form answers:** deterministic flows (navigation, add-transaction, help/plan, undo/cancel) never call the LLM; any unmatched question is answered by Groq using the app's feature knowledge plus a compact snapshot of the current budget month (income, expenses, top categories, savings, debt, gold at cost, stock value)
+- **Entitlement & resilience:** Free accounts keep the built-in deterministic guidance (AI chat is a paid feature); Pro/Pro+/admin accounts get Groq replies; a missing `GROQ_API_KEY` or a failed Groq call falls back to the deterministic reply instead of erroring
+- Groq chat calls consume the monthly quota (Pro capped; Pro+/admin unlimited) and are rate-limited to 15 messages per minute
 
 ### 16. Offline Queue / Resilience
 - `OfflineSyncProvider` + offline queue for mutations when the device is offline
@@ -170,6 +175,7 @@ This PRD describes the **current feature set** as implemented in this repository
 - `apply-recurring` — applies recurring transactions
 - `update-prices` — refreshes stock prices across users
 - `monthly-analysis` — generates AI analysis for completed months
+- `daily-alerts` — sends the opt-in daily email digest (upcoming bills, budgets near their limit)
 - All protected by `CRON_SECRET`
 
 ### 19. Monthly Groq AI Usage Quota (Pro-Capped)
@@ -181,9 +187,16 @@ This PRD describes the **current feature set** as implemented in this repository
   - `POST /api/analysis` — monthly AI analysis regeneration
   - `POST /api/budgets/ai-plan` — AI budget plan
   - `POST /api/goals/ai-plan` — AI goal plan
+  - `POST /api/chat` — free-form assistant replies (the deterministic chat commands never call Groq)
 - When capped out, the route returns `429` with a clear error, `Retry-After`, and `X-GroqQuota-*` headers.
 - Successful Groq responses include a `quota` object: `{ remaining, resetAt, limit }`.
 - The cron monthly-analysis job is **not** subject to the per-user quota (it is server-initiated and generates for all eligible users).
+
+### 20. Data Export / Backup
+- Settings → **Download backup** produces one JSON file (`grandwealth-backup-YYYY-MM-DD.json`) with `formatVersion`, `exportedAt`, the user's profile/settings, and every financial record: transactions, categories, budgets, gold deposits, stocks (with dividends), bank savings, loans, savings goals, recurring transactions, monthly analyses, AI usage months, trial requests, and widget-token metadata
+- Downloads via `GET /api/user/export`; the response is `Content-Disposition: attachment` and `Cache-Control: no-store`
+- Never includes secrets: password hashes, sessions/accounts/verification tokens, idempotency keys, and widget-token hashes are excluded (tokens appear only as prefix/label/last-used metadata)
+- Rate-limited to 5 exports per user per 10 minutes
 
 ---
 
@@ -252,7 +265,7 @@ This PRD describes the **current feature set** as implemented in this repository
 - **Accessibility:** Radix primitives help, but some interactive cards/links mix button and link semantics; verify keyboard navigation, focus traps in dialogs, and ARIA labels on icon-only buttons.
 - **Confirm dialogs:** some deletes use `window.confirm`; standardizing on Radix dialogs with clear undo would improve consistency.
 - **Error messaging:** most errors surface via toast, but a few paths fall back to generic messages; enriching server error shapes and mapping them client-side would help.
-- **Chat:** the chatbot is English-only and intent-based; it is not an LLM agent and cannot take actions on behalf of the user. If a conversational agent is wanted later, it can be layered on top of the current structured-response backend.
+- **Chat:** deterministic commands handle navigation and adding transactions; free-form questions are answered by Groq with a read-only financial snapshot. The assistant still cannot take arbitrary actions beyond the built-in commands, and Free users receive only the deterministic guidance.
 
 ### Data Integrity / Accounting
 - **Double-entry / audit trail:** transactions are single-entry; a true double-entry ledger or at least an immutable audit log would strengthen correctness for gold sells, savings withdrawals, and loan payments.
@@ -271,7 +284,7 @@ This PRD describes the **current feature set** as implemented in this repository
 - **Rate limit fallback:** in-memory fallback is fine for dev but doesn't share state across instances; document that production rate limiting depends on Upstash Redis being configured.
 - **AI analysis dependencies:** Groq API key, rate limits, and model availability affect a user-facing feature; the UI already surfaces Pro-only and rate-limit errors — add retry/backoff guidance and a cached last-good analysis where possible.
 - **Price staleness:** stock/gold prices are cached in DB with `lastPriceUpdated`; surfaces should indicate staleness (e.g., "price from ... ago") so users don't misread live value.
-- **Groq quota edge cases:** the quota is enforced on the three user-initiated Groq routes, but it is a soft operational limit (stored in the app DB, not a billing system). If a hard limit is needed for billing/compliance, wire it to the subscription/billing layer.
+- **Groq quota edge cases:** the quota is enforced on the four user-initiated Groq routes (analysis, budget plan, goal plan, chat), but it is a soft operational limit (stored in the app DB, not a billing system). If a hard limit is needed for billing/compliance, wire it to the subscription/billing layer.
 
 ### Security
 - **Password policy:** `PASSWORD_MIN_LENGTH = 6` is very weak; raise the minimum and consider basic strength checks.
@@ -282,8 +295,8 @@ This PRD describes the **current feature set** as implemented in this repository
 ### Feature Gaps (commonly expected, not yet present)
 - Bank account feeds / reconciliation (Plaid or open banking)
 - Multi-currency support
-- Export to PDF/Excel beyond current CSV transaction export
-- Push notifications / email alerts for budgets, price drops, recurring due dates
+- Push notifications (web/mobile); email alerts for budgets and recurring due dates are already implemented
+- Import/restore from the JSON backup (export is one-way today)
 - Savings goals UI depth (progress visualization, contributions history) beyond data model
 - OAuth sign-in (Google/GitHub)
 - Mobile-native widget apps (the widget API exists; the companion native/Scriptable/KWGT apps are documented but not shipped in this repo)
@@ -294,8 +307,8 @@ This PRD describes the **current feature set** as implemented in this repository
 
 - **Auth:** every dashboard API route requires a valid session; 401 otherwise
 - **Validation:** Zod schemas on all public mutation inputs
-- **Rate limits:** per-endpoint limits on transactions GET/POST, budgets POST, savings POST, gold POST; Upstash Redis with in-memory fallback
-- **Groq quota:** Pro accounts capped at 5 Groq invocations/month; Pro+/admin unlimited; tracked in `aiUsage`
+- **Rate limits:** per-endpoint limits on transactions GET/POST, budgets POST, savings POST, gold POST, recurring mutations (including skip), and account export (5 per 10 min); Upstash Redis with in-memory fallback
+- **Groq quota:** Pro accounts capped at 5 Groq invocations/month across analysis, AI plans, and free-form chat; Pro+/admin unlimited; tracked in `aiUsage`
 - **Cron auth:** cron endpoints verify `CRON_SECRET`
 - **Security headers:** CSP and other headers configured in `next.config.ts`
 - **Responsive:** sidebar collapses on mobile; grids reflow across breakpoints
@@ -321,16 +334,16 @@ Core data
 - `GET/POST /api/savings`, `GET/PATCH/DELETE /api/savings/[id]`
 - `GET/POST /api/loans`, `GET/PATCH/DELETE /api/loans/[id]`
 - `GET/POST /api/goals`, `GET/PATCH /api/goals/[id]`, `/api/goals/ai-plan`
-- `GET/POST /api/recurring-transactions`, `GET/PATCH/DELETE /api/recurring-transactions/[id]`
+- `GET/POST /api/recurring-transactions`, `GET/PATCH/DELETE /api/recurring-transactions/[id]`, `POST /api/recurring-transactions/[id]/skip`
 - `GET /api/reports`
 - `GET /api/analysis`, `POST /api/analysis`
 - `GET /api/dashboard`
 - `GET /api/net-worth`
 - `GET /api/user/budget-settings`, `PATCH /api/user/budget-settings`
-- `GET /api/user/subscription`, `POST /api/user/trial-request`, `POST /api/user/password`, `GET /api/user/account`
+- `GET /api/user/subscription`, `POST /api/user/trial-request`, `POST /api/user/password`, `GET /api/user/account`, `DELETE /api/user/account`, `GET /api/user/export`
 - Widget: `GET /api/widget/data`, widget token CRUD under `/api/widget/tokens`
 - Admin: `/api/admin/overview`, `/api/admin/users`, `/api/admin/users/[id]/route`, `/api/admin/users/[id]/reset-password`, `/api/admin/trial-requests`, `/api/admin/trial-requests/[id]`
-- Cron: `/api/cron/apply-recurring`, `/api/cron/update-prices`, `/api/cron/monthly-analysis`
+- Cron: `/api/cron/apply-recurring`, `/api/cron/update-prices`, `/api/cron/monthly-analysis`, `/api/cron/daily-alerts`
 - Misc: `/api/health`, `/api/chat`
 
 ---

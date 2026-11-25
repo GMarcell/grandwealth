@@ -18,6 +18,36 @@ export function advanceRecurringDate(
   return d
 }
 
+export interface SkipNextResult {
+  /** The occurrence that was skipped (the schedule's current nextDate). */
+  skippedDate: Date
+  /** The schedule's new next occurrence. */
+  nextDate: Date
+  /** True when advancing passed the schedule's end date. */
+  finished: boolean
+}
+
+/**
+ * Compute the next occurrence after skipping the pending one, without creating
+ * a transaction. Used by the "skip next" action so a user can ignore a single
+ * occurrence (e.g. no rent payment this month) without pausing the schedule.
+ *
+ * A schedule whose new occurrence falls past its end date is finished, exactly
+ * as it would be after the last real occurrence fires.
+ */
+export function skipNextOccurrence(schedule: {
+  nextDate: Date
+  frequency: "WEEKLY" | "MONTHLY" | "YEARLY"
+  endDate: Date | null
+}): SkipNextResult {
+  const nextDate = advanceRecurringDate(schedule.nextDate, schedule.frequency)
+  return {
+    skippedDate: new Date(schedule.nextDate),
+    nextDate,
+    finished: schedule.endDate != null && nextDate > schedule.endDate,
+  }
+}
+
 export interface ApplyRecurringResult {
   created: number
   deactivated: number

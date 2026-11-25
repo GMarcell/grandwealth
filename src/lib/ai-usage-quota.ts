@@ -10,6 +10,8 @@
  *   - POST /api/analysis                 (monthly analysis generation)
  *   - POST /api/budgets/ai-plan         (AI budget plan)
  *   - POST /api/goals/ai-plan           (AI goal plan)
+ *   - POST /api/chat                     (free-form assistant replies only;
+ *                                         deterministic chat commands skip Groq)
  *
  * The quota is scoped to the calendar month of the first invocation so a user
  * who starts mid-month keeps their remaining budget until the month rolls over.

@@ -20,6 +20,7 @@ import {
   ToggleLeft,
   ToggleRight,
   Target,
+  SkipForward,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -215,6 +216,27 @@ export default function RecurringPage() {
       )
     },
     onError: (err) => toast.error(err.message || "Failed to delete recurring transaction"),
+  })
+
+  const skipMutation = useMutation({
+    mutationFn: async (id: string) =>
+      apiMutate<{ nextDate: string; finished: boolean }>(
+        `/api/recurring-transactions/${id}/skip`,
+        { method: "POST" }
+      ),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["recurring-transactions"] })
+      if (isQueuedResult(result)) {
+        toast.info("Skipped offline — will sync when you reconnect")
+        return
+      }
+      toast.success(
+        result.finished
+          ? "Skipped — schedule completed (past its end date)"
+          : `Skipped — next: ${formatDate(result.nextDate)}`
+      )
+    },
+    onError: (err) => toast.error(err.message || "Failed to skip occurrence"),
   })
 
   const toggleMutation = useMutation({
@@ -640,6 +662,19 @@ export default function RecurringPage() {
                         </p>
                       </div>
                       <div className="flex gap-0.5 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                        {r.active && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => skipMutation.mutate(r.id)}
+                            disabled={skipMutation.isPending}
+                            title="Skip next occurrence"
+                            className="min-w-9 min-h-9"
+                            aria-label="Skip next occurrence"
+                          >
+                            <SkipForward className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon-sm"
