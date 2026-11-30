@@ -6,10 +6,6 @@ export const metadata: Metadata = {
     "Configure your GrandWealth account settings, manage categories, and customize your budget preferences.",
 }
 
-export default function SettingsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   return children
 }

@@ -41,13 +41,10 @@ const nextAuth = NextAuth({
           }
         }
 
-        const accountLimit = await rateLimit(
-          `login-account:${email}`,
-          {
-            limit: 10,
-            windowMs: 15 * 60 * 1000,
-          }
-        )
+        const accountLimit = await rateLimit(`login-account:${email}`, {
+          limit: 10,
+          windowMs: 15 * 60 * 1000,
+        })
         if (!accountLimit.allowed) {
           return null
         }

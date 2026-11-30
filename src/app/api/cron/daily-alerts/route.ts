@@ -20,10 +20,7 @@ export async function GET(request: Request) {
   // the endpoint must not run at all.
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    return NextResponse.json(
-      { error: "CRON_SECRET not configured" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 500 })
   }
 
   if (!verifyCronSecret(request.headers.get("authorization"), cronSecret)) {
@@ -39,9 +36,6 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error("Cron daily alerts error:", error)
-    return NextResponse.json(
-      { error: "Failed to send daily alerts" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to send daily alerts" }, { status: 500 })
   }
 }

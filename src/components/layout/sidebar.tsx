@@ -1,90 +1,76 @@
-"use client";
+"use client"
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import {
-  LogOut,
-  Wallet,
-  Sun,
-  Moon,
-  Monitor,
-  Check,
-  X,
-  Search,
-  Shield,
-} from "lucide-react";
-import { useTheme } from "next-themes";
-import { signOut, useSession } from "next-auth/react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { cn } from "@/lib/utils"
+import { useQuery } from "@tanstack/react-query"
+import { LogOut, Wallet, Sun, Moon, Monitor, Check, X, Search, Shield } from "lucide-react"
+import { useTheme } from "next-themes"
+import { signOut, useSession } from "next-auth/react"
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
-import { NAV_ITEMS } from "@/lib/navigation";
+} from "@/components/ui/dropdown-menu"
+import { Badge } from "@/components/ui/badge"
+import { NAV_ITEMS } from "@/lib/navigation"
 
 interface SidebarProps {
-  isMobileOpen: boolean;
-  onMobileClose: () => void;
-  onOpenCommandPalette: () => void;
+  isMobileOpen: boolean
+  onMobileClose: () => void
+  onOpenCommandPalette: () => void
 }
 
-export function Sidebar({
-  isMobileOpen,
-  onMobileClose,
-  onOpenCommandPalette,
-}: SidebarProps) {
-  const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
-  const { data: session } = useSession();
-  const isAdmin = session?.user?.role === "ADMIN";
+export function Sidebar({ isMobileOpen, onMobileClose, onOpenCommandPalette }: SidebarProps) {
+  const pathname = usePathname()
+  const { theme, setTheme } = useTheme()
+  const { data: session } = useSession()
+  const isAdmin = session?.user?.role === "ADMIN"
 
   // Admin panel entry — appended to the nav only for admins. The /admin
   // layout additionally enforces the role server-side.
   const items = isAdmin
     ? [...NAV_ITEMS, { href: "/admin", label: "Admin", icon: Shield }]
-    : NAV_ITEMS;
+    : NAV_ITEMS
 
   // Fetch budget alert count for sidebar badge (lightweight endpoint)
   const { data: budgetSummary } = useQuery<{ overBudget: number }>({
     queryKey: ["budget-summary"],
     queryFn: async () => {
-      const res = await fetch("/api/budgets/summary");
-      if (!res.ok) throw new Error("Failed to fetch budget summary");
-      return res.json();
+      const res = await fetch("/api/budgets/summary")
+      if (!res.ok) throw new Error("Failed to fetch budget summary")
+      return res.json()
     },
     refetchInterval: 300_000,
     staleTime: 120_000,
-  });
+  })
 
-  const overBudgetCount = budgetSummary?.overBudget ?? 0;
+  const overBudgetCount = budgetSummary?.overBudget ?? 0
 
   // Pending Pro trial requests — the admin panel's notification badge.
   // Keyed as a child of ["admin-trial-requests"] so the admin page's
   // invalidations refresh it without sharing the same cache entry.
   const { data: pendingTrialRequests } = useQuery<{
-    pagination: { total: number };
+    pagination: { total: number }
   }>({
     queryKey: ["admin-trial-requests", "pending-count"],
     queryFn: async () => {
-      const res = await fetch("/api/admin/trial-requests?status=PENDING&pageSize=1");
-      if (!res.ok) throw new Error("Failed to fetch trial requests");
-      return res.json();
+      const res = await fetch("/api/admin/trial-requests?status=PENDING&pageSize=1")
+      if (!res.ok) throw new Error("Failed to fetch trial requests")
+      return res.json()
     },
     enabled: isAdmin,
     refetchInterval: 300_000,
     staleTime: 120_000,
-  });
+  })
 
-  const pendingTrialCount = pendingTrialRequests?.pagination.total ?? 0;
+  const pendingTrialCount = pendingTrialRequests?.pagination.total ?? 0
 
   const renderNavItems = (onClick?: () => void) =>
     items.map((item) => {
-      const isActive = pathname.startsWith(item.href);
+      const isActive = pathname.startsWith(item.href)
       return (
         <Link
           key={item.href}
@@ -118,8 +104,8 @@ export function Sidebar({
             </Badge>
           )}
         </Link>
-      );
-    });
+      )
+    })
 
   return (
     <>
@@ -143,9 +129,7 @@ export function Sidebar({
         <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4 sm:px-6">
           <div className="flex items-center gap-2">
             <Wallet className="h-6 w-6 text-sidebar-primary" />
-            <span className="text-lg font-bold tracking-tight">
-              GrandWealth
-            </span>
+            <span className="text-lg font-bold tracking-tight">GrandWealth</span>
           </div>
           <Button
             variant="ghost"
@@ -182,9 +166,7 @@ export function Sidebar({
               {session?.user?.name?.[0]?.toUpperCase() || "U"}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
-                {session?.user?.name || "User"}
-              </p>
+              <p className="text-sm font-medium truncate">{session?.user?.name || "User"}</p>
               <p className="text-xs text-sidebar-foreground/60 truncate">
                 {session?.user?.email || ""}
               </p>
@@ -204,35 +186,20 @@ export function Sidebar({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="min-w-36">
-                <DropdownMenuItem
-                  onClick={() => setTheme("light")}
-                  className="gap-3"
-                >
+                <DropdownMenuItem onClick={() => setTheme("light")} className="gap-3">
                   <Sun className="h-4 w-4" />
                   Light
-                  {theme === "light" && (
-                    <Check className="ml-auto h-3.5 w-3.5 text-primary" />
-                  )}
+                  {theme === "light" && <Check className="ml-auto h-3.5 w-3.5 text-primary" />}
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setTheme("dark")}
-                  className="gap-3"
-                >
+                <DropdownMenuItem onClick={() => setTheme("dark")} className="gap-3">
                   <Moon className="h-4 w-4" />
                   Dark
-                  {theme === "dark" && (
-                    <Check className="ml-auto h-3.5 w-3.5 text-primary" />
-                  )}
+                  {theme === "dark" && <Check className="ml-auto h-3.5 w-3.5 text-primary" />}
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setTheme("system")}
-                  className="gap-3"
-                >
+                <DropdownMenuItem onClick={() => setTheme("system")} className="gap-3">
                   <Monitor className="h-4 w-4" />
                   System
-                  {theme === "system" && (
-                    <Check className="ml-auto h-3.5 w-3.5 text-primary" />
-                  )}
+                  {theme === "system" && <Check className="ml-auto h-3.5 w-3.5 text-primary" />}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -249,5 +216,5 @@ export function Sidebar({
         </div>
       </aside>
     </>
-  );
+  )
 }

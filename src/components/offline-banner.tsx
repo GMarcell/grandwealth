@@ -26,8 +26,7 @@ export function OfflineBanner() {
       >
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
-          You&apos;re offline. Changes are saved on this device and will sync
-          when you reconnect.
+          You&apos;re offline. Changes are saved on this device and will sync when you reconnect.
         </span>
         {pendingCount > 0 && (
           <span className="rounded-full bg-amber-950/15 px-2 py-0.5 text-xs font-semibold tabular-nums">

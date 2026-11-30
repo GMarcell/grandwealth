@@ -9,9 +9,8 @@ export const PATCH = withUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -53,10 +52,7 @@ async function PATCH_handler(
     })
   } catch (error) {
     console.error("Update transaction error:", error)
-    return NextResponse.json(
-      { error: "Failed to update transaction" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update transaction" }, { status: 500 })
   }
 }
 
@@ -65,9 +61,8 @@ export const DELETE = withUser(DELETE_handler)
 async function DELETE_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -85,9 +80,6 @@ async function DELETE_handler(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Delete transaction error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete transaction" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete transaction" }, { status: 500 })
   }
 }

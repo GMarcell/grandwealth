@@ -86,15 +86,15 @@
 
   --color-income: oklch(0.682 0.157 218.474);
   --color-expense: oklch(0.72 0.16 25);
-  --color-gold: oklch(0.55 0.10 70);
-  --color-stocks: oklch(0.66 0.10 260);
-  --color-savings: oklch(0.66 0.10 145);
+  --color-gold: oklch(0.55 0.1 70);
+  --color-stocks: oklch(0.66 0.1 260);
+  --color-savings: oklch(0.66 0.1 145);
   --color-cashflow: oklch(0.682 0.157 218.474);
-  --color-blue: oklch(0.66 0.10 230);
-  --color-amber: oklch(0.72 0.10 80);
+  --color-blue: oklch(0.66 0.1 230);
+  --color-amber: oklch(0.72 0.1 80);
 
   --color-profit: oklch(0.77 0.14 143);
-  --color-loss: oklch(0.70 0.16 25);
+  --color-loss: oklch(0.7 0.16 25);
 
   --color-chart-foreground: oklch(0.85 0.006 45);
   --color-chart-grid: oklch(1 0.003 45 / 12%);
@@ -160,7 +160,9 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
   }
 }
 

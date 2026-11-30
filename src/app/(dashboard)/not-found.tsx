@@ -14,8 +14,7 @@ export default function DashboardNotFound() {
       <div className="flex flex-col items-center gap-2">
         <h1 className="text-2xl font-bold text-foreground">Page not found</h1>
         <p className="max-w-sm text-sm text-muted-foreground">
-          The dashboard page you&apos;re looking for doesn&apos;t exist or has
-          been moved.
+          The dashboard page you&apos;re looking for doesn&apos;t exist or has been moved.
         </p>
       </div>
       <Link

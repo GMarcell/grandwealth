@@ -16,9 +16,7 @@ export default function DashboardPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 relative">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Your complete wealth overview
-          </p>
+          <p className="text-sm text-muted-foreground">Your complete wealth overview</p>
         </div>
       </div>
 

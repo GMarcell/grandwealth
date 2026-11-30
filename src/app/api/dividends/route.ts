@@ -8,7 +8,6 @@ import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const url = new URL(req.url)
   const stockId = url.searchParams.get("stockId")
 
@@ -41,7 +40,6 @@ async function GET_handler(userId: string, req: Request) {
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`dividends:${userId}`, {
     limit: 30,
     windowMs: 60_000,
@@ -88,13 +86,10 @@ async function POST_handler(userId: string, req: Request) {
         date: dividend.date.toISOString(),
         notes: dividend.notes,
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create dividend error:", error)
-    return NextResponse.json(
-      { error: "Failed to create dividend" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create dividend" }, { status: 500 })
   }
 }

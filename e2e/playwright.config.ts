@@ -5,7 +5,8 @@ import { defineConfig, devices } from "@playwright/test"
  * Playwright E2E configuration for GrandWealth.
  *
  * Unless BASE_URL points at a server that is already running, Playwright
- * starts `npm run dev` itself (see `webServer` below).
+ * starts the app itself: `npm run dev` locally, and the production build
+ * (`npm start`, already built by CI) when CI is set.
  *
  * Run tests with:
  *   npm run test:e2e              (starts the dev server if needed)
@@ -21,13 +22,16 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: [["html", { outputFolder: "playwright-report" }]],
+  outputDir: path.resolve(__dirname, "test-results"),
+  reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
   // Start the app automatically. Without this, `npm run test:e2e` failed with
   // connection errors unless a server happened to be running already.
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: "npm run dev",
+        command: process.env.CI ? "npm start" : "npm run dev",
+        // Playwright resolves `cwd` against this config file's directory.
+        cwd: path.resolve(__dirname, ".."),
         url: "http://localhost:3000",
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

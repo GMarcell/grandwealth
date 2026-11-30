@@ -8,7 +8,6 @@ import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   const loans = await prisma.loan.findMany({
     where: { userId: userId },
     orderBy: { startDate: "desc" },
@@ -25,14 +24,13 @@ async function GET_handler(userId: string) {
       startDate: l.startDate.toISOString(),
       notes: l.notes,
       createdAt: l.createdAt.toISOString(),
-    }))
+    })),
   )
 }
 
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`loans:${userId}`, {
     limit: 30,
     windowMs: 60_000,
@@ -48,7 +46,8 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createLoanSchema)
     if ("error" in parsed) return parsed.error
 
-    const { name, principal, remainingBalance, interestRate, monthlyPayment, startDate, notes } = parsed.data
+    const { name, principal, remainingBalance, interestRate, monthlyPayment, startDate, notes } =
+      parsed.data
 
     const loan = await prisma.loan.create({
       data: {
@@ -77,13 +76,10 @@ async function POST_handler(userId: string, req: Request) {
         notes: loan.notes,
         createdAt: loan.createdAt.toISOString(),
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create loan error:", error)
-    return NextResponse.json(
-      { error: "Failed to create loan" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create loan" }, { status: 500 })
   }
 }

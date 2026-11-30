@@ -17,9 +17,8 @@ export const POST = withAdminUser(POST_handler)
 async function POST_handler(
   userId: string,
   _req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -41,9 +40,6 @@ async function POST_handler(
     return NextResponse.json({ success: true, defaultPassword: DEFAULT_PASSWORD })
   } catch (error) {
     console.error("Admin reset password error:", error)
-    return NextResponse.json(
-      { error: "Failed to reset password" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to reset password" }, { status: 500 })
   }
 }

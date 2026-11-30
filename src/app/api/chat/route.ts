@@ -4,15 +4,8 @@ import { getAccessRecord } from "@/lib/account-access"
 import { isAdminUser, isProUser, planLabel } from "@/lib/subscription"
 import { prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
-import {
-  checkGroqQuota,
-  consumeGroqQuota,
-  PRO_GROQ_MONTHLY_LIMIT,
-} from "@/lib/ai-usage-quota"
-import {
-  generateGroqChatReply,
-  loadChatFinancialSnapshot,
-} from "@/lib/chat-ai"
+import { checkGroqQuota, consumeGroqQuota, PRO_GROQ_MONTHLY_LIMIT } from "@/lib/ai-usage-quota"
+import { generateGroqChatReply, loadChatFinancialSnapshot } from "@/lib/chat-ai"
 import { PREDEFINED_INCOME, PREDEFINED_EXPENSE } from "@/const/transaction"
 
 /** Structured response types for the chatbot frontend. */
@@ -249,7 +242,10 @@ function resolveCategoryFromRemainder(
     (a, b) => normalizeCategoryName(b).length - normalizeCategoryName(a).length,
   )
   for (const option of longestFirst) {
-    const pattern = option.split(/[_\s]+/).map(escapeRegExp).join("[_\\s]+")
+    const pattern = option
+      .split(/[_\s]+/)
+      .map(escapeRegExp)
+      .join("[_\\s]+")
     const match = trimmed.match(new RegExp(`^${pattern}(?=$|[_\\s])`, "i"))
     if (match) {
       const notes = trimmed.slice(match[0].length).trim()
@@ -263,15 +259,11 @@ function resolveCategoryFromRemainder(
  * Resolve the "category [notes]" tail of a one-shot command once the type is
  * known. No-op when there's nothing to resolve or the category isn't found.
  */
-function applyRemainder(
-  data: Record<string, unknown>,
-  userCategories: UserCategory[],
-): void {
+function applyRemainder(data: Record<string, unknown>, userCategories: UserCategory[]): void {
   const remainder = typeof data.remainder === "string" ? data.remainder : undefined
   if (!remainder || data.category != null) return
 
-  const type =
-    data.type === "INCOME" ? "INCOME" : data.type === "EXPENSE" ? "EXPENSE" : undefined
+  const type = data.type === "INCOME" ? "INCOME" : data.type === "EXPENSE" ? "EXPENSE" : undefined
   if (!type) return
 
   const resolved = resolveCategoryFromRemainder(
@@ -338,7 +330,10 @@ export interface UserCategory {
 
 /** Normalize a category name for matching ("OTHER EXPENSE" === "other_expense"). */
 function normalizeCategoryName(name: string): string {
-  return name.trim().toLowerCase().replace(/[_\s]+/g, " ")
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[_\s]+/g, " ")
 }
 
 /** Format a category name for display: "OTHER_EXPENSE" -> "Other expense". */
@@ -357,8 +352,7 @@ function categoryOptionsForType(
   userCategories: UserCategory[] | undefined,
   type: "INCOME" | "EXPENSE",
 ): string[] {
-  const predefined: readonly string[] =
-    type === "INCOME" ? PREDEFINED_INCOME : PREDEFINED_EXPENSE
+  const predefined: readonly string[] = type === "INCOME" ? PREDEFINED_INCOME : PREDEFINED_EXPENSE
   const seen = new Set(predefined.map(normalizeCategoryName))
   const userNames = (userCategories ?? [])
     .filter((c) => c.type === type)
@@ -405,9 +399,7 @@ function transactionPrompt(
       kind: "prompt",
       message: `Okay, ${fields.type === "INCOME" ? "income" : "expense"} of ${formatAmount(fields.amount)}. Which category should I use?`,
       field: "category",
-      suggestions: categorySuggestions(
-        categoryOptionsForType(userCategories, fields.type),
-      ),
+      suggestions: categorySuggestions(categoryOptionsForType(userCategories, fields.type)),
     }
   }
 
@@ -434,7 +426,6 @@ function jsonResponse(response: ChatResponse, state?: ChatState): NextResponse {
 export const POST = withUser(POST_handler)
 
 async function POST_handler(userId: string, request: Request) {
-
   const body = await request.json().catch(() => null)
   const messages = body?.messages
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -456,9 +447,8 @@ async function POST_handler(userId: string, request: Request) {
   const lastAssistant = messages
     .slice()
     .reverse()
-    .find(
-      (m) => m.role === "assistant" && (m as { _state?: ChatState })._state != null,
-    ) as { role: "assistant"; content: string; _state?: ChatState } | undefined
+    .find((m) => m.role === "assistant" && (m as { _state?: ChatState })._state != null) as
+    { role: "assistant"; content: string; _state?: ChatState } | undefined
 
   const state: ChatState = lastAssistant?._state ?? { flow: "idle" }
 
@@ -535,12 +525,14 @@ async function POST_handler(userId: string, request: Request) {
     return jsonResponse(
       {
         kind: "help",
-        message: pro || admin
-          ? `GrandWealth has many features. You can access:\n\n${featureList}\n\nType a feature name (e.g. "budget", "gold", "stocks") to open it directly. Or ask me anything you'd like to know.`
-          : `GrandWealth has two free features:\n\n• [Dashboard & net worth](/dashboard)\n• [Transactions](/transactions)\n\nFor features like budgets, gold, stocks, and reports, you can upgrade to Pro. Type a feature name to try opening it.`,
-        suggestions: pro || admin
-          ? ["Help me get started", "What is Pro?", "Budget", "Stocks"]
-          : ["What is Pro?", "Upgrade", "Dashboard", "Transactions"],
+        message:
+          pro || admin
+            ? `GrandWealth has many features. You can access:\n\n${featureList}\n\nType a feature name (e.g. "budget", "gold", "stocks") to open it directly. Or ask me anything you'd like to know.`
+            : `GrandWealth has two free features:\n\n• [Dashboard & net worth](/dashboard)\n• [Transactions](/transactions)\n\nFor features like budgets, gold, stocks, and reports, you can upgrade to Pro. Type a feature name to try opening it.`,
+        suggestions:
+          pro || admin
+            ? ["Help me get started", "What is Pro?", "Budget", "Stocks"]
+            : ["What is Pro?", "Upgrade", "Dashboard", "Transactions"],
       },
       newState,
     )
@@ -588,11 +580,12 @@ async function POST_handler(userId: string, request: Request) {
   }
 
   // Direct feature navigation.
-  const matchedFeature = Object.entries(FEATURE_KEYWORDS).find(
-    ([, meta]) =>
-      text.includes(meta.href.replace("/", "")) ||
-      text.includes(meta.label.toLowerCase().replace(/\s+/g, " ").slice(0, 6)),
-  ) ?? Object.entries(FEATURE_KEYWORDS).find(([keyword]) => text.includes(keyword))
+  const matchedFeature =
+    Object.entries(FEATURE_KEYWORDS).find(
+      ([, meta]) =>
+        text.includes(meta.href.replace("/", "")) ||
+        text.includes(meta.label.toLowerCase().replace(/\s+/g, " ").slice(0, 6)),
+    ) ?? Object.entries(FEATURE_KEYWORDS).find(([keyword]) => text.includes(keyword))
 
   if (matchedFeature) {
     const [, meta] = matchedFeature
@@ -642,7 +635,9 @@ async function POST_handler(userId: string, request: Request) {
   }
 
   // "open / go to / ke / pergi ke / caripun?" navigation.
-  const openMatch = latestText.match(/(?:open|buka|ke|go\s+to|pergi\s+ke|caripun?)\s+([a-z0-9\s-]+)/i)
+  const openMatch = latestText.match(
+    /(?:open|buka|ke|go\s+to|pergi\s+ke|caripun?)\s+([a-z0-9\s-]+)/i,
+  )
   if (openMatch) {
     const query = openMatch[1].trim().toLowerCase()
     const byQuery = Object.entries(FEATURE_KEYWORDS).find(
@@ -691,9 +686,10 @@ async function POST_handler(userId: string, request: Request) {
   if (aiReply) return aiReply
 
   // Fallback.
-  const defaultMessage = pro || admin
-    ? `I can help you find features in GrandWealth. Try asking about budgets, gold, stocks, savings, reports, dashboard, or transactions. Or type "help" to see all features. You're on ${plan}.`
-    : `I can help answer questions about GrandWealth. Try asking about the dashboard, transactions, or Pro features like budgets, gold, stocks, and reports. You're on ${plan}.`
+  const defaultMessage =
+    pro || admin
+      ? `I can help you find features in GrandWealth. Try asking about budgets, gold, stocks, savings, reports, dashboard, or transactions. Or type "help" to see all features. You're on ${plan}.`
+      : `I can help answer questions about GrandWealth. Try asking about the dashboard, transactions, or Pro features like budgets, gold, stocks, and reports. You're on ${plan}.`
   const newState: ChatState = { flow: "idle" }
   return jsonResponse(
     {
@@ -735,8 +731,7 @@ async function maybeGroqReply(args: {
     return jsonResponse(
       {
         kind: "text",
-        message:
-          "You're sending messages too quickly. Please wait a moment and try again.",
+        message: "You're sending messages too quickly. Please wait a moment and try again.",
         suggestions: ["Help", "Dashboard"],
       },
       { flow: "idle" },
@@ -852,7 +847,8 @@ async function continueAddTransactionFlow(
   if (state.field === "type") {
     let nextType: "INCOME" | "EXPENSE" | undefined
     if (/^(income|earning|receipt|pemasukan|saya\s*masuk)$/i.test(upper)) nextType = "INCOME"
-    else if (/^(expense|spending|spend|saya\s*keluar|pengeluaran|cost)$/i.test(upper)) nextType = "EXPENSE"
+    else if (/^(expense|spending|spend|saya\s*keluar|pengeluaran|cost)$/i.test(upper))
+      nextType = "EXPENSE"
 
     if (nextType == null) {
       return jsonResponse(
@@ -912,8 +908,7 @@ async function continueAddTransactionFlow(
 
   // --- category ---
   if (state.field === "category") {
-    const resolvedType: "INCOME" | "EXPENSE" =
-      data.type === "INCOME" ? "INCOME" : "EXPENSE"
+    const resolvedType: "INCOME" | "EXPENSE" = data.type === "INCOME" ? "INCOME" : "EXPENSE"
     const options = categoryOptionsForType(state.userCategories, resolvedType)
 
     const answer = upper
@@ -970,9 +965,7 @@ async function continueAddTransactionFlow(
 
   // Ask for the next unanswered field (type → amount → category → notes).
   // The transaction is only created once notes have been offered and answered.
-  const missing = (["type", "amount", "category"] as const).filter(
-    (k) => data[k] == null,
-  )
+  const missing = (["type", "amount", "category"] as const).filter((k) => data[k] == null)
 
   // The original message already supplied the category (and maybe notes), so
   // once the type is known there's nothing left to ask — create it now.
@@ -1038,17 +1031,13 @@ async function createAndRespond(
 }
 
 /** Delete a transaction the chatbot created earlier in this conversation. */
-async function undoLastTransaction(
-  userId: string,
-  id: string,
-): Promise<NextResponse> {
+async function undoLastTransaction(userId: string, id: string): Promise<NextResponse> {
   const existing = await prisma.transaction.findUnique({ where: { id } })
   if (!existing || existing.userId !== userId) {
     return jsonResponse(
       {
         kind: "text",
-        message:
-          "I couldn't find that transaction to undo — it may have already been removed.",
+        message: "I couldn't find that transaction to undo — it may have already been removed.",
         suggestions: ["Help", "Dashboard"],
       },
       { flow: "idle" },

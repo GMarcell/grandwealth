@@ -11,7 +11,6 @@ const DEFAULTS = {
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { budgetStartDay: true, carryOverEnabled: true, carryDeficitEnabled: true },
@@ -27,7 +26,6 @@ async function GET_handler(userId: string) {
 export const PATCH = withUser(PATCH_handler)
 
 async function PATCH_handler(userId: string, req: Request) {
-
   try {
     const body = await req.json()
     const { budgetStartDay, carryOverEnabled, carryDeficitEnabled } = body ?? {}
@@ -47,7 +45,7 @@ async function PATCH_handler(userId: string, req: Request) {
       ) {
         return NextResponse.json(
           { error: "budgetStartDay must be between 1 and 28" },
-          { status: 400 }
+          { status: 400 },
         )
       }
       data.budgetStartDay = budgetStartDay
@@ -55,10 +53,7 @@ async function PATCH_handler(userId: string, req: Request) {
 
     if (carryOverEnabled !== undefined) {
       if (typeof carryOverEnabled !== "boolean") {
-        return NextResponse.json(
-          { error: "carryOverEnabled must be a boolean" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "carryOverEnabled must be a boolean" }, { status: 400 })
       }
       data.carryOverEnabled = carryOverEnabled
     }
@@ -67,17 +62,14 @@ async function PATCH_handler(userId: string, req: Request) {
       if (typeof carryDeficitEnabled !== "boolean") {
         return NextResponse.json(
           { error: "carryDeficitEnabled must be a boolean" },
-          { status: 400 }
+          { status: 400 },
         )
       }
       data.carryDeficitEnabled = carryDeficitEnabled
     }
 
     if (Object.keys(data).length === 0) {
-      return NextResponse.json(
-        { error: "No supported settings provided" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "No supported settings provided" }, { status: 400 })
     }
 
     const updated = await prisma.user.update({
@@ -93,9 +85,6 @@ async function PATCH_handler(userId: string, req: Request) {
     })
   } catch (error) {
     console.error("Update budget settings error:", error)
-    return NextResponse.json(
-      { error: "Failed to update budget settings" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update budget settings" }, { status: 500 })
   }
 }

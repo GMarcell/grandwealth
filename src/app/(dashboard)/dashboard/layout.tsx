@@ -6,10 +6,6 @@ export const metadata: Metadata = {
     "View your financial overview, budget health, recent transactions, and net worth at a glance.",
 }
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return children
 }

@@ -17,7 +17,15 @@ export function BudgetAllocationChart({ data }: { data: PieItem[] }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
             <path d="M22 12A10 10 0 0 0 12 2v10z" />
           </svg>
@@ -48,10 +56,7 @@ export function BudgetAllocationChart({ data }: { data: PieItem[] }) {
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
-                formatter={(value, name) => [
-                  formatIDR(Number(value)),
-                  name,
-                ]}
+                formatter={(value, name) => [formatIDR(Number(value)), name]}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -59,13 +64,8 @@ export function BudgetAllocationChart({ data }: { data: PieItem[] }) {
         <div className="flex flex-wrap justify-center gap-3 mt-2">
           {data.map((entry) => (
             <div key={entry.name} className="flex items-center gap-1.5">
-              <div
-                className="h-3 w-3 rounded-full"
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className="text-xs text-muted-foreground">
-                {entry.name}
-              </span>
+              <div className="h-3 w-3 rounded-full" style={{ backgroundColor: entry.color }} />
+              <span className="text-xs text-muted-foreground">{entry.name}</span>
             </div>
           ))}
         </div>

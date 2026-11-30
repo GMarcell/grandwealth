@@ -68,7 +68,9 @@ setup("authenticate test user", async ({ page, context }) => {
     const csrfData = await csrfRes.json()
     const csrfToken = csrfData?.csrfToken
     if (!csrfToken) {
-      throw new Error(`CSRF token not found in response from /api/auth/csrf: ${JSON.stringify(csrfData)}`)
+      throw new Error(
+        `CSRF token not found in response from /api/auth/csrf: ${JSON.stringify(csrfData)}`,
+      )
     }
     console.log("CSRF token fetched successfully")
 
@@ -98,8 +100,8 @@ setup("authenticate test user", async ({ page, context }) => {
       const errorBody = await response.text().catch(() => "(empty)")
       throw new Error(
         `API authentication failed with status ${status}. ` +
-        `Response: ${errorBody.slice(0, 200)}. ` +
-        `URL after attempt: ${page.url()}`
+          `Response: ${errorBody.slice(0, 200)}. ` +
+          `URL after attempt: ${page.url()}`,
       )
     }
   }

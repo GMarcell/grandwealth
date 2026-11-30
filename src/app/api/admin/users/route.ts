@@ -13,7 +13,6 @@ import type { Prisma } from "@prisma/client"
 export const GET = withAdminUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const url = new URL(req.url)
   const parsed = adminUsersQuerySchema.safeParse({
     search: url.searchParams.get("search") ?? undefined,
@@ -28,7 +27,7 @@ async function GET_handler(userId: string, req: Request) {
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid query" },
-      { status: 400 }
+      { status: 400 },
     )
   }
 
@@ -52,9 +51,7 @@ async function GET_handler(userId: string, req: Request) {
       ...(role ? { role } : {}),
       ...(plan ? { plan } : {}),
       ...(subscriptionStatus ? { subscriptionStatus } : {}),
-      ...(suspended !== undefined
-        ? { suspended: suspended === "true" }
-        : {}),
+      ...(suspended !== undefined ? { suspended: suspended === "true" } : {}),
     }
 
     const [total, users] = await Promise.all([
@@ -90,9 +87,6 @@ async function GET_handler(userId: string, req: Request) {
     })
   } catch (error) {
     console.error("Admin users listing error:", error)
-    return NextResponse.json(
-      { error: "Failed to load users" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load users" }, { status: 500 })
   }
 }

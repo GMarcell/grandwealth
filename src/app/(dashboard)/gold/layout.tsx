@@ -7,11 +7,7 @@ export const metadata: Metadata = {
     "Track your gold investment portfolio. Monitor gold prices, total holdings, and profit or loss in real time.",
 }
 
-export default async function GoldLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function GoldLayout({ children }: { children: React.ReactNode }) {
   await requirePro()
   return children
 }

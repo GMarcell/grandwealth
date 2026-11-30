@@ -6,10 +6,6 @@ export const metadata: Metadata = {
     "Track and manage your income and expense transactions. Add, edit, search, and export your financial records.",
 }
 
-export default function TransactionsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function TransactionsLayout({ children }: { children: React.ReactNode }) {
   return children
 }

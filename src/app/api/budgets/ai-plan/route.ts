@@ -29,16 +29,12 @@ import {
 export const POST = withAdminOrProPlusUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`budget-ai-plan:${userId}`, {
     limit: 5,
     windowMs: 60_000,
   })
   if (!limiter.allowed) {
-    return NextResponse.json(
-      { error: "Too many requests. Please slow down." },
-      { status: 429 },
-    )
+    return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429 })
   }
 
   // Monthly Groq AI usage quota. Pro accounts are capped at
@@ -49,17 +45,13 @@ async function POST_handler(userId: string, req: Request) {
     return NextResponse.json(
       {
         error: `You have reached your monthly Groq AI limit. You can generate ${PRO_GROQ_MONTHLY_LIMIT} AI plans per month on the Pro plan. Your quota resets at the start of the next month.`,
-        retryAfter: Math.ceil(
-          (new Date(quota.resetAt).getTime() - Date.now()) / 1000,
-        ),
+        retryAfter: Math.ceil((new Date(quota.resetAt).getTime() - Date.now()) / 1000),
         resetAt: quota.resetAt,
       },
       {
         status: 429,
         headers: {
-          "Retry-After": String(Math.ceil(
-            (new Date(quota.resetAt).getTime() - Date.now()) / 1000,
-          )),
+          "Retry-After": String(Math.ceil((new Date(quota.resetAt).getTime() - Date.now()) / 1000)),
           "X-GroqQuota-Limit": String(quota.limit),
           "X-GroqQuota-Remaining": String(quota.remaining),
           "X-GroqQuota-Reset": quota.resetAt,
@@ -92,7 +84,15 @@ async function POST_handler(userId: string, req: Request) {
 
     if (!apply) {
       const remaining = await consumeGroqQuota(userId)
-      return NextResponse.json({ applied: false, plan, quota: { remaining: serializeQuotaRemaining(remaining), resetAt: new Date(quota.resetAt).toISOString(), limit: quota.limit } })
+      return NextResponse.json({
+        applied: false,
+        plan,
+        quota: {
+          remaining: serializeQuotaRemaining(remaining),
+          resetAt: new Date(quota.resetAt).toISOString(),
+          limit: quota.limit,
+        },
+      })
     }
 
     const existing = await prisma.budget.findMany({
@@ -144,9 +144,6 @@ async function POST_handler(userId: string, req: Request) {
       return NextResponse.json({ error: error.message }, { status: error.status })
     }
     console.error("AI budget plan error:", error)
-    return NextResponse.json(
-      { error: "Failed to generate AI budget plan" },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: "Failed to generate AI budget plan" }, { status: 500 })
   }
 }

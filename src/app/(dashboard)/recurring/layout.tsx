@@ -7,11 +7,7 @@ export const metadata: Metadata = {
     "Manage your recurring bills, subscriptions, and automated income. Track monthly recurring cash flow.",
 }
 
-export default async function RecurringLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function RecurringLayout({ children }: { children: React.ReactNode }) {
   await requirePro()
   return children
 }

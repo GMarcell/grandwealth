@@ -7,7 +7,12 @@ function randomAmount(min: number, max: number): number {
   return Math.round((Math.random() * (max - min) + min) / 100) * 100
 }
 
-function randomDate(startYear: number, startMonth: number, endYear: number, endMonth: number): Date {
+function randomDate(
+  startYear: number,
+  startMonth: number,
+  endYear: number,
+  endMonth: number,
+): Date {
   const start = new Date(startYear, startMonth, 1)
   const end = new Date(endYear, endMonth + 1, 0)
   return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()))
@@ -18,18 +23,61 @@ function randomItem<T>(items: T[]): T {
 }
 
 const EXPENSE_DESCRIPTIONS: Record<string, string[]> = {
-  FOOD: ["Lunch at Padang", "Grocery shopping", "Dinner at Sate House", "Coffee & snacks", "Weekly groceries", "Fresh mart", "Bakso & es teh", "Nasi goreng delivery"],
-  TRANSPORTATION: ["Gas station", "Toll road", "Gojek ride", "Grab ride", "Bus ticket", "Train fare", "Parking fee"],
-  HOUSING: ["Rent payment", "Electricity bill", "Water bill", "Internet bill", "Apartment maintenance", "Property tax"],
+  FOOD: [
+    "Lunch at Padang",
+    "Grocery shopping",
+    "Dinner at Sate House",
+    "Coffee & snacks",
+    "Weekly groceries",
+    "Fresh mart",
+    "Bakso & es teh",
+    "Nasi goreng delivery",
+  ],
+  TRANSPORTATION: [
+    "Gas station",
+    "Toll road",
+    "Gojek ride",
+    "Grab ride",
+    "Bus ticket",
+    "Train fare",
+    "Parking fee",
+  ],
+  HOUSING: [
+    "Rent payment",
+    "Electricity bill",
+    "Water bill",
+    "Internet bill",
+    "Apartment maintenance",
+    "Property tax",
+  ],
   UTILITIES: ["PLN token", "PAM water", "Gas cylinder", "Phone bill"],
   HEALTHCARE: ["Doctor visit", "Pharmacy", "Health insurance", "Vitamins", "Dental checkup"],
-  EDUCATION: ["Online course", "Book purchase", "Workshop fee", "Training materials", "Tuition fee"],
-  ENTERTAINMENT: ["Netflix subscription", "Movie tickets", "Concert tickets", "Spotify premium", "Game purchase", "Streaming service"],
+  EDUCATION: [
+    "Online course",
+    "Book purchase",
+    "Workshop fee",
+    "Training materials",
+    "Tuition fee",
+  ],
+  ENTERTAINMENT: [
+    "Netflix subscription",
+    "Movie tickets",
+    "Concert tickets",
+    "Spotify premium",
+    "Game purchase",
+    "Streaming service",
+  ],
   SHOPPING: ["Clothing", "Electronics", "Home decor", "Kitchen supplies", "New shoes", "Bag"],
   TRAVEL: ["Hotel booking", "Flight ticket", "Travel insurance", "Souvenirs", "Tour guide"],
   INSURANCE: ["Life insurance", "Health insurance premium", "Car insurance", "Home insurance"],
   TAX: ["Annual tax", "Vehicle tax", "Income tax"],
-  SUBSCRIPTION: ["Cloud storage", "VPN service", "Gym membership", "Software license", "Magazine subscription"],
+  SUBSCRIPTION: [
+    "Cloud storage",
+    "VPN service",
+    "Gym membership",
+    "Software license",
+    "Magazine subscription",
+  ],
   SALARY: ["Monthly salary", "Bonus payment", "13th month pay"],
   FREELANCE: ["Web design project", "Consulting fee", "Writing gig", "Photography project"],
   BUSINESS: ["Business revenue", "Client payment", "Product sales"],
@@ -127,12 +175,46 @@ async function main() {
     userId: string
   }> = []
 
-  const incomeCategories = ["SALARY", "FREELANCE", "BUSINESS", "INVESTMENT", "DIVIDEND", "INTEREST", "RENTAL", "GIFT", "REFUND", "OTHER_INCOME", "FREELANCE_INCOME", "CRYPTO"]
-  const expenseCategories = ["FOOD", "TRANSPORTATION", "HOUSING", "UTILITIES", "HEALTHCARE", "EDUCATION", "ENTERTAINMENT", "SHOPPING", "TRAVEL", "INSURANCE", "TAX", "SUBSCRIPTION", "OTHER_EXPENSE", "PETROL", "COFFEE", "CLOUD_SERVICES"]
+  const incomeCategories = [
+    "SALARY",
+    "FREELANCE",
+    "BUSINESS",
+    "INVESTMENT",
+    "DIVIDEND",
+    "INTEREST",
+    "RENTAL",
+    "GIFT",
+    "REFUND",
+    "OTHER_INCOME",
+    "FREELANCE_INCOME",
+    "CRYPTO",
+  ]
+  const expenseCategories = [
+    "FOOD",
+    "TRANSPORTATION",
+    "HOUSING",
+    "UTILITIES",
+    "HEALTHCARE",
+    "EDUCATION",
+    "ENTERTAINMENT",
+    "SHOPPING",
+    "TRAVEL",
+    "INSURANCE",
+    "TAX",
+    "SUBSCRIPTION",
+    "OTHER_EXPENSE",
+    "PETROL",
+    "COFFEE",
+    "CLOUD_SERVICES",
+  ]
 
   // Salary: consistent monthly income
   for (let month = 11; month >= 0; month--) {
-    const date = new Date(now.getFullYear(), now.getMonth() - month, Math.floor(Math.random() * 5) + 25)
+    const date = new Date(
+      now.getFullYear(),
+      now.getMonth() - month,
+      Math.floor(Math.random() * 5) + 25,
+    )
     transactions.push({
       type: "INCOME",
       category: "SALARY",
@@ -151,14 +233,19 @@ async function main() {
     // 2-4 income transactions per month
     const incomeCount = Math.floor(Math.random() * 3) + 2
     for (let i = 0; i < incomeCount; i++) {
-      const cat = randomItem(incomeCategories.filter(c => c !== "SALARY"))
+      const cat = randomItem(incomeCategories.filter((c) => c !== "SALARY"))
       const descs = EXPENSE_DESCRIPTIONS[cat]
       transactions.push({
         type: "INCOME",
         category: cat,
         amount: randomAmount(500000, 5000000),
         description: descs ? randomItem(descs) : `${cat.replace("_", " ")} income`,
-        date: randomDate(monthStart.getFullYear(), monthStart.getMonth(), monthEnd.getFullYear(), monthEnd.getMonth()),
+        date: randomDate(
+          monthStart.getFullYear(),
+          monthStart.getMonth(),
+          monthEnd.getFullYear(),
+          monthEnd.getMonth(),
+        ),
         userId: user.id,
       })
     }
@@ -173,7 +260,12 @@ async function main() {
         category: cat,
         amount: cat === "HOUSING" ? randomAmount(2000000, 5000000) : randomAmount(15000, 500000),
         description: descs ? randomItem(descs) : `${cat.replace("_", " ")} expense`,
-        date: randomDate(monthStart.getFullYear(), monthStart.getMonth(), monthEnd.getFullYear(), monthEnd.getMonth()),
+        date: randomDate(
+          monthStart.getFullYear(),
+          monthStart.getMonth(),
+          monthEnd.getFullYear(),
+          monthEnd.getMonth(),
+        ),
         userId: user.id,
       })
     }
@@ -230,11 +322,41 @@ async function main() {
 
   // Gold deposits
   const goldDeposits = [
-    { type: "BUY" as const, weightGram: 10, pricePerGram: 950000, date: new Date(now.getFullYear(), now.getMonth() - 10, 15), notes: "Antam 10g" },
-    { type: "BUY" as const, weightGram: 25, pricePerGram: 970000, date: new Date(now.getFullYear(), now.getMonth() - 6, 20), notes: "Antam 25g" },
-    { type: "BUY" as const, weightGram: 5, pricePerGram: 990000, date: new Date(now.getFullYear(), now.getMonth() - 3, 10), notes: "Antam 5g" },
-    { type: "SELL" as const, weightGram: 5, pricePerGram: 1020000, date: new Date(now.getFullYear(), now.getMonth() - 1, 5), notes: "Sold 5g for profit" },
-    { type: "BUY" as const, weightGram: 10, pricePerGram: 1010000, date: new Date(now.getFullYear(), now.getMonth(), 1), notes: "Antam 10g" },
+    {
+      type: "BUY" as const,
+      weightGram: 10,
+      pricePerGram: 950000,
+      date: new Date(now.getFullYear(), now.getMonth() - 10, 15),
+      notes: "Antam 10g",
+    },
+    {
+      type: "BUY" as const,
+      weightGram: 25,
+      pricePerGram: 970000,
+      date: new Date(now.getFullYear(), now.getMonth() - 6, 20),
+      notes: "Antam 25g",
+    },
+    {
+      type: "BUY" as const,
+      weightGram: 5,
+      pricePerGram: 990000,
+      date: new Date(now.getFullYear(), now.getMonth() - 3, 10),
+      notes: "Antam 5g",
+    },
+    {
+      type: "SELL" as const,
+      weightGram: 5,
+      pricePerGram: 1020000,
+      date: new Date(now.getFullYear(), now.getMonth() - 1, 5),
+      notes: "Sold 5g for profit",
+    },
+    {
+      type: "BUY" as const,
+      weightGram: 10,
+      pricePerGram: 1010000,
+      date: new Date(now.getFullYear(), now.getMonth(), 1),
+      notes: "Antam 10g",
+    },
   ]
 
   for (const g of goldDeposits) {
@@ -255,11 +377,41 @@ async function main() {
 
   // Stock portfolio
   const stocks = [
-    { symbol: "BBCA", name: "Bank Central Asia Tbk", quantity: 100, buyPrice: 10250, date: new Date(now.getFullYear(), now.getMonth() - 11, 10) },
-    { symbol: "BBRI", name: "Bank Rakyat Indonesia Tbk", quantity: 200, buyPrice: 4950, date: new Date(now.getFullYear(), now.getMonth() - 10, 15) },
-    { symbol: "TLKM", name: "Telkom Indonesia Tbk", quantity: 300, buyPrice: 3850, date: new Date(now.getFullYear(), now.getMonth() - 8, 20) },
-    { symbol: "ASII", name: "Astra International Tbk", quantity: 50, buyPrice: 6250, date: new Date(now.getFullYear(), now.getMonth() - 6, 5) },
-    { symbol: "GOTO", name: "GoTo Gojek Tokopedia Tbk", quantity: 500, buyPrice: 420, date: new Date(now.getFullYear(), now.getMonth() - 4, 12) },
+    {
+      symbol: "BBCA",
+      name: "Bank Central Asia Tbk",
+      quantity: 100,
+      buyPrice: 10250,
+      date: new Date(now.getFullYear(), now.getMonth() - 11, 10),
+    },
+    {
+      symbol: "BBRI",
+      name: "Bank Rakyat Indonesia Tbk",
+      quantity: 200,
+      buyPrice: 4950,
+      date: new Date(now.getFullYear(), now.getMonth() - 10, 15),
+    },
+    {
+      symbol: "TLKM",
+      name: "Telkom Indonesia Tbk",
+      quantity: 300,
+      buyPrice: 3850,
+      date: new Date(now.getFullYear(), now.getMonth() - 8, 20),
+    },
+    {
+      symbol: "ASII",
+      name: "Astra International Tbk",
+      quantity: 50,
+      buyPrice: 6250,
+      date: new Date(now.getFullYear(), now.getMonth() - 6, 5),
+    },
+    {
+      symbol: "GOTO",
+      name: "GoTo Gojek Tokopedia Tbk",
+      quantity: 500,
+      buyPrice: 420,
+      date: new Date(now.getFullYear(), now.getMonth() - 4, 12),
+    },
   ]
 
   for (const s of stocks) {

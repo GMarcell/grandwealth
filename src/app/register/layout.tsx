@@ -6,10 +6,6 @@ export const metadata: Metadata = {
     "Sign up for GrandWealth and start tracking your expenses, income, investments, and budgets in one place.",
 }
 
-export default function RegisterLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RegisterLayout({ children }: { children: React.ReactNode }) {
   return children
 }

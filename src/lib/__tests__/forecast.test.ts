@@ -12,9 +12,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
 const NOW = new Date(2026, 10, 10, 9, 0, 0) // 10 Nov 2026, 09:00 local
 
-const schedule = (
-  overrides: Partial<ForecastSchedule> = {},
-): ForecastSchedule => ({
+const schedule = (overrides: Partial<ForecastSchedule> = {}): ForecastSchedule => ({
   id: "rec_1",
   type: "EXPENSE",
   category: "HOUSING",
@@ -178,9 +176,7 @@ describe("summarizeForecast", () => {
   })
 
   it("reports a negative closing balance when bills exceed cash", () => {
-    const summary = summarizeForecast(1_000_000, [
-      event({ amount: 4_000_000 }),
-    ])
+    const summary = summarizeForecast(1_000_000, [event({ amount: 4_000_000 })])
 
     expect(summary.endBalance).toBe(-3_000_000)
   })

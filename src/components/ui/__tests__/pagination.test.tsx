@@ -114,7 +114,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ totalPages: 1, hasMore: false, total: 5 })}
         page={1}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     expect(container.innerHTML).toBe("")
   })
@@ -125,19 +125,13 @@ describe("Pagination component", () => {
         pagination={makeMeta({ totalPages: 0, hasMore: false, total: 0 })}
         page={1}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     expect(container.innerHTML).toBe("")
   })
 
   it("renders inside a navigation landmark", () => {
-    render(
-      <Pagination
-        pagination={makeMeta()}
-        page={1}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta()} page={1} onPageChange={vi.fn()} />)
     const nav = screen.getByRole("navigation", { name: "Pagination" })
     expect(nav).toBeDefined()
   })
@@ -148,7 +142,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 2, totalPages: 4, total: 100 })}
         page={2}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     // Both the visible text and the aria-live region contain "Page 2 of 4"
     const matches = screen.getAllByText(/Page 2 of 4/)
@@ -156,51 +150,27 @@ describe("Pagination component", () => {
   })
 
   it("renders an aria-live region for screen reader announcements", () => {
-    render(
-      <Pagination
-        pagination={makeMeta()}
-        page={1}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta()} page={1} onPageChange={vi.fn()} />)
     const liveRegion = screen.getByRole("status")
     expect(liveRegion).toBeDefined()
     expect(liveRegion.getAttribute("aria-live")).toBe("polite")
   })
 
   it("renders page buttons inside a list", () => {
-    render(
-      <Pagination
-        pagination={makeMeta()}
-        page={1}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta()} page={1} onPageChange={vi.fn()} />)
     const listItems = screen.getAllByRole("listitem")
     // 4 page buttons + 2 nav buttons = 6 list items
     expect(listItems.length).toBeGreaterThanOrEqual(6)
   })
 
   it("renders Previous and Next buttons", () => {
-    render(
-      <Pagination
-        pagination={makeMeta()}
-        page={1}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta()} page={1} onPageChange={vi.fn()} />)
     expect(screen.getByLabelText("Go to previous page")).toBeDefined()
     expect(screen.getByLabelText("Go to next page")).toBeDefined()
   })
 
   it("disables Previous button on the first page", () => {
-    render(
-      <Pagination
-        pagination={makeMeta({ page: 1 })}
-        page={1}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta({ page: 1 })} page={1} onPageChange={vi.fn()} />)
     expect(screen.getByLabelText("Go to previous page").getAttribute("disabled")).not.toBeNull()
   })
 
@@ -210,19 +180,13 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 4, totalPages: 4, hasMore: false })}
         page={4}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     expect(screen.getByLabelText("Go to next page").getAttribute("disabled")).not.toBeNull()
   })
 
   it("enables Previous button after the first page", () => {
-    render(
-      <Pagination
-        pagination={makeMeta({ page: 2 })}
-        page={2}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta({ page: 2 })} page={2} onPageChange={vi.fn()} />)
     expect(screen.getByLabelText("Go to previous page").getAttribute("disabled")).toBeNull()
   })
 
@@ -232,7 +196,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 2, totalPages: 4, hasMore: true })}
         page={2}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     expect(screen.getByLabelText("Go to next page").getAttribute("disabled")).toBeNull()
   })
@@ -243,7 +207,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ totalPages: 4, total: 40 })}
         page={1}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     expect(screen.getByLabelText("Go to page 2")).toBeDefined()
     expect(screen.getByLabelText("Go to page 3")).toBeDefined()
@@ -256,7 +220,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 2, totalPages: 5 })}
         page={2}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     const activePage = screen.getByLabelText("Page 2, current page")
     expect(activePage).toBeDefined()
@@ -271,7 +235,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 1, totalPages: 5 })}
         page={1}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     // Page 1 is the current page, rendered as a span
     // Page 2 and 3 are inactive, rendered as buttons
@@ -285,7 +249,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ totalPages: 20, total: 500 })}
         page={10}
         onPageChange={vi.fn()}
-      />
+      />,
     )
     // Should render two ellipsis markers (before and after the current page group)
     const ellipsisElements = container.querySelectorAll('[aria-hidden="true"]')
@@ -299,7 +263,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 1, totalPages: 5 })}
         page={1}
         onPageChange={onPageChange}
-      />
+      />,
     )
     screen.getByLabelText("Go to page 3").click()
     expect(onPageChange).toHaveBeenCalledWith(3)
@@ -312,7 +276,7 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 3, totalPages: 5 })}
         page={3}
         onPageChange={onPageChange}
-      />
+      />,
     )
     screen.getByLabelText("Go to previous page").click()
     expect(onPageChange).toHaveBeenCalledWith(2)
@@ -325,30 +289,20 @@ describe("Pagination component", () => {
         pagination={makeMeta({ page: 3, totalPages: 5, hasMore: true })}
         page={3}
         onPageChange={onPageChange}
-      />
+      />,
     )
     screen.getByLabelText("Go to next page").click()
     expect(onPageChange).toHaveBeenCalledWith(4)
   })
 
   it("renders the total count on large screens", () => {
-    render(
-      <Pagination
-        pagination={makeMeta({ total: 250 })}
-        page={1}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta({ total: 250 })} page={1} onPageChange={vi.fn()} />)
     expect(screen.getByText(/250/)).toBeDefined()
   })
 
   it("marks icons as aria-hidden for screen readers", () => {
     const { container } = render(
-      <Pagination
-        pagination={makeMeta()}
-        page={1}
-        onPageChange={vi.fn()}
-      />
+      <Pagination pagination={makeMeta()} page={1} onPageChange={vi.fn()} />,
     )
     const icons = container.querySelectorAll("svg")
     icons.forEach((icon) => {
@@ -357,13 +311,7 @@ describe("Pagination component", () => {
   })
 
   it("nav element has tabIndex={-1} for programmatic focus management", () => {
-    render(
-      <Pagination
-        pagination={makeMeta()}
-        page={1}
-        onPageChange={vi.fn()}
-      />
-    )
+    render(<Pagination pagination={makeMeta()} page={1} onPageChange={vi.fn()} />)
     const nav = screen.getByRole("navigation", { name: "Pagination" })
     expect(nav.getAttribute("tabindex")).toBe("-1")
   })

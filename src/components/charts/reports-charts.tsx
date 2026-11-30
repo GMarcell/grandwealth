@@ -33,7 +33,15 @@ export function MonthlyBarChart({ data }: { data: MonthlyItem[] }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <line x1="12" y1="20" x2="12" y2="10" />
             <line x1="18" y1="20" x2="18" y2="4" />
             <line x1="6" y1="20" x2="6" y2="16" />
@@ -103,7 +111,15 @@ export function CategoryPieChart({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
             <path d="M22 12A10 10 0 0 0 12 2v10z" />
           </svg>
@@ -129,10 +145,7 @@ export function CategoryPieChart({
                     dataKey="value"
                   >
                     {data.map((_, i) => (
-                      <Cell
-                        key={`cell-${i}`}
-                        fill={CHART_COLORS[i % CHART_COLORS.length]}
-                      />
+                      <Cell key={`cell-${i}`} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                     ))}
                   </Pie>
                   <Tooltip
@@ -153,8 +166,7 @@ export function CategoryPieChart({
                   <div
                     className="h-2.5 w-2.5 rounded-full shrink-0"
                     style={{
-                      backgroundColor:
-                        CHART_COLORS[i % CHART_COLORS.length],
+                      backgroundColor: CHART_COLORS[i % CHART_COLORS.length],
                     }}
                   />
                   <span className="text-xs text-muted-foreground truncate max-w-24">
@@ -171,9 +183,7 @@ export function CategoryPieChart({
           </>
         ) : (
           <div className="h-64 flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">
-              No {type} data in this period.
-            </p>
+            <p className="text-sm text-muted-foreground">No {type} data in this period.</p>
           </div>
         )}
       </CardContent>

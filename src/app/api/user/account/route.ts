@@ -16,7 +16,6 @@ import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 export const DELETE = withUser(DELETE_handler)
 
 async function DELETE_handler(userId: string, req: Request) {
-
   // Rate limit: 2 account deletion attempts per 10 minutes per IP
   const limiter = await rateLimit(`delete-account:${getRateLimitKey(req)}`, {
     limit: 2,
@@ -28,7 +27,7 @@ async function DELETE_handler(userId: string, req: Request) {
       {
         status: 429,
         headers: { "Retry-After": String(Math.ceil((limiter.resetTime - Date.now()) / 1000)) },
-      }
+      },
     )
   }
 
@@ -51,9 +50,6 @@ async function DELETE_handler(userId: string, req: Request) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Delete account error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete account" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete account" }, { status: 500 })
   }
 }

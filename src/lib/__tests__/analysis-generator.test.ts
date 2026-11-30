@@ -29,9 +29,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 
-const { generateAnalysisForUserAndMonth } = await import(
-  "@/lib/analysis-generator"
-)
+const { generateAnalysisForUserAndMonth } = await import("@/lib/analysis-generator")
 
 const completion = (content: string, finish_reason: string) => ({
   choices: [{ message: { content }, finish_reason }],
@@ -72,9 +70,7 @@ describe("generateAnalysisForUserAndMonth", () => {
   it("retries with a larger budget when the model hits the token cap", async () => {
     mockCreate
       .mockResolvedValueOnce(completion("cut off mid", "length"))
-      .mockResolvedValueOnce(
-        completion("cut off mid-sentence and the rest of the report", "stop"),
-      )
+      .mockResolvedValueOnce(completion("cut off mid-sentence and the rest of the report", "stop"))
 
     const result = await generateAnalysisForUserAndMonth("user-1", "2026-08")
 
@@ -83,17 +79,13 @@ describe("generateAnalysisForUserAndMonth", () => {
 
     const [firstArgs] = mockCreate.mock.calls[0]
     const [secondArgs] = mockCreate.mock.calls[1]
-    expect(secondArgs.max_completion_tokens).toBeGreaterThan(
-      firstArgs.max_completion_tokens,
-    )
+    expect(secondArgs.max_completion_tokens).toBeGreaterThan(firstArgs.max_completion_tokens)
   })
 
   it("throws instead of storing an empty analysis", async () => {
     mockCreate.mockResolvedValue(completion("", "stop"))
 
-    await expect(
-      generateAnalysisForUserAndMonth("user-1", "2026-08"),
-    ).rejects.toThrow(/empty/i)
+    await expect(generateAnalysisForUserAndMonth("user-1", "2026-08")).rejects.toThrow(/empty/i)
     expect(mockAnalysisUpsert).not.toHaveBeenCalled()
   })
 })

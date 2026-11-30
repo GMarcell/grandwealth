@@ -47,7 +47,9 @@ vi.mock("@/lib/prisma", () => ({
 
 const { POST } = await import("../route")
 
-function _messages(...items: Array<{ role: "user" | "assistant"; content: string; _state?: unknown }>) {
+function _messages(
+  ...items: Array<{ role: "user" | "assistant"; content: string; _state?: unknown }>
+) {
   return items
 }
 
@@ -101,27 +103,28 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
     const unauthorizedResponse = NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     mockRequireUser.mockResolvedValueOnce(unauthorizedResponse)
 
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("hello")] }),
-    }))
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("hello")] }),
+      }),
+    )
 
     expect(res.status).toBe(401)
   })
 
   it("re-prompts type when the answer is unrecognizable", async () => {
     const state = { flow: "add-transaction-field", data: { amount: 10000 }, field: "type" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("blah"),
-        ],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("blah")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -131,16 +134,15 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
 
   it("re-prompts amount when the amount is missing", async () => {
     const state = { flow: "add-transaction-field", data: { type: "EXPENSE" }, field: "amount" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("nothing here"),
-        ],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("nothing here")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -149,17 +151,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("re-prompts category when the category is empty", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000 }, field: "category" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("for"),
-        ],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000 },
+      field: "category",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("for")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -168,17 +173,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("prompts notes after a recognized category is provided", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000 }, field: "category" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("Food"),
-        ],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000 },
+      field: "category",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("Food")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -186,17 +194,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("re-asks category when the user gives an unrecognized category", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000 }, field: "category" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("Pizza"),
-        ],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000 },
+      field: "category",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("Pizza")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -207,22 +218,26 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("suggests only categories matching the chosen type", async () => {
-    const expenseRes = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add expense 10000")] }),
-    }))
+    const expenseRes = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add expense 10000")] }),
+      }),
+    )
     const expenseBody = await expenseRes.json()
     expect(expenseBody.field).toBe("category")
     // Predefined expenses are offered; income categories are not.
     expect(expenseBody.suggestions).toContain("Food")
     expect(expenseBody.suggestions).not.toContain("Salary")
 
-    const incomeRes = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add income 10000")] }),
-    }))
+    const incomeRes = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add income 10000")] }),
+      }),
+    )
     const incomeBody = await incomeRes.json()
     expect(incomeBody.field).toBe("category")
     expect(incomeBody.suggestions).toContain("Salary")
@@ -231,14 +246,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
 
   it("rejects a category that belongs to the other type", async () => {
     // Type is EXPENSE, so the income category "Salary" must not be accepted.
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000 }, field: "category" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg("placeholder", state), userMsg("Salary")],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000 },
+      field: "category",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("Salary")],
+        }),
       }),
-    }))
+    )
 
     const body = await res.json()
     expect(body.field).toBe("category")
@@ -246,14 +267,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("matches an existing category case-insensitively and stores its canonical name", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000 }, field: "category" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg("placeholder", state), userMsg("groceries")],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000 },
+      field: "category",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("groceries")],
+        }),
       }),
-    }))
+    )
 
     const body = await res.json()
     expect(body.field).toBe("notes")
@@ -261,17 +288,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("creates the transaction after the notes prompt with a 'no' answer", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000, category: "Food" }, field: "notes" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("No"),
-        ],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000, category: "Food" },
+      field: "notes",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("No")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -291,17 +321,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("creates the transaction with a note after the notes prompt", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000, category: "Food" }, field: "notes" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("Note: weekly shop"),
-        ],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000, category: "Food" },
+      field: "notes",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("Note: weekly shop")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -320,13 +353,15 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("handles negative amounts as expenses", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [userMsg("add transaction -10000")],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [userMsg("add transaction -10000")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -337,17 +372,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("allows correcting the amount mid-flow", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000 }, field: "amount" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("placeholder", state),
-          userMsg("actually 20000"),
-        ],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000 },
+      field: "amount",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("actually 20000")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -355,16 +393,18 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("starts the add-transaction flow for add transaction 10000 by asking for the type", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("Hi! Try asking for help.", { flow: "idle" }),
-          userMsg("add transaction 10000"),
-        ],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            assistantMsg("Hi! Try asking for help.", { flow: "idle" }),
+            userMsg("add transaction 10000"),
+          ],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -380,45 +420,53 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
 
   it("walks through type → category → notes and creates the transaction", async () => {
     // 1) Start with just an amount.
-    const start = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add transaction 10000")] }),
-    }))
+    const start = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add transaction 10000")] }),
+      }),
+    )
     const startBody = await start.json()
     expect(startBody.field).toBe("type")
 
     // 2) Answer the type question.
-    const typeRes = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg(startBody.message, startBody._state), userMsg("Expense")],
+    const typeRes = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg(startBody.message, startBody._state), userMsg("Expense")],
+        }),
       }),
-    }))
+    )
     const typeBody = await typeRes.json()
     expect(typeBody.field).toBe("category")
     expect(typeBody._state.data).toMatchObject({ type: "EXPENSE", amount: 10000 })
 
     // 3) Answer the category question.
-    const catRes = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg(typeBody.message, typeBody._state), userMsg("Groceries")],
+    const catRes = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg(typeBody.message, typeBody._state), userMsg("Groceries")],
+        }),
       }),
-    }))
+    )
     const catBody = await catRes.json()
     expect(catBody.field).toBe("notes")
 
     // 4) Answer the notes question.
-    const notesRes = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg(catBody.message, catBody._state), userMsg("lunch with team")],
+    const notesRes = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg(catBody.message, catBody._state), userMsg("lunch with team")],
+        }),
       }),
-    }))
+    )
     const notesBody = await notesRes.json()
     expect(notesBody.kind).toBe("feature")
     expect(notesBody.message).toContain("Done")
@@ -438,14 +486,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("skips notes when the user replies 'skip'", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000, category: "Food" }, field: "notes" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg("placeholder", state), userMsg("skip")],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000, category: "Food" },
+      field: "notes",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("skip")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -458,13 +512,15 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("starts the add-transaction flow for add expense 10000", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [userMsg("add expense 10000")],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [userMsg("add expense 10000")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -472,29 +528,41 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
     expect(body.kind).toBe("prompt")
     expect(body.field).toBe("category")
     expect(body.message).toContain("category")
-    expect(body._state).toMatchObject({ flow: "add-transaction-field", data: { amount: 10000, type: "EXPENSE" } })
+    expect(body._state).toMatchObject({
+      flow: "add-transaction-field",
+      data: { amount: 10000, type: "EXPENSE" },
+    })
   })
 
   it("starts the add-transaction flow for add income 10000", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [userMsg("add income 10000")],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [userMsg("add income 10000")],
+        }),
       }),
-    }))
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body._state).toMatchObject({ flow: "add-transaction-field", data: { amount: 10000, type: "INCOME" } })
+    expect(body._state).toMatchObject({
+      flow: "add-transaction-field",
+      data: { amount: 10000, type: "INCOME" },
+    })
   })
 
   it("adds type, amount, category and notes from a single message", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add expense 25000 Groceries lunch with team")] }),
-    }))
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [userMsg("add expense 25000 Groceries lunch with team")],
+        }),
+      }),
+    )
 
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -515,11 +583,13 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("one-shot resolves a predefined category and leaves notes empty", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add income 5000000 Salary")] }),
-    }))
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add income 5000000 Salary")] }),
+      }),
+    )
 
     const body = await res.json()
     expect(body.kind).toBe("feature")
@@ -536,22 +606,26 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("finishes in one shot once the type is answered", async () => {
-    const start = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add transaction 25000 Groceries")] }),
-    }))
+    const start = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add transaction 25000 Groceries")] }),
+      }),
+    )
     const startBody = await start.json()
     // Type isn't known yet, so it still asks first.
     expect(startBody.field).toBe("type")
 
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg(startBody.message, startBody._state), userMsg("Expense")],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg(startBody.message, startBody._state), userMsg("Expense")],
+        }),
       }),
-    }))
+    )
     const body = await res.json()
     expect(body.kind).toBe("feature")
     expect(mockPrismaCreate).toHaveBeenCalledWith(
@@ -562,11 +636,13 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("asks for the category when the one-shot category is unknown", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add expense 25000 pizza")] }),
-    }))
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add expense 25000 pizza")] }),
+      }),
+    )
 
     const body = await res.json()
     expect(body.kind).toBe("prompt")
@@ -574,11 +650,13 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("parses Indonesian thousands separators (10.000 -> 10000)", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add transaction 10.000")] }),
-    }))
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add transaction 10.000")] }),
+      }),
+    )
 
     const body = await res.json()
     expect(body.field).toBe("type")
@@ -586,22 +664,26 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("parses English thousands separators (10,000 -> 10000)", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add transaction 10,000")] }),
-    }))
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add transaction 10,000")] }),
+      }),
+    )
 
     const body = await res.json()
     expect(body._state.data.amount).toBe(10000)
   })
 
   it("one-shot honours a formatted amount with a category", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: [userMsg("add expense 1.500.000 Groceries")] }),
-    }))
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [userMsg("add expense 1.500.000 Groceries")] }),
+      }),
+    )
 
     const body = await res.json()
     expect(body.kind).toBe("feature")
@@ -613,16 +695,18 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("starts a fresh flow for 'add another transaction'", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [
-          assistantMsg("Done!", { flow: "idle", data: { lastTransactionId: "tx-1" } }),
-          userMsg("Add another transaction"),
-        ],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            assistantMsg("Done!", { flow: "idle", data: { lastTransactionId: "tx-1" } }),
+            userMsg("Add another transaction"),
+          ],
+        }),
       }),
-    }))
+    )
 
     const body = await res.json()
     expect(body.kind).toBe("prompt")
@@ -633,14 +717,20 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("cancels an in-progress flow without saving", async () => {
-    const state = { flow: "add-transaction-field", data: { type: "EXPENSE", amount: 10000, category: "Groceries" }, field: "notes" }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg("placeholder", state), userMsg("cancel")],
+    const state = {
+      flow: "add-transaction-field",
+      data: { type: "EXPENSE", amount: 10000, category: "Groceries" },
+      field: "notes",
+    }
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("placeholder", state), userMsg("cancel")],
+        }),
       }),
-    }))
+    )
 
     const body = await res.json()
     expect(body.kind).toBe("text")
@@ -658,13 +748,15 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
       category: "Groceries",
     })
     const state = { flow: "idle", data: { lastTransactionId: "tx-1" } }
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg("Done!", state), userMsg("undo")],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("Done!", state), userMsg("undo")],
+        }),
       }),
-    }))
+    )
 
     const body = await res.json()
     expect(body.kind).toBe("text")
@@ -674,13 +766,15 @@ describe("POST /api/chat — interactive add-transaction flow", () => {
   })
 
   it("reports when there is nothing to undo", async () => {
-    const res = await POST(new Request("http://localhost", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: [assistantMsg("Hi", { flow: "idle" }), userMsg("undo")],
+    const res = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [assistantMsg("Hi", { flow: "idle" }), userMsg("undo")],
+        }),
       }),
-    }))
+    )
 
     const body = await res.json()
     expect(body.message.toLowerCase()).toContain("nothing to undo")

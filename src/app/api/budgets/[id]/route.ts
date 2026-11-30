@@ -9,9 +9,8 @@ export const PATCH = withProUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -49,10 +48,7 @@ async function PATCH_handler(
     })
   } catch (error) {
     console.error("Update budget error:", error)
-    return NextResponse.json(
-      { error: "Failed to update budget" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update budget" }, { status: 500 })
   }
 }
 
@@ -61,9 +57,8 @@ export const DELETE = withProUser(DELETE_handler)
 async function DELETE_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -80,9 +75,6 @@ async function DELETE_handler(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Delete budget error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete budget" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete budget" }, { status: 500 })
   }
 }

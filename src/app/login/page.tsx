@@ -20,9 +20,7 @@ export default function LoginPage() {
             </div>
           </div>
           <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
-          <CardDescription>
-            Sign in to your GrandWealth account
-          </CardDescription>
+          <CardDescription>Sign in to your GrandWealth account</CardDescription>
         </CardHeader>
         <CardContent>
           <LoginForm />

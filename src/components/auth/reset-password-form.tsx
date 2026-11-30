@@ -81,9 +81,7 @@ export function ResetPasswordForm() {
       <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-4 text-center">
         <CheckCircle2 className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
         <p className="text-sm font-medium">Password updated!</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          Redirecting you to sign in…
-        </p>
+        <p className="text-xs text-muted-foreground mt-1">Redirecting you to sign in…</p>
       </div>
     )
   }
@@ -91,9 +89,7 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {error && (
-        <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </div>
+        <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
       )}
       <div className="space-y-2">
         <Label htmlFor="password">New password</Label>

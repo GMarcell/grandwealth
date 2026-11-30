@@ -14,9 +14,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 
-const { createWidgetToken, resolveWidgetToken, hashWidgetToken } = await import(
-  "../widget-token"
-)
+const { createWidgetToken, resolveWidgetToken, hashWidgetToken } = await import("../widget-token")
 
 describe("hashWidgetToken", () => {
   it("is deterministic", () => {

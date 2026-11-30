@@ -28,11 +28,9 @@ const ACCESS_SELECT = {
   suspended: true,
 } as const
 
-export const getAccessRecord = cache(
-  async (userId: string): Promise<AccessRecord | null> => {
-    return prisma.user.findUnique({
-      where: { id: userId },
-      select: ACCESS_SELECT,
-    })
-  },
-)
+export const getAccessRecord = cache(async (userId: string): Promise<AccessRecord | null> => {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: ACCESS_SELECT,
+  })
+})

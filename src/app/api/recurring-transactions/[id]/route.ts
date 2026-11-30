@@ -9,9 +9,8 @@ export const PATCH = withProUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   try {
     const replayed = await shortCircuitIdempotent(req, userId)
     if (replayed) return replayed
@@ -28,7 +27,18 @@ async function PATCH_handler(
     const parsed = await safeParseBody(req, updateRecurringSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, category, amount, description, frequency, startDate, endDate, nextDate, active, savingsGoalId } = parsed.data
+    const {
+      type,
+      category,
+      amount,
+      description,
+      frequency,
+      startDate,
+      endDate,
+      nextDate,
+      active,
+      savingsGoalId,
+    } = parsed.data
     const updateData: Record<string, unknown> = {}
 
     if (type !== undefined) updateData.type = type
@@ -75,10 +85,7 @@ async function PATCH_handler(
     })
   } catch (error) {
     console.error("Update recurring error:", error)
-    return NextResponse.json(
-      { error: "Failed to update recurring transaction" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update recurring transaction" }, { status: 500 })
   }
 }
 
@@ -87,9 +94,8 @@ export const DELETE = withProUser(DELETE_handler)
 async function DELETE_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   try {
     const replayed = await shortCircuitIdempotent(req, userId)
     if (replayed) return replayed
@@ -109,9 +115,6 @@ async function DELETE_handler(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Delete recurring error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete recurring transaction" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete recurring transaction" }, { status: 500 })
   }
 }

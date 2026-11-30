@@ -49,8 +49,8 @@ export function MonthlyCashFlowChart({ data }: { data: MonthlyData[] }) {
       <CardHeader>
         <CardTitle>Monthly Cash Flow</CardTitle>
         <p className="text-xs text-muted-foreground">
-          Income and expenses per month, with the balance carried over from the
-          previous month (surplus or deficit)
+          Income and expenses per month, with the balance carried over from the previous month
+          (surplus or deficit)
         </p>
       </CardHeader>
       <CardContent>
@@ -150,7 +150,9 @@ export function NetWorthChart({ data }: { data: NetWorthPoint[] }) {
         </CardHeader>
         <CardContent>
           <div className="h-72 flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">Add transactions to see your wealth trend.</p>
+            <p className="text-sm text-muted-foreground">
+              Add transactions to see your wealth trend.
+            </p>
           </div>
         </CardContent>
       </Card>

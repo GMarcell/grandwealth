@@ -3,21 +3,8 @@
 import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Gift,
-  Loader2,
-  Send,
-} from "lucide-react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { AlertTriangle, CheckCircle2, Clock, Gift, Loader2, Send } from "lucide-react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -63,9 +50,7 @@ export function TrialRequestCard() {
         body: JSON.stringify(note ? { message: note } : {}),
       })
       if (!res.ok) {
-        const err = await res
-          .json()
-          .catch(() => ({ error: "Failed to submit request" }))
+        const err = await res.json().catch(() => ({ error: "Failed to submit request" }))
         throw new Error(err.error || "Failed to submit request")
       }
       return res.json()
@@ -75,10 +60,7 @@ export function TrialRequestCard() {
       setMessage("")
       toast.success("Trial request sent — an administrator will review it")
     },
-    onError: (err) =>
-      toast.error(
-        err instanceof Error ? err.message : "Failed to submit request",
-      ),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to submit request"),
   })
 
   const pending = data?.status === "PENDING"
@@ -90,9 +72,7 @@ export function TrialRequestCard() {
           <Gift className="h-5 w-5" />
           Pro Trial
         </CardTitle>
-        <CardDescription>
-          Try every Pro module free for {PRO_TRIAL_DAYS} days
-        </CardDescription>
+        <CardDescription>Try every Pro module free for {PRO_TRIAL_DAYS} days</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {isLoading ? (
@@ -123,9 +103,8 @@ export function TrialRequestCard() {
             </Badge>
             <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
               Your trial request was sent
-              {data?.requestedAt ? ` on ${formatDate(data.requestedAt)}` : ""} and
-              is waiting for an administrator to review it. You&apos;ll get an
-              email once it&apos;s approved.
+              {data?.requestedAt ? ` on ${formatDate(data.requestedAt)}` : ""} and is waiting for an
+              administrator to review it. You&apos;ll get an email once it&apos;s approved.
             </p>
           </>
         ) : data?.hasUsedTrial ? (
@@ -135,8 +114,8 @@ export function TrialRequestCard() {
               Trial already used
             </Badge>
             <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-              Your free Pro trial has already been used. Ask an administrator if
-              you&apos;d like to keep using the Pro modules.
+              Your free Pro trial has already been used. Ask an administrator if you&apos;d like to
+              keep using the Pro modules.
             </p>
           </>
         ) : (
@@ -149,21 +128,19 @@ export function TrialRequestCard() {
           >
             {data?.status === "DECLINED" && (
               <p className="rounded-lg bg-destructive/10 p-3 text-xs text-muted-foreground">
-                Your previous request was declined. You can send another one with
-                more detail if your situation has changed.
+                Your previous request was declined. You can send another one with more detail if
+                your situation has changed.
               </p>
             )}
             <p className="text-sm text-muted-foreground">
-              Request a free {PRO_TRIAL_DAYS}-day Pro trial. An administrator
-              reviews the request and unlocks Pro — after {PRO_TRIAL_DAYS} days
-              your account switches back to the Free plan on its own.
+              Request a free {PRO_TRIAL_DAYS}-day Pro trial. An administrator reviews the request
+              and unlocks Pro — after {PRO_TRIAL_DAYS} days your account switches back to the Free
+              plan on its own.
             </p>
             <div className="space-y-2">
               <Label htmlFor="trialMessage">
                 Why would you like Pro?{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
+                <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <Input
                 id="trialMessage"

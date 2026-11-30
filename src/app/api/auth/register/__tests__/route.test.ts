@@ -68,7 +68,7 @@ describe("POST /api/auth/register — email normalization", () => {
 
   it("stores the email lowercased and trimmed", async () => {
     const res = await POST(
-      makeRequest({ email: "  User@Example.COM  ", password: "secure123", name: "John" })
+      makeRequest({ email: "  User@Example.COM  ", password: "secure123", name: "John" }),
     )
 
     expect(res.status).toBe(200)
@@ -84,9 +84,7 @@ describe("POST /api/auth/register — email normalization", () => {
   it("treats a mixed-case duplicate as already registered (case-insensitive check)", async () => {
     mockFindUnique.mockResolvedValue({ id: "existing-user" })
 
-    const res = await POST(
-      makeRequest({ email: "USER@example.com", password: "secure123" })
-    )
+    const res = await POST(makeRequest({ email: "USER@example.com", password: "secure123" }))
     const body = await res.json()
 
     expect(res.status).toBe(409)
@@ -109,9 +107,7 @@ describe("POST /api/auth/register — plan", () => {
   it("leaves new users on the schema defaults (Free, no trial)", async () => {
     // Pro — including the free trial — is admin-managed: the user requests a
     // trial from Settings and an admin approves it.
-    const res = await POST(
-      makeRequest({ email: "user@example.com", password: "secure123" })
-    )
+    const res = await POST(makeRequest({ email: "user@example.com", password: "secure123" }))
 
     expect(res.status).toBe(200)
     const data = mockCreate.mock.calls[0][0].data
@@ -125,9 +121,7 @@ describe("POST /api/auth/register — plan", () => {
   it("still promotes bootstrap admins", async () => {
     process.env.ADMIN_EMAILS = "boss@example.com"
 
-    const res = await POST(
-      makeRequest({ email: "boss@example.com", password: "secure123" })
-    )
+    const res = await POST(makeRequest({ email: "boss@example.com", password: "secure123" }))
 
     expect(res.status).toBe(200)
     const data = mockCreate.mock.calls[0][0].data

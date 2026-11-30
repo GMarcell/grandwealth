@@ -103,12 +103,10 @@ export function OnboardingCard({
               <Sparkles className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <p className="font-semibold leading-tight">
-                Get started with GrandWealth
-              </p>
+              <p className="font-semibold leading-tight">Get started with GrandWealth</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {completed} of {steps.length} steps done — a few minutes now and
-                your dashboard tells the whole story.
+                {completed} of {steps.length} steps done — a few minutes now and your dashboard
+                tells the whole story.
               </p>
             </div>
           </div>
@@ -144,9 +142,7 @@ export function OnboardingCard({
               href={step.href}
               className={cn(
                 "group flex items-start gap-2.5 rounded-lg border p-2.5 transition-colors",
-                step.done
-                  ? "bg-muted/40 opacity-70"
-                  : "hover:border-primary/40 hover:bg-accent/50",
+                step.done ? "bg-muted/40 opacity-70" : "hover:border-primary/40 hover:bg-accent/50",
               )}
             >
               <span
@@ -157,11 +153,7 @@ export function OnboardingCard({
                     : "border-muted-foreground/40 text-muted-foreground",
                 )}
               >
-                {step.done ? (
-                  <Check className="h-3 w-3" />
-                ) : (
-                  <step.icon className="h-3 w-3" />
-                )}
+                {step.done ? <Check className="h-3 w-3" /> : <step.icon className="h-3 w-3" />}
               </span>
               <span className="min-w-0">
                 <span

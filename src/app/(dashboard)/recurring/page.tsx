@@ -79,14 +79,32 @@ type RecurringPayload = {
 }
 
 const PREDEFINED_INCOME = [
-  "SALARY", "FREELANCE", "BUSINESS", "INVESTMENT", "DIVIDEND",
-  "INTEREST", "RENTAL", "GIFT", "REFUND", "OTHER_INCOME",
+  "SALARY",
+  "FREELANCE",
+  "BUSINESS",
+  "INVESTMENT",
+  "DIVIDEND",
+  "INTEREST",
+  "RENTAL",
+  "GIFT",
+  "REFUND",
+  "OTHER_INCOME",
 ] as const
 
 const PREDEFINED_EXPENSE = [
-  "FOOD", "TRANSPORTATION", "HOUSING", "UTILITIES", "HEALTHCARE",
-  "EDUCATION", "ENTERTAINMENT", "SHOPPING", "TRAVEL", "INSURANCE",
-  "TAX", "SUBSCRIPTION", "OTHER_EXPENSE",
+  "FOOD",
+  "TRANSPORTATION",
+  "HOUSING",
+  "UTILITIES",
+  "HEALTHCARE",
+  "EDUCATION",
+  "ENTERTAINMENT",
+  "SHOPPING",
+  "TRAVEL",
+  "INSURANCE",
+  "TAX",
+  "SUBSCRIPTION",
+  "OTHER_EXPENSE",
 ] as const
 
 const FREQUENCIES = [
@@ -97,10 +115,14 @@ const FREQUENCIES = [
 
 function frequencyLabel(freq: string): string {
   switch (freq) {
-    case "WEEKLY": return "Weekly"
-    case "MONTHLY": return "Monthly"
-    case "YEARLY": return "Yearly"
-    default: return freq
+    case "WEEKLY":
+      return "Weekly"
+    case "MONTHLY":
+      return "Monthly"
+    case "YEARLY":
+      return "Yearly"
+    default:
+      return freq
   }
 }
 
@@ -149,25 +171,25 @@ export default function RecurringPage() {
   const { data: recurring, isLoading } = useQuery<RecurringTransaction[]>({
     queryKey: ["recurring-transactions"],
     queryFn: async () => {
-      return apiGet<RecurringTransaction[]>("/api/recurring-transactions");
+      return apiGet<RecurringTransaction[]>("/api/recurring-transactions")
     },
   })
 
-  const { data: goals } = useQuery<Array<{ id: string; name: string; targetAmount: number; savedAmount: number }>>({
+  const { data: goals } = useQuery<
+    Array<{ id: string; name: string; targetAmount: number; savedAmount: number }>
+  >({
     queryKey: ["goals"],
     queryFn: async () => {
-      return apiGet<
-        Array<{ id: string; name: string; targetAmount: number; savedAmount: number }>
-      >("/api/goals");
+      return apiGet<Array<{ id: string; name: string; targetAmount: number; savedAmount: number }>>(
+        "/api/goals",
+      )
     },
   })
 
   const { data: customCategories } = useQuery<Array<{ id: string; name: string; type: string }>>({
     queryKey: ["categories"],
     queryFn: async () => {
-      return apiGet<Array<{ id: string; name: string; type: string }>>(
-        "/api/categories",
-      );
+      return apiGet<Array<{ id: string; name: string; type: string }>>("/api/categories")
     },
   })
 
@@ -179,7 +201,7 @@ export default function RecurringPage() {
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
-          : "Recurring transaction created"
+          : "Recurring transaction created",
       )
       resetForm()
     },
@@ -197,7 +219,7 @@ export default function RecurringPage() {
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
-          : "Recurring transaction updated"
+          : "Recurring transaction updated",
       )
       resetForm()
     },
@@ -212,7 +234,7 @@ export default function RecurringPage() {
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Deleted offline — will sync when you reconnect"
-          : "Recurring transaction deleted"
+          : "Recurring transaction deleted",
       )
     },
     onError: (err) => toast.error(err.message || "Failed to delete recurring transaction"),
@@ -220,10 +242,9 @@ export default function RecurringPage() {
 
   const skipMutation = useMutation({
     mutationFn: async (id: string) =>
-      apiMutate<{ nextDate: string; finished: boolean }>(
-        `/api/recurring-transactions/${id}/skip`,
-        { method: "POST" }
-      ),
+      apiMutate<{ nextDate: string; finished: boolean }>(`/api/recurring-transactions/${id}/skip`, {
+        method: "POST",
+      }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["recurring-transactions"] })
       if (isQueuedResult(result)) {
@@ -233,7 +254,7 @@ export default function RecurringPage() {
       toast.success(
         result.finished
           ? "Skipped — schedule completed (past its end date)"
-          : `Skipped — next: ${formatDate(result.nextDate)}`
+          : `Skipped — next: ${formatDate(result.nextDate)}`,
       )
     },
     onError: (err) => toast.error(err.message || "Failed to skip occurrence"),
@@ -303,11 +324,12 @@ export default function RecurringPage() {
     }
   }
 
-  const userCats = (customCategories ?? [])
-    .filter((c) => c.type === formType)
-    .map((c) => c.name)
+  const userCats = (customCategories ?? []).filter((c) => c.type === formType).map((c) => c.name)
   const predefined = formType === "INCOME" ? PREDEFINED_INCOME : PREDEFINED_EXPENSE
-  const categories = [...predefined, ...userCats.filter((c) => !(predefined as readonly string[]).includes(c))]
+  const categories = [
+    ...predefined,
+    ...userCats.filter((c) => !(predefined as readonly string[]).includes(c)),
+  ]
 
   // Sort: active first, then by nextDate
   const sorted = (recurring ?? []).sort((a, b) => {
@@ -352,7 +374,9 @@ export default function RecurringPage() {
                           type="button"
                           variant={field.value === t ? "default" : "outline"}
                           size="sm"
-                          onClick={() => { field.onChange(t); }}
+                          onClick={() => {
+                            field.onChange(t)
+                          }}
                           className="flex-1"
                         >
                           {t === "INCOME" ? (
@@ -363,7 +387,8 @@ export default function RecurringPage() {
                           {t.charAt(0) + t.slice(1).toLowerCase()}
                         </Button>
                       ))}
-                    </div>                    )}
+                    </div>
+                  )}
                 />
                 <FormError errors={errors} name="type" />
               </div>
@@ -436,7 +461,8 @@ export default function RecurringPage() {
                           {f.label}
                         </Button>
                       ))}
-                    </div>                    )}
+                    </div>
+                  )}
                 />
                 <FormError errors={errors} name="frequency" />
               </div>
@@ -468,11 +494,7 @@ export default function RecurringPage() {
                 <Label htmlFor="endDate">
                   End Date <span className="text-xs text-muted-foreground">(optional)</span>
                 </Label>
-                <Input
-                  id="endDate"
-                  type="date"
-                  {...register("endDate")}
-                />
+                <Input id="endDate" type="date" {...register("endDate")} />
                 <p className="text-xs text-muted-foreground">
                   Leave empty for no end date (repeats indefinitely)
                 </p>
@@ -502,7 +524,8 @@ export default function RecurringPage() {
                   )}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Each time this fires, the amount is also added to the selected goal&apos;s progress.
+                  Each time this fires, the amount is also added to the selected goal&apos;s
+                  progress.
                 </p>
               </div>
 
@@ -530,9 +553,7 @@ export default function RecurringPage() {
               <Repeat className="h-4 w-4 text-emerald-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {recurring.filter((r) => r.active).length}
-              </div>
+              <div className="text-2xl font-bold">{recurring.filter((r) => r.active).length}</div>
             </CardContent>
           </Card>
           <Card>
@@ -545,7 +566,7 @@ export default function RecurringPage() {
                 {formatIDR(
                   recurring
                     .filter((r) => r.active && r.type === "INCOME")
-                    .reduce((s, r) => s + r.amount, 0)
+                    .reduce((s, r) => s + r.amount, 0),
                 )}
               </div>
               <p className="text-xs text-muted-foreground mt-1">Monthly income recurring</p>
@@ -561,7 +582,7 @@ export default function RecurringPage() {
                 {formatIDR(
                   recurring
                     .filter((r) => r.active && r.type === "EXPENSE")
-                    .reduce((s, r) => s + r.amount, 0)
+                    .reduce((s, r) => s + r.amount, 0),
                 )}
               </div>
               <p className="text-xs text-muted-foreground mt-1">Monthly expense recurring</p>
@@ -585,17 +606,14 @@ export default function RecurringPage() {
         </CardHeader>
         <CardContent className="space-y-2">
           {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 w-full" />
-            ))
+            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)
           ) : sorted.length === 0 ? (
             <div className="text-center py-8">
               <Repeat className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />
-              <p className="text-sm text-muted-foreground mb-1">
-                No recurring transactions yet.
-              </p>
+              <p className="text-sm text-muted-foreground mb-1">No recurring transactions yet.</p>
               <p className="text-xs text-muted-foreground">
-                Set up recurring income (salary, freelance) or expenses (rent, subscriptions) that happen on a schedule.
+                Set up recurring income (salary, freelance) or expenses (rent, subscriptions) that
+                happen on a schedule.
               </p>
             </div>
           ) : (
@@ -610,11 +628,13 @@ export default function RecurringPage() {
                 >
                   <div className="flex items-start sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full ${
-                        r.type === "INCOME"
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                          : "bg-red-500/10 text-red-600 dark:text-red-400"
-                      }`}>
+                      <div
+                        className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full ${
+                          r.type === "INCOME"
+                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : "bg-red-500/10 text-red-600 dark:text-red-400"
+                        }`}
+                      >
                         {r.type === "INCOME" ? (
                           <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
                         ) : (
@@ -634,17 +654,24 @@ export default function RecurringPage() {
                             </Badge>
                           )}
                           {!r.active && (
-                            <Badge variant="secondary" className="text-[10px] leading-none shrink-0">
+                            <Badge
+                              variant="secondary"
+                              className="text-[10px] leading-none shrink-0"
+                            >
                               Paused
                             </Badge>
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
                           <span className="truncate">{r.category.replace("_", " ")}</span>
-                          <span className="hidden sm:inline shrink-0" aria-hidden="true">&bull;</span>
-                          <span className={`truncate ${
-                            nextText === "Overdue" ? "text-red-500 font-medium" : ""
-                          }`}>
+                          <span className="hidden sm:inline shrink-0" aria-hidden="true">
+                            &bull;
+                          </span>
+                          <span
+                            className={`truncate ${
+                              nextText === "Overdue" ? "text-red-500 font-medium" : ""
+                            }`}
+                          >
                             <Calendar className="h-3 w-3 inline mr-0.5 shrink-0" />
                             Next: {nextText}
                           </span>
@@ -653,12 +680,15 @@ export default function RecurringPage() {
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <div className="text-right">
-                        <p className={`text-sm font-semibold ${
-                          r.type === "INCOME"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-red-600 dark:text-red-400"
-                        }`}>
-                          {r.type === "INCOME" ? "+" : "-"}{formatIDR(r.amount)}
+                        <p
+                          className={`text-sm font-semibold ${
+                            r.type === "INCOME"
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-red-600 dark:text-red-400"
+                          }`}
+                        >
+                          {r.type === "INCOME" ? "+" : "-"}
+                          {formatIDR(r.amount)}
                         </p>
                       </div>
                       <div className="flex gap-0.5 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
@@ -681,7 +711,11 @@ export default function RecurringPage() {
                           onClick={() => toggleMutation.mutate({ id: r.id, active: !r.active })}
                           title={r.active ? "Pause" : "Resume"}
                           className="min-w-9 min-h-9"
-                          aria-label={r.active ? "Pause recurring transaction" : "Resume recurring transaction"}
+                          aria-label={
+                            r.active
+                              ? "Pause recurring transaction"
+                              : "Resume recurring transaction"
+                          }
                         >
                           {r.active ? (
                             <ToggleRight className="h-4 w-4 text-emerald-500" />
@@ -689,7 +723,13 @@ export default function RecurringPage() {
                             <ToggleLeft className="h-4 w-4 text-muted-foreground" />
                           )}
                         </Button>
-                        <Button variant="ghost" size="icon-sm" onClick={() => openEdit(r)} className="min-w-9 min-h-9" aria-label="Edit recurring transaction">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => openEdit(r)}
+                          className="min-w-9 min-h-9"
+                          aria-label="Edit recurring transaction"
+                        >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                         <Button

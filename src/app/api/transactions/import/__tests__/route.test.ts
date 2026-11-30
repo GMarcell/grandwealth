@@ -132,9 +132,7 @@ describe("POST /api/transactions/import", () => {
     signIn()
 
     // Unterminated quoted field — parseCsv throws on this.
-    const res = await POST(
-      uploadRequest(`${HEADER}\nEXPENSE,FOOD,10,"Lunch,2026-09-01`),
-    )
+    const res = await POST(uploadRequest(`${HEADER}\nEXPENSE,FOOD,10,"Lunch,2026-09-01`))
     const body = await res.json()
 
     expect(res.status).toBe(400)
@@ -146,9 +144,7 @@ describe("POST /api/transactions/import", () => {
     signIn()
 
     const filler = "x".repeat(2 * 1024 * 1024 + 1)
-    const res = await POST(
-      uploadRequest(`${HEADER}\nEXPENSE,FOOD,10,${filler},2026-09-01`),
-    )
+    const res = await POST(uploadRequest(`${HEADER}\nEXPENSE,FOOD,10,${filler},2026-09-01`))
     const body = await res.json()
 
     expect(res.status).toBe(413)
@@ -172,9 +168,7 @@ describe("POST /api/transactions/import", () => {
     signIn()
 
     const res = await POST(
-      uploadRequest(
-        `${HEADER}\nEXPENSE,FOOD,10,Lunch,2026-09-01\nBOGUS,FOOD,10,Bad,2026-09-01`,
-      ),
+      uploadRequest(`${HEADER}\nEXPENSE,FOOD,10,Lunch,2026-09-01\nBOGUS,FOOD,10,Bad,2026-09-01`),
     )
     const body = await res.json()
 

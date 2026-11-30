@@ -44,9 +44,7 @@ const TARGET_PERCENT: Record<RuleType, number> = {
   SAVINGS: 0.2,
 }
 
-export function buildBudgetTemplate(
-  input: BudgetTemplateInput,
-): BudgetTemplateResult {
+export function buildBudgetTemplate(input: BudgetTemplateInput): BudgetTemplateResult {
   const { income, categories, historyByCategory } = input
   const budgets: TemplateBudget[] = []
   const skippedGroups: RuleType[] = []
@@ -67,10 +65,7 @@ export function buildBudgetTemplate(
       continue
     }
 
-    const totalHistory = members.reduce(
-      (sum, c) => sum + (historyByCategory[c.name] ?? 0),
-      0,
-    )
+    const totalHistory = members.reduce((sum, c) => sum + (historyByCategory[c.name] ?? 0), 0)
 
     let remaining = pool
     const allocations: TemplateBudget[] = []

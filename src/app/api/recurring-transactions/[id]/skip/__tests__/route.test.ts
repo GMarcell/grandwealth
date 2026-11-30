@@ -137,13 +137,11 @@ describe("POST /api/recurring-transactions/[id]/skip — advancing", () => {
 
   it("advances the next date and stays active for an open-ended schedule", async () => {
     mockFindUnique.mockResolvedValue(SCHEDULE)
-    mockUpdate.mockImplementation(
-      async (args: { data: Record<string, unknown> }) => ({
-        ...SCHEDULE,
-        ...args.data,
-        savingsGoal: null,
-      })
-    )
+    mockUpdate.mockImplementation(async (args: { data: Record<string, unknown> }) => ({
+      ...SCHEDULE,
+      ...args.data,
+      savingsGoal: null,
+    }))
 
     const res = await callSkip()
     const body = await res.json()
@@ -156,7 +154,7 @@ describe("POST /api/recurring-transactions/[id]/skip — advancing", () => {
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: { nextDate: new Date(2026, 1, 15), active: true },
-      })
+      }),
     )
   })
 
@@ -165,13 +163,11 @@ describe("POST /api/recurring-transactions/[id]/skip — advancing", () => {
       ...SCHEDULE,
       endDate: new Date(2026, 1, 1),
     })
-    mockUpdate.mockImplementation(
-      async (args: { data: Record<string, unknown> }) => ({
-        ...SCHEDULE,
-        ...args.data,
-        savingsGoal: null,
-      })
-    )
+    mockUpdate.mockImplementation(async (args: { data: Record<string, unknown> }) => ({
+      ...SCHEDULE,
+      ...args.data,
+      savingsGoal: null,
+    }))
 
     const res = await callSkip()
     const body = await res.json()
@@ -182,7 +178,7 @@ describe("POST /api/recurring-transactions/[id]/skip — advancing", () => {
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: { nextDate: new Date(2026, 1, 15), active: false },
-      })
+      }),
     )
   })
 })

@@ -8,28 +8,22 @@ test.describe("Budget Cycle — Settings", () => {
 
     // Budget Cycle card is visible
     await expect(page.getByText("Budget Cycle")).toBeVisible()
-    await expect(
-      page.getByText("Set the day your budget month starts")
-    ).toBeVisible()
+    await expect(page.getByText("Set the day your budget month starts")).toBeVisible()
   })
 
   test("defaults to 1st (calendar months)", async ({ page }) => {
     await page.goto("/settings")
 
-    const select = page.locator(
-      'select[role="combobox"]'
-    ).first()
+    const select = page.locator('select[role="combobox"]').first()
     // The select for start day should show "1st"
     await expect(page.getByText("1st")).toBeVisible()
-    await expect(
-      page.getByText("Budget months align with calendar months")
-    ).toBeVisible()
+    await expect(page.getByText("Budget months align with calendar months")).toBeVisible()
   })
 
-  test("changing to 15th shows the updated description and save button", async ({
-    page,
-  }) => {
+  test("changing to 15th shows the updated description and save button", async ({ page }) => {
     await page.goto("/settings")
+    // Wait for hydration before driving the Radix select.
+    await page.waitForLoadState("networkidle")
 
     // Open the start day select
     const selectTrigger = page.getByRole("combobox").first()
@@ -39,9 +33,7 @@ test.describe("Budget Cycle — Settings", () => {
     await page.getByRole("option", { name: "15th" }).click()
 
     // Verify the description updates
-    await expect(
-      page.getByText("budget months run from the 15th")
-    ).toBeVisible()
+    await expect(page.getByText("budget months run from the 15th")).toBeVisible()
 
     // Save button should appear
     const saveButton = page.getByRole("button", { name: "Save Budget Settings" })
@@ -63,9 +55,7 @@ test.describe("Budget Cycle — Settings", () => {
     await page.getByRole("option", { name: "15th" }).click()
 
     // Example range should appear
-    await expect(
-      page.getByText(/Budget months run from the 15th/)
-    ).toBeVisible()
+    await expect(page.getByText(/Budget months run from the 15th/)).toBeVisible()
   })
 
   test("changing back to 1st restores calendar mode", async ({ page, request }) => {
@@ -90,9 +80,7 @@ test.describe("Budget Cycle — Settings", () => {
     await expect(page.getByText("Budget settings updated")).toBeVisible({ timeout: 10000 })
 
     // The description reverts to calendar mode.
-    await expect(
-      page.getByText("Budget months align with calendar months")
-    ).toBeVisible()
+    await expect(page.getByText("Budget months align with calendar months")).toBeVisible()
   })
 })
 
@@ -102,9 +90,7 @@ test.describe("Budget Cycle — Budgets Page", () => {
 
     // Page title is visible (h1, not the sidebar nav link).
     await expect(page.locator("h1").filter({ hasText: "Budgets" })).toBeVisible()
-    await expect(
-      page.getByText("Set monthly spending limits")
-    ).toBeVisible()
+    await expect(page.getByText("Set monthly spending limits")).toBeVisible()
 
     // Month selector is present
     await expect(page.getByRole("combobox").first()).toBeVisible()
@@ -137,9 +123,7 @@ test.describe("Budget Cycle — Budgets Page", () => {
 
     // On the budgets page the month selector still renders for a 15th cycle.
     await page.goto("/budgets")
-    await expect(
-      page.locator("h1").filter({ hasText: "Budgets" })
-    ).toBeVisible()
+    await expect(page.locator("h1").filter({ hasText: "Budgets" })).toBeVisible()
     await expect(page.getByRole("combobox").first()).toBeVisible()
   })
 
@@ -162,9 +146,7 @@ test.describe("Budget Cycle — Budgets Page", () => {
 })
 
 test.describe("Budget Cycle — API", () => {
-  test("GET /api/user/budget-settings returns default value", async ({
-    request,
-  }) => {
+  test("GET /api/user/budget-settings returns default value", async ({ request }) => {
     const res = await request.get("/api/user/budget-settings")
     expect(res.ok()).toBeTruthy()
     const data = await res.json()
@@ -174,9 +156,7 @@ test.describe("Budget Cycle — API", () => {
     expect(data.budgetStartDay).toBeLessThanOrEqual(28)
   })
 
-  test("PATCH /api/user/budget-settings updates start day", async ({
-    request,
-  }) => {
+  test("PATCH /api/user/budget-settings updates start day", async ({ request }) => {
     // Set to 15
     const res1 = await request.patch("/api/user/budget-settings", {
       data: { budgetStartDay: 15 },
@@ -213,9 +193,7 @@ test.describe("Budget Cycle — Deficit Carry Setting", () => {
   // Each test sets its own baseline through the API first, so they stay
   // independent of the order in which they (or other suites) run.
 
-  test("PATCH /api/user/budget-settings persists carryDeficitEnabled", async ({
-    request,
-  }) => {
+  test("PATCH /api/user/budget-settings persists carryDeficitEnabled", async ({ request }) => {
     // Turn the deficit carry off…
     const off = await request.patch("/api/user/budget-settings", {
       data: { carryDeficitEnabled: false },
@@ -235,9 +213,7 @@ test.describe("Budget Cycle — Deficit Carry Setting", () => {
     expect((await on.json()).carryDeficitEnabled).toBe(true)
   })
 
-  test("PATCH rejects a non-boolean carryDeficitEnabled with 400", async ({
-    request,
-  }) => {
+  test("PATCH rejects a non-boolean carryDeficitEnabled with 400", async ({ request }) => {
     const res = await request.patch("/api/user/budget-settings", {
       data: { carryDeficitEnabled: "yes" },
     })

@@ -48,9 +48,8 @@ export const PATCH = withAdminUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
   const actingUserId = userId
 
@@ -68,16 +67,10 @@ async function PATCH_handler(
     // Admins can't lock themselves out: no self-demotion or self-suspension.
     if (id === actingUserId) {
       if (role === "USER") {
-        return NextResponse.json(
-          { error: "You cannot demote your own account" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "You cannot demote your own account" }, { status: 400 })
       }
       if (suspended === true) {
-        return NextResponse.json(
-          { error: "You cannot suspend your own account" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "You cannot suspend your own account" }, { status: 400 })
       }
     }
 
@@ -111,10 +104,7 @@ async function PATCH_handler(
           } else {
             const parsedDate = new Date(currentPeriodEnd)
             if (Number.isNaN(parsedDate.getTime())) {
-              return NextResponse.json(
-                { error: "Invalid period end date" },
-                { status: 400 }
-              )
+              return NextResponse.json({ error: "Invalid period end date" }, { status: 400 })
             }
             data.currentPeriodEnd = parsedDate
           }
@@ -144,10 +134,7 @@ async function PATCH_handler(
     return NextResponse.json(serialize(updated))
   } catch (error) {
     console.error("Admin update user error:", error)
-    return NextResponse.json(
-      { error: "Failed to update user" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update user" }, { status: 500 })
   }
 }
 
@@ -156,9 +143,8 @@ export const DELETE = withAdminUser(DELETE_handler)
 async function DELETE_handler(
   userId: string,
   _req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -170,7 +156,7 @@ async function DELETE_handler(
     if (id === userId) {
       return NextResponse.json(
         { error: "You cannot delete your own account here" },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -187,9 +173,6 @@ async function DELETE_handler(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Admin delete user error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete user" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete user" }, { status: 500 })
   }
 }

@@ -51,10 +51,8 @@ async function GET_handler(userId: string) {
       }),
     ])
 
-    const income =
-      cashByType.find((row) => row.type === "INCOME")?._sum.amount ?? 0
-    const expenses =
-      cashByType.find((row) => row.type === "EXPENSE")?._sum.amount ?? 0
+    const income = cashByType.find((row) => row.type === "INCOME")?._sum.amount ?? 0
+    const expenses = cashByType.find((row) => row.type === "EXPENSE")?._sum.amount ?? 0
 
     const events = projectRecurringEvents(schedules, now, FORECAST_DAYS)
     const summary = summarizeForecast(income - expenses, events)
@@ -66,9 +64,6 @@ async function GET_handler(userId: string) {
     })
   } catch (error) {
     console.error("Forecast error:", error)
-    return NextResponse.json(
-      { error: "Failed to build cash-flow forecast" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to build cash-flow forecast" }, { status: 500 })
   }
 }

@@ -13,7 +13,6 @@ import { expireLapsedTrials } from "@/lib/trial"
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   try {
     // Self-heal: if this account's trial just ended, downgrade it before
     // reporting state so the UI never shows a lapsed trial as active.
@@ -48,9 +47,6 @@ async function GET_handler(userId: string) {
     })
   } catch (error) {
     console.error("Fetch subscription error:", error)
-    return NextResponse.json(
-      { error: "Failed to load subscription" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load subscription" }, { status: 500 })
   }
 }

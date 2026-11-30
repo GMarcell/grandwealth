@@ -8,7 +8,6 @@ import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   const budgets = await prisma.budget.findMany({
     where: { userId: userId },
     orderBy: [{ month: "desc" }, { categoryName: "asc" }],
@@ -20,7 +19,6 @@ async function GET_handler(userId: string) {
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`budgets:${userId}`, {
     limit: 20,
     windowMs: 60_000,
@@ -86,13 +84,10 @@ async function POST_handler(userId: string, req: Request) {
         rolloverCap: budget.rolloverCap,
         canReduce: budget.canReduce,
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create budget error:", error)
-    return NextResponse.json(
-      { error: "Failed to create budget" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create budget" }, { status: 500 })
   }
 }

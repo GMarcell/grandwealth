@@ -42,9 +42,7 @@ describe("computeCarryOverChain", () => {
   })
 
   it("counts spend against the effective amount each month", () => {
-    const spent = new Map([
-      ["2026-08", new Map([["FOOD", 50_000]])],
-    ])
+    const spent = new Map([["2026-08", new Map([["FOOD", 50_000]])]])
 
     const chain = computeCarryOverChain({
       months: ["2026-07", "2026-08", "2026-09"],
@@ -100,10 +98,7 @@ describe("computeCarryOverChain", () => {
   it("does not carry over when disabled", () => {
     const chain = computeCarryOverChain({
       months: ["2026-07", "2026-08"],
-      budgets: [
-        budget("FOOD", 100_000, "2026-07"),
-        budget("FOOD", 100_000, "2026-08"),
-      ],
+      budgets: [budget("FOOD", 100_000, "2026-07"), budget("FOOD", 100_000, "2026-08")],
       spentByMonthCategory: SPENT_NONE,
       carryOverEnabled: false,
     })
@@ -113,16 +108,11 @@ describe("computeCarryOverChain", () => {
   })
 
   it("never carries a negative (over-budget) amount", () => {
-    const spent = new Map([
-      ["2026-07", new Map([["FOOD", 150_000]])],
-    ])
+    const spent = new Map([["2026-07", new Map([["FOOD", 150_000]])]])
 
     const chain = computeCarryOverChain({
       months: ["2026-07", "2026-08"],
-      budgets: [
-        budget("FOOD", 100_000, "2026-07"),
-        budget("FOOD", 100_000, "2026-08"),
-      ],
+      budgets: [budget("FOOD", 100_000, "2026-07"), budget("FOOD", 100_000, "2026-08")],
       spentByMonthCategory: spent,
       carryOverEnabled: true,
     })

@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server"
 import { withUser } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import {
-  getBudgetMonthRangeInclusive,
-  getCurrentBudgetMonthKey,
-} from "@/lib/budget-months"
+import { getBudgetMonthRangeInclusive, getCurrentBudgetMonthKey } from "@/lib/budget-months"
 import { buildSpentByMonthCategory } from "@/lib/budget-carry-over"
 
 /**
@@ -18,7 +15,6 @@ import { buildSpentByMonthCategory } from "@/lib/budget-carry-over"
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -51,17 +47,11 @@ async function GET_handler(userId: string) {
     return NextResponse.json({
       startDay,
       spentByMonthCategory: Object.fromEntries(
-        [...spent].map(([month, byCategory]) => [
-          month,
-          Object.fromEntries(byCategory),
-        ]),
+        [...spent].map(([month, byCategory]) => [month, Object.fromEntries(byCategory)]),
       ),
     })
   } catch (error) {
     console.error("Spent-by-month error:", error)
-    return NextResponse.json(
-      { error: "Failed to load monthly spending" },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: "Failed to load monthly spending" }, { status: 500 })
   }
 }

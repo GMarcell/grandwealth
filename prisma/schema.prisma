@@ -36,50 +36,50 @@ enum TrialRequestStatus {
 }
 
 model User {
-  id            String        @id @default(cuid())
-  name          String?
-  email         String        @unique
-  emailVerified DateTime?
-  image         String?
-  password      String?
-  role          Role          @default(USER)
-  plan          Plan          @default(FREE)
+  id                    String                 @id @default(cuid())
+  name                  String?
+  email                 String                 @unique
+  emailVerified         DateTime?
+  image                 String?
+  password              String?
+  role                  Role                   @default(USER)
+  plan                  Plan                   @default(FREE)
   // Subscription state — only meaningful when plan is PRO. Admins manage
   // these fields manually today; the shape mirrors a typical billing
   // provider (status + period end) so an online gateway can be wired in
   // later without another migration.
-  subscriptionStatus SubscriptionStatus?
-  currentPeriodEnd   DateTime?
+  subscriptionStatus    SubscriptionStatus?
+  currentPeriodEnd      DateTime?
   // True while Pro access comes from a trial granted by an administrator
   // (after the user requested one from Settings). Cleared when an admin
   // grants Pro manually or when the trial lapses (the account is swept back
   // to FREE) — paid subscriptions are never trials. Trials don't count
   // toward MRR.
-  isTrial       Boolean       @default(false)
-  suspended     Boolean       @default(false)
-  budgetStartDay Int           @default(1)
+  isTrial               Boolean                @default(false)
+  suspended             Boolean                @default(false)
+  budgetStartDay        Int                    @default(1)
   // Global switch: when true, a budget's unused amount automatically carries
   // over to the next month. Purely a budgeting concept — it never creates
   // income or transactions, so it does not affect net wealth.
-  carryOverEnabled Boolean     @default(true)
+  carryOverEnabled      Boolean                @default(true)
   // Global switch: when true, a month's OVERALL deficit (expenses > income)
   // carries as a negative balance into the next month's carried balance.
   // When false, only surpluses carry — each month starts at 0 (or its
   // accumulated surplus), so a deficit never reduces the following month.
-  carryDeficitEnabled Boolean    @default(true)
+  carryDeficitEnabled   Boolean                @default(true)
   // Daily email alerts: upcoming recurring bills and budgets nearing their
   // limit. Opt-in — the cron sends nothing until the user enables it in
   // Settings, so nobody receives mail they never asked for.
-  alertsEnabled        Boolean @default(false)
+  alertsEnabled         Boolean                @default(false)
   // How many days ahead a recurring bill is included in the alert email (1-14).
-  billReminderDays     Int     @default(3)
+  billReminderDays      Int                    @default(3)
   // Percentage of a category's effective budget that triggers a warning (50-100).
-  budgetAlertThreshold Int     @default(80)
-  transactions         Transaction[]
-  goldDeposits         GoldDeposit[]
-  stocks               Stock[]
-  categories           Category[]
-  budgets              Budget[]
+  budgetAlertThreshold  Int                    @default(80)
+  transactions          Transaction[]
+  goldDeposits          GoldDeposit[]
+  stocks                Stock[]
+  categories            Category[]
+  budgets               Budget[]
   recurringTransactions RecurringTransaction[]
   monthlyAnalyses       MonthlyAnalysis[]
   bankSavings           BankSaving[]
@@ -92,8 +92,8 @@ model User {
   widgetTokens          WidgetToken[]
   aiUsages              AiUsage[]
   alertSends            AlertSend[]
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 }
 
 /// A read-only credential a phone home-screen widget uses to fetch summary
@@ -125,8 +125,8 @@ model WidgetToken {
 model TrialRequest {
   id           String             @id @default(cuid())
   status       TrialRequestStatus @default(PENDING)
-  message      String?            // optional note from the user
-  decisionNote String?            // optional note from the admin
+  message      String? // optional note from the user
+  decisionNote String? // optional note from the admin
   userId       String
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Id (not a relation) of the admin who decided the request — audit only.
@@ -223,7 +223,7 @@ enum RuleType {
 model Category {
   id        String    @id @default(cuid())
   name      String
-  type      String    // INCOME or EXPENSE
+  type      String // INCOME or EXPENSE
   color     String    @default("#6366f1")
   ruleType  RuleType? // NEED, WANT, or SAVINGS for 50/30/20 budget rule
   userId    String
@@ -235,16 +235,16 @@ model Category {
 }
 
 model Budget {
-  id              String   @id @default(cuid())
-  categoryName    String
-  amount          Float
-  month           String   // format: "YYYY-MM"
-  rolloverCap     Float?   // maximum carry-over allowed, null means no cap
-  canReduce       Boolean  @default(true)  // whether AI can suggest reducing this budget
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id           String   @id @default(cuid())
+  categoryName String
+  amount       Float
+  month        String // format: "YYYY-MM"
+  rolloverCap  Float? // maximum carry-over allowed, null means no cap
+  canReduce    Boolean  @default(true) // whether AI can suggest reducing this budget
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@unique([categoryName, month, userId])
 }
@@ -261,6 +261,9 @@ model GoldDeposit {
   pricePerGram Float
   totalAmount  Float
   date         DateTime @default(now())
+  // Bought before tracking began: hold it as an asset, but don't treat the
+  // cost as cash leaving the tracked cash balance.
+  alreadyOwned Boolean  @default(false)
   notes        String?
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -273,20 +276,23 @@ model GoldDeposit {
 }
 
 model Stock {
-  id               String    @id @default(cuid())
+  id               String     @id @default(cuid())
   symbol           String
   name             String
   quantity         Int
   buyPrice         Float
   currentPrice     Float?
   lastPriceUpdated DateTime?
-  date             DateTime  @default(now())
+  date             DateTime   @default(now())
+  // Bought before tracking began: hold it as an asset, but don't treat the
+  // cost as cash leaving the tracked cash balance.
+  alreadyOwned     Boolean    @default(false)
   notes            String?
   userId           String
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   dividends        Dividend[]
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
   @@index([userId, date])
   @@index([userId, symbol])
@@ -300,22 +306,22 @@ enum RecurringFrequency {
 }
 
 model RecurringTransaction {
-  id           String              @id @default(cuid())
-  type         TransactionType
-  category     String
-  amount       Float
-  description  String
-  frequency    RecurringFrequency
-  startDate    DateTime
-  endDate      DateTime?
-  nextDate     DateTime
-  active       Boolean             @default(true)
+  id            String             @id @default(cuid())
+  type          TransactionType
+  category      String
+  amount        Float
+  description   String
+  frequency     RecurringFrequency
+  startDate     DateTime
+  endDate       DateTime?
+  nextDate      DateTime
+  active        Boolean            @default(true)
   savingsGoalId String?
-  savingsGoal  SavingsGoal?        @relation(fields: [savingsGoalId], references: [id], onDelete: SetNull)
-  userId       String
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
+  savingsGoal   SavingsGoal?       @relation(fields: [savingsGoalId], references: [id], onDelete: SetNull)
+  userId        String
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 
   @@index([savingsGoalId])
 }
@@ -326,16 +332,19 @@ enum SavingType {
 }
 
 model BankSaving {
-  id          String     @id @default(cuid())
-  type        SavingType
-  accountName String
-  amount      Float
-  date        DateTime   @default(now())
-  notes       String?
-  userId      String
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id           String     @id @default(cuid())
+  type         SavingType
+  accountName  String
+  amount       Float
+  date         DateTime   @default(now())
+  // Balance that already existed before tracking began: count it as savings,
+  // but don't treat it as cash leaving the tracked cash balance.
+  alreadyOwned Boolean    @default(false)
+  notes        String?
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@index([userId, date])
   @@index([userId, accountName])
@@ -343,17 +352,17 @@ model BankSaving {
 }
 
 model SavingsGoal {
-  id                   String                 @id @default(cuid())
-  name                 String
-  targetAmount         Float
-  savedAmount          Float                  @default(0)
-  targetDate           DateTime?
-  color                String                 @default("#6366f1")
-  userId               String
-  user                 User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String                 @id @default(cuid())
+  name                  String
+  targetAmount          Float
+  savedAmount           Float                  @default(0)
+  targetDate            DateTime?
+  color                 String                 @default("#6366f1")
+  userId                String
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   recurringTransactions RecurringTransaction[]
-  createdAt            DateTime               @default(now())
-  updatedAt            DateTime               @updatedAt
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 
   @@index([userId])
 }
@@ -376,26 +385,26 @@ model Loan {
 }
 
 model Dividend {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   stockId   String
-  stock     Stock     @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
   amount    Float
-  date      DateTime  @default(now())
+  date      DateTime @default(now())
   notes     String?
   userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId, date])
   @@index([stockId])
 }
 
 model AiUsage {
-  id       String   @id @default(cuid())
-  userId   String
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  monthKey String   // format "YYYY-MM"
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  monthKey  String // format "YYYY-MM"
   createdAt DateTime @default(now())
 
   @@unique([userId, monthKey])
@@ -419,25 +428,25 @@ model AlertSend {
 }
 
 model MonthlyAnalysis {
-  id              String   @id @default(cuid())
-  month           String   // format: "YYYY-MM"
-  summary         String   // AI-generated analysis text (Markdown)
-  totalIncome     Float
-  totalExpenses   Float
-  netSavings      Float
-  savingsRate     Float    // percentage
-  topCategory     String?  // top spending category
+  id                String   @id @default(cuid())
+  month             String // format: "YYYY-MM"
+  summary           String // AI-generated analysis text (Markdown)
+  totalIncome       Float
+  totalExpenses     Float
+  netSavings        Float
+  savingsRate       Float // percentage
+  topCategory       String? // top spending category
   topCategoryAmount Float?
-  stockValue      Float?   // total stock portfolio value at month end
-  goldValue       Float?   // total gold holdings value at month end
-  budgetCount     Int      @default(0)  // number of budgets tracked
-  overBudgetCount Int      @default(0)  // number of budgets exceeded
-  transactionCount Int     @default(0)
-  rawData         String   // JSON: snapshot of underlying data used
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  stockValue        Float? // total stock portfolio value at month end
+  goldValue         Float? // total gold holdings value at month end
+  budgetCount       Int      @default(0) // number of budgets tracked
+  overBudgetCount   Int      @default(0) // number of budgets exceeded
+  transactionCount  Int      @default(0)
+  rawData           String // JSON: snapshot of underlying data used
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   @@unique([month, userId])
 }

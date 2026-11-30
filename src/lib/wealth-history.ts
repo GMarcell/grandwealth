@@ -5,7 +5,10 @@
  * Because GrandWealth does not store daily wealth snapshots, each month's value
  * is derived from the records that existed up to the end of that month:
  *
- *   - cash    = cumulative (income - expenses) up to month end
+ *   - cash    = cumulative (income - expenses) up to month end, minus the net
+ *               cash moved into tracked assets (savings deposits, gold buys,
+ *               stock buys) — internal transfers, not expenses. Records marked
+ *               alreadyOwned predate tracking and are not deducted.
  *   - gold    = weight held at month end × current price/gram
  *               (falls back to the cost basis of holdings when no live price
  *               is available — see computeGoldPortfolio in ./gold)
@@ -17,6 +20,7 @@
  */
 
 import { computeGoldPortfolio } from "./gold"
+import { computeNetCashTransfers } from "./cash-transfers"
 import {
   getBudgetMonthKey,
   getBudgetMonthLabel,
@@ -35,6 +39,7 @@ export type GoldDepositLike = {
   weightGram: number
   totalAmount: number
   date: Date
+  alreadyOwned?: boolean
 }
 
 export type StockLike = {
@@ -42,12 +47,14 @@ export type StockLike = {
   buyPrice: number
   currentPrice: number | null
   date: Date
+  alreadyOwned?: boolean
 }
 
 export type BankSavingLike = {
   type: "DEPOSIT" | "WITHDRAWAL"
   amount: number
   date: Date
+  alreadyOwned?: boolean
 }
 
 export type LoanLike = {
@@ -116,20 +123,29 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
       }
     }
 
+    // Money moved into savings, gold, or stocks is a transfer of cash, not an
+    // expense, so the cash side falls by the same amount the asset side rises.
+    cash -= computeNetCashTransfers(
+      {
+        bankSavings: input.bankSavings,
+        goldDeposits: input.goldDeposits,
+        stocks: input.stocks,
+      },
+      cutoff,
+    )
+
     // Reuse the shared gold accounting helper so month-end holdings (weight
     // and cost basis) follow the exact same BUY/SELL rules as the gold page,
     // dashboard, and AI analysis. Filtering by cutoff date also makes sells
     // count only from their own date onward.
     const depositsUpTo = input.goldDeposits.filter((g) => g.date <= cutoff)
-    const { totalWeight: goldWeight, totalInvested: goldCost } =
-      computeGoldPortfolio(depositsUpTo)
+    const { totalWeight: goldWeight, totalInvested: goldCost } = computeGoldPortfolio(depositsUpTo)
 
     let stocksValue = 0
     for (const s of input.stocks) {
       if (s.date > cutoff) continue
       stocksValue +=
-        s.quantity *
-        (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice)
+        s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice)
     }
 
     let savings = 0
@@ -144,9 +160,7 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
     }
 
     const goldValue =
-      input.goldPricePerGram != null
-        ? goldWeight * input.goldPricePerGram
-        : goldCost
+      input.goldPricePerGram != null ? goldWeight * input.goldPricePerGram : goldCost
 
     const assets = cash + goldValue + stocksValue + savings
     const total = assets - debt

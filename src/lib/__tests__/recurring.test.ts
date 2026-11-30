@@ -34,9 +34,7 @@ describe("skipNextOccurrence", () => {
     })
 
     expect(result.skippedDate.toISOString()).toBe(nextDate.toISOString())
-    expect(result.nextDate.toISOString()).toBe(
-      new Date(2026, 1, 15).toISOString()
-    )
+    expect(result.nextDate.toISOString()).toBe(new Date(2026, 1, 15).toISOString())
     expect(result.finished).toBe(false)
   })
 
@@ -54,9 +52,7 @@ describe("skipNextOccurrence", () => {
     })
 
     expect(result.finished).toBe(true)
-    expect(result.nextDate.toISOString()).toBe(
-      new Date(2026, 1, 15).toISOString()
-    )
+    expect(result.nextDate.toISOString()).toBe(new Date(2026, 1, 15).toISOString())
   })
 
   it("keeps the schedule active when the new occurrence lands on the end date", () => {

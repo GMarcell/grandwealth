@@ -34,9 +34,7 @@ async function getAccount(): Promise<AccountAccess | null> {
 }
 
 function loginUrl(callbackUrl?: string): string {
-  return callbackUrl
-    ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
-    : "/login"
+  return callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login"
 }
 
 /**

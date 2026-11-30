@@ -22,9 +22,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 vi.mock("@/lib/trial-request", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/trial-request")>(
-    "@/lib/trial-request"
-  )
+  const actual = await vi.importActual<typeof import("@/lib/trial-request")>("@/lib/trial-request")
   return { ...actual, notifyUserOfApprovedTrial: mockNotifyUser }
 })
 
@@ -54,7 +52,7 @@ function call(id: string, body: unknown) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-    { params: Promise.resolve({ id }) }
+    { params: Promise.resolve({ id }) },
   )
 }
 
@@ -72,7 +70,7 @@ describe("PATCH /api/admin/trial-requests/[id]", () => {
       cb({
         user: { update: mockUpdateUser },
         trialRequest: { update: mockUpdateRequest },
-      })
+      }),
     )
   })
 

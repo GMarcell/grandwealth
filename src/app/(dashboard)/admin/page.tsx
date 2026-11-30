@@ -198,7 +198,7 @@ export default function AdminPage() {
       toast.success(
         variables.status === "APPROVED"
           ? "Trial approved — the user has 30 days of Pro"
-          : "Trial request declined"
+          : "Trial request declined",
       )
     },
     onError: (err) =>
@@ -293,8 +293,7 @@ export default function AdminPage() {
   function renderUserActions(user: AdminUser) {
     return (
       <div className="flex items-center justify-end gap-1">
-        <Button variant="ghost" size="icon-sm" title="Edit plan"
-          onClick={() => openEdit(user)}>
+        <Button variant="ghost" size="icon-sm" title="Edit plan" onClick={() => openEdit(user)}>
           <Pencil className="h-4 w-4" />
           <span className="sr-only">Edit {user.email}</span>
         </Button>
@@ -310,10 +309,10 @@ export default function AdminPage() {
             })
           }
         >
-          {user.suspended
-            ? <CheckCircle2 className="h-4 w-4" />
-            : <Ban className="h-4 w-4" />}
-          <span className="sr-only">{user.suspended ? "Unsuspend" : "Suspend"} {user.email}</span>
+          {user.suspended ? <CheckCircle2 className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+          <span className="sr-only">
+            {user.suspended ? "Unsuspend" : "Suspend"} {user.email}
+          </span>
         </Button>
         <Button
           variant="ghost"
@@ -327,9 +326,11 @@ export default function AdminPage() {
             })
           }
         >
-          {user.role === "ADMIN"
-            ? <ShieldOff className="h-4 w-4" />
-            : <Shield className="h-4 w-4" />}
+          {user.role === "ADMIN" ? (
+            <ShieldOff className="h-4 w-4" />
+          ) : (
+            <Shield className="h-4 w-4" />
+          )}
           <span className="sr-only">Toggle admin for {user.email}</span>
         </Button>
         <Button
@@ -407,9 +408,7 @@ export default function AdminPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Admin</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage users and subscriptions
-        </p>
+        <p className="text-sm text-muted-foreground">Manage users and subscriptions</p>
       </div>
 
       {/* Overview stats */}
@@ -424,9 +423,7 @@ export default function AdminPage() {
                 <div className="min-w-0">
                   <p className="truncate text-sm text-muted-foreground">{stat.label}</p>
                   <p className="text-xl font-bold leading-tight">{stat.value}</p>
-                  {stat.sub && (
-                    <p className="truncate text-xs text-muted-foreground">{stat.sub}</p>
-                  )}
+                  {stat.sub && <p className="truncate text-xs text-muted-foreground">{stat.sub}</p>}
                 </div>
               </div>
             </CardContent>
@@ -444,8 +441,8 @@ export default function AdminPage() {
                 Trial requests
               </p>
               <p className="text-xs text-muted-foreground">
-                Users asking for the free 30-day Pro trial. Approving grants Pro
-                immediately; the account returns to Free when the trial ends.
+                Users asking for the free 30-day Pro trial. Approving grants Pro immediately; the
+                account returns to Free when the trial ends.
               </p>
             </div>
             {pendingTrialRequests.length > 0 && (
@@ -478,9 +475,7 @@ export default function AdminPage() {
                       Requested {formatDate(request.createdAt)}
                     </p>
                     {request.message && (
-                      <p className="text-sm text-muted-foreground italic">
-                        “{request.message}”
-                      </p>
+                      <p className="text-sm text-muted-foreground italic">“{request.message}”</p>
                     )}
                   </div>
                   <div className="flex shrink-0 gap-2">
@@ -533,8 +528,16 @@ export default function AdminPage() {
                 }}
               />
             </div>
-            <Select value={planFilter} onValueChange={(v) => { setPlanFilter(v); setPage(1) }}>
-              <SelectTrigger className="w-full sm:w-32"><SelectValue /></SelectTrigger>
+            <Select
+              value={planFilter}
+              onValueChange={(v) => {
+                setPlanFilter(v)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-32">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All plans</SelectItem>
                 <SelectItem value="FREE">Free</SelectItem>
@@ -542,25 +545,51 @@ export default function AdminPage() {
                 <SelectItem value="PRO_PLUS">Pro+</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1) }}>
-              <SelectTrigger className="w-full sm:w-36"><SelectValue /></SelectTrigger>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-36">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 {STATUS_OPTIONS.map((s) => (
-                  <SelectItem key={s} value={s}>{subscriptionStatusLabel(s)}</SelectItem>
+                  <SelectItem key={s} value={s}>
+                    {subscriptionStatusLabel(s)}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Select value={roleFilter} onValueChange={(v) => { setRoleFilter(v); setPage(1) }}>
-              <SelectTrigger className="w-full sm:w-32"><SelectValue /></SelectTrigger>
+            <Select
+              value={roleFilter}
+              onValueChange={(v) => {
+                setRoleFilter(v)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-32">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All roles</SelectItem>
                 <SelectItem value="USER">User</SelectItem>
                 <SelectItem value="ADMIN">Admin</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={suspendedFilter} onValueChange={(v) => { setSuspendedFilter(v); setPage(1) }}>
-              <SelectTrigger className="w-full sm:w-36"><SelectValue /></SelectTrigger>
+            <Select
+              value={suspendedFilter}
+              onValueChange={(v) => {
+                setSuspendedFilter(v)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-36">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Active & suspended</SelectItem>
                 <SelectItem value="false">Active only</SelectItem>
@@ -611,7 +640,9 @@ export default function AdminPage() {
                           <p className="truncate font-medium">
                             {user.name || "Unnamed"}
                             {user.suspended && (
-                              <Badge variant="destructive" className="ml-2">Suspended</Badge>
+                              <Badge variant="destructive" className="ml-2">
+                                Suspended
+                              </Badge>
                             )}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
@@ -636,9 +667,7 @@ export default function AdminPage() {
                     </td>
                     <td className="py-3 pr-4">
                       {user.plan !== "FREE" ? (
-                        <Badge
-                          variant={user.subscriptionStatus === "ACTIVE" ? "profit" : "loss"}
-                        >
+                        <Badge variant={user.subscriptionStatus === "ACTIVE" ? "profit" : "loss"}>
                           {subscriptionStatusLabel(user.subscriptionStatus)}
                         </Badge>
                       ) : (
@@ -706,9 +735,7 @@ export default function AdminPage() {
                     </Badge>
                   )}
                   {user.plan !== "FREE" && (
-                    <Badge
-                      variant={user.subscriptionStatus === "ACTIVE" ? "profit" : "loss"}
-                    >
+                    <Badge variant={user.subscriptionStatus === "ACTIVE" ? "profit" : "loss"}>
                       {subscriptionStatusLabel(user.subscriptionStatus)}
                     </Badge>
                   )}
@@ -721,9 +748,7 @@ export default function AdminPage() {
                     Joined {formatDate(user.createdAt)}
                   </span>
                 </div>
-                <div className="flex justify-end border-t pt-3">
-                  {renderUserActions(user)}
-                </div>
+                <div className="flex justify-end border-t pt-3">{renderUserActions(user)}</div>
               </li>
             ))}
           </ul>
@@ -732,7 +757,7 @@ export default function AdminPage() {
           {pagination && pagination.total > 0 && (
             <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
               <p>
-                Showing {((pagination.page - 1) * pagination.pageSize) + 1}–
+                Showing {(pagination.page - 1) * pagination.pageSize + 1}–
                 {Math.min(pagination.page * pagination.pageSize, pagination.total)} of{" "}
                 {pagination.total} users
               </p>
@@ -760,10 +785,7 @@ export default function AdminPage() {
       </Card>
 
       {/* Reset password dialog */}
-      <Dialog
-        open={!!resettingUser}
-        onOpenChange={(open) => !open && setResettingUser(null)}
-      >
+      <Dialog open={!!resettingUser} onOpenChange={(open) => !open && setResettingUser(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -771,15 +793,13 @@ export default function AdminPage() {
               Reset password
             </DialogTitle>
             <DialogDescription>
-              {resettingUser
-                ? `${resettingUser.name || "User"} · ${resettingUser.email}`
-                : ""}
+              {resettingUser ? `${resettingUser.name || "User"} · ${resettingUser.email}` : ""}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              The password will be reset to the default below. Share it with the
-              user, and ask them to change it from Settings after signing in.
+              The password will be reset to the default below. Share it with the user, and ask them
+              to change it from Settings after signing in.
             </p>
             <div className="rounded-lg bg-muted p-3">
               <p className="text-xs text-muted-foreground">New password</p>
@@ -794,14 +814,10 @@ export default function AdminPage() {
                 Cancel
               </Button>
               <Button
-                onClick={() =>
-                  resettingUser && resetPasswordMutation.mutate(resettingUser.id)
-                }
+                onClick={() => resettingUser && resetPasswordMutation.mutate(resettingUser.id)}
                 disabled={resetPasswordMutation.isPending}
               >
-                {resetPasswordMutation.isPending && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
+                {resetPasswordMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 Reset Password
               </Button>
             </div>
@@ -815,19 +831,16 @@ export default function AdminPage() {
           <DialogHeader>
             <DialogTitle>Edit subscription</DialogTitle>
             <DialogDescription>
-              {editingUser
-                ? `${editingUser.name || "User"} · ${editingUser.email}`
-                : ""}
+              {editingUser ? `${editingUser.name || "User"} · ${editingUser.email}` : ""}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Plan</Label>
-              <Select
-                value={editPlan}
-                onValueChange={(v) => setEditPlan(v as Plan)}
-              >
-                <SelectTrigger className="w-full">                <SelectValue />
+              <Select value={editPlan} onValueChange={(v) => setEditPlan(v as Plan)}>
+                <SelectTrigger className="w-full">
+                  {" "}
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="FREE">Free</SelectItem>
@@ -835,74 +848,74 @@ export default function AdminPage() {
                   <SelectItem value="PRO_PLUS">Pro+</SelectItem>
                 </SelectContent>
               </Select>
-            </div>                {editPlan !== "FREE" && (
-                  <>
-                    <div className="space-y-2">
-                      <Label>Subscription status</Label>
-                      <Select
-                        value={editStatus}
-                        onValueChange={(v) => setEditStatus(v as SubscriptionStatus)}
-                      >
-                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {STATUS_OPTIONS.map((s) => (
-                            <SelectItem key={s} value={s}>
-                              {subscriptionStatusLabel(s)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">
-                        Users are entitled to Pro only while the status is Active.
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Current period ends (optional)</Label>
-                      <Input
-                        type="date"
-                        value={editPeriodEnd}
-                        onChange={(e) => setEditPeriodEnd(e.target.value)}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Leave empty for no end date. After this date the user
-                        automatically loses Pro access.
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="edit-trial" className="flex items-center gap-2">
-                          <Gift className="h-4 w-4 text-muted-foreground" />
-                          Free trial grant
-                        </Label>
-                        <p className="text-xs text-muted-foreground">
-                          Trial grants are excluded from MRR. Off = paid
-                          subscription. Trial access ends at the period end date
-                          above.
-                        </p>
-                      </div>
-                      <Switch
-                        id="edit-trial"
-                        checked={editIsTrial}
-                        onCheckedChange={(checked) => {
-                          setEditIsTrial(checked)
-                          // Default a trial grant to the standard trial length
-                          // (30 days) so the admin only has to confirm.
-                          if (checked && !editPeriodEnd) {
-                            setEditPeriodEnd(toDateInputValue(proTrialPeriodEnd().toISOString()))
-                          }
-                        }}
-                      />
-                    </div>
-                  </>
-                )}
-
+            </div>{" "}
+            {editPlan !== "FREE" && (
+              <>
+                <div className="space-y-2">
+                  <Label>Subscription status</Label>
+                  <Select
+                    value={editStatus}
+                    onValueChange={(v) => setEditStatus(v as SubscriptionStatus)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {subscriptionStatusLabel(s)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Users are entitled to Pro only while the status is Active.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Current period ends (optional)</Label>
+                  <Input
+                    type="date"
+                    value={editPeriodEnd}
+                    onChange={(e) => setEditPeriodEnd(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Leave empty for no end date. After this date the user automatically loses Pro
+                    access.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="edit-trial" className="flex items-center gap-2">
+                      <Gift className="h-4 w-4 text-muted-foreground" />
+                      Free trial grant
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Trial grants are excluded from MRR. Off = paid subscription. Trial access ends
+                      at the period end date above.
+                    </p>
+                  </div>
+                  <Switch
+                    id="edit-trial"
+                    checked={editIsTrial}
+                    onCheckedChange={(checked) => {
+                      setEditIsTrial(checked)
+                      // Default a trial grant to the standard trial length
+                      // (30 days) so the admin only has to confirm.
+                      if (checked && !editPeriodEnd) {
+                        setEditPeriodEnd(toDateInputValue(proTrialPeriodEnd().toISOString()))
+                      }
+                    }}
+                  />
+                </div>
+              </>
+            )}
             {editPlan === "FREE" && (
               <p className="text-sm text-muted-foreground">
-                Downgrading clears the user&apos;s subscription — they will keep
-                their data but lose access to Pro features immediately.
+                Downgrading clears the user&apos;s subscription — they will keep their data but lose
+                access to Pro features immediately.
               </p>
             )}
-
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setEditingUser(null)}>
                 Cancel

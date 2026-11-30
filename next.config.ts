@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   // Enable gzip/brotli compression
@@ -86,6 +86,6 @@ const nextConfig: NextConfig = {
   // Prisma's `pg` driver must stay a runtime require rather than being
   // bundled into the server build.
   serverExternalPackages: ["pg"],
-};
+}
 
-export default nextConfig;
+export default nextConfig

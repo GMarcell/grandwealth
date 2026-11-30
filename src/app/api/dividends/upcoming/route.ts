@@ -23,7 +23,6 @@ import { SHARES_PER_LOT } from "@/lib/wealth-history"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   // This endpoint fans out to Yahoo Finance per holding, so it needs its own
   // throttle on top of the Pro gate.
   const limiter = await rateLimit(`dividends-upcoming:${getRateLimitKey(req, userId)}`, {
@@ -169,10 +168,7 @@ async function GET_handler(userId: string, req: Request) {
       calendar: buildDividendCalendar(calendarInputs),
       totals: {
         estimatedNextPayout: data.reduce((sum, d) => sum + (d.estimatedNextPayout ?? 0), 0),
-        estimatedAnnualIncome: data.reduce(
-          (sum, d) => sum + (d.estimatedAnnualIncome ?? 0),
-          0
-        ),
+        estimatedAnnualIncome: data.reduce((sum, d) => sum + (d.estimatedAnnualIncome ?? 0), 0),
         holdingsWithDividends: data.length,
         holdingsWithoutData,
       },

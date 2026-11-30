@@ -180,15 +180,15 @@ describe("generateAiGoalPlanForUser", () => {
   })
 
   it("requires a deadline when the goal has none", async () => {
-    await expect(
-      generateAiGoalPlanForUser("user-1", "goal-1", null),
-    ).rejects.toMatchObject({ status: 400 })
+    await expect(generateAiGoalPlanForUser("user-1", "goal-1", null)).rejects.toMatchObject({
+      status: 400,
+    })
   })
 
   it("rejects a past deadline", async () => {
-    await expect(
-      generateAiGoalPlanForUser("user-1", "goal-1", "2026-01-01"),
-    ).rejects.toMatchObject({ status: 400 })
+    await expect(generateAiGoalPlanForUser("user-1", "goal-1", "2026-01-01")).rejects.toMatchObject(
+      { status: 400 },
+    )
   })
 
   it("rejects a goal the user does not own", async () => {
@@ -201,9 +201,9 @@ describe("generateAiGoalPlanForUser", () => {
       targetDate: null,
     })
 
-    await expect(
-      generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31"),
-    ).rejects.toMatchObject({ status: 404 })
+    await expect(generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31")).rejects.toMatchObject(
+      { status: 404 },
+    )
   })
 
   it("rejects a goal that is already reached", async () => {
@@ -216,9 +216,9 @@ describe("generateAiGoalPlanForUser", () => {
       targetDate: null,
     })
 
-    await expect(
-      generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31"),
-    ).rejects.toMatchObject({ status: 400 })
+    await expect(generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31")).rejects.toMatchObject(
+      { status: 400 },
+    )
   })
 
   it("rejects when the source month has no expenses", async () => {
@@ -226,17 +226,17 @@ describe("generateAiGoalPlanForUser", () => {
       { type: "INCOME", category: "SALARY", amount: 8_000_000 },
     ])
 
-    await expect(
-      generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31"),
-    ).rejects.toMatchObject({ status: 400 })
+    await expect(generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31")).rejects.toMatchObject(
+      { status: 400 },
+    )
     expect(mockCreate).not.toHaveBeenCalled()
   })
 
   it("fails clearly when the API key is missing", async () => {
     delete process.env.GROQ_API_KEY
 
-    await expect(
-      generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31"),
-    ).rejects.toMatchObject({ status: 503 })
+    await expect(generateAiGoalPlanForUser("user-1", "goal-1", "2026-12-31")).rejects.toMatchObject(
+      { status: 503 },
+    )
   })
 })

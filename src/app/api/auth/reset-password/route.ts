@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if (!limiter.allowed) {
     return NextResponse.json(
       { error: "Too many requests. Please try again later." },
-      { status: 429 }
+      { status: 429 },
     )
   }
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   if (!record || record.expires < new Date()) {
     return NextResponse.json(
       { error: "This reset link is invalid or has expired." },
-      { status: 400 }
+      { status: 400 },
     )
   }
 
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   if (!user || !user.password) {
     return NextResponse.json(
       { error: "This reset link is invalid or has expired." },
-      { status: 400 }
+      { status: 400 },
     )
   }
 

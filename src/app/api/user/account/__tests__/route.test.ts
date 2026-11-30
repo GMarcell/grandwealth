@@ -185,10 +185,7 @@ describe("DELETE /api/user/account — rate limit configuration", () => {
 
     await DELETE(makeRequest())
 
-    expect(mockRateLimit).toHaveBeenCalledWith(
-      "delete-account:192.168.1.100",
-      expect.any(Object),
-    )
+    expect(mockRateLimit).toHaveBeenCalledWith("delete-account:192.168.1.100", expect.any(Object))
   })
 
   it("passes limit=2 to the rate-limit function", async () => {
@@ -296,9 +293,6 @@ describe("DELETE /api/user/account — rate limit configuration", () => {
     const req = makeRequest({ "x-forwarded-for": "10.0.0.50" })
     await DELETE(req)
 
-    expect(mockRateLimit).toHaveBeenCalledWith(
-      "delete-account:10.0.0.50",
-      expect.any(Object),
-    )
+    expect(mockRateLimit).toHaveBeenCalledWith("delete-account:10.0.0.50", expect.any(Object))
   })
 })

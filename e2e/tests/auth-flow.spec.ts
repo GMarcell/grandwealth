@@ -46,9 +46,7 @@ test.describe("Unauthenticated — Auth Flow", () => {
       await expect(page.getByLabel("Name")).toBeVisible()
       await expect(page.getByLabel("Email")).toBeVisible()
       await expect(page.getByLabel("Password")).toBeVisible()
-      await expect(
-        page.getByRole("button", { name: "Create Account" })
-      ).toBeVisible()
+      await expect(page.getByRole("button", { name: "Create Account" })).toBeVisible()
     })
 
     test("shows error for short password", async ({ page }) => {
@@ -62,13 +60,13 @@ test.describe("Unauthenticated — Auth Flow", () => {
 
       // Dispatch the submit event directly so the browser's native minLength
       // constraint check can't swallow it before React's onSubmit runs.
-      await page.locator("form").evaluate((form) =>
-        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))
-      )
+      await page
+        .locator("form")
+        .evaluate((form) =>
+          form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })),
+        )
 
-      await expect(
-        page.getByText("Password must be at least 6 characters")
-      ).toBeVisible()
+      await expect(page.getByText("Password must be at least 6 characters")).toBeVisible()
     })
 
     test("successful registration redirects to /login", async ({ page }) => {
@@ -90,9 +88,7 @@ test.describe("Unauthenticated — Auth Flow", () => {
       await page.getByLabel("Password").fill(TEST_USER.password)
       await page.getByRole("button", { name: "Create Account" }).click()
 
-      await expect(
-        page.getByText("Email already registered")
-      ).toBeVisible({ timeout: 10000 })
+      await expect(page.getByText("Email already registered")).toBeVisible({ timeout: 10000 })
     })
   })
 
@@ -107,9 +103,7 @@ test.describe("Unauthenticated — Auth Flow", () => {
       // exact: the form also has a "Show password" toggle button whose
       // aria-label would otherwise substring-match and trip strict mode.
       await expect(page.getByLabel("Password", { exact: true })).toBeVisible()
-      await expect(
-        page.getByRole("button", { name: "Sign In" })
-      ).toBeVisible()
+      await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible()
     })
 
     test("shows error for invalid credentials", async ({ page }) => {
@@ -118,9 +112,7 @@ test.describe("Unauthenticated — Auth Flow", () => {
       await page.getByLabel("Password", { exact: true }).fill("WrongPass1!")
       await page.getByRole("button", { name: "Sign In" }).click()
 
-      await expect(
-        page.getByText("Invalid email or password")
-      ).toBeVisible({ timeout: 10000 })
+      await expect(page.getByText("Invalid email or password")).toBeVisible({ timeout: 10000 })
     })
 
     test("successful login redirects to /dashboard", async ({ page }) => {

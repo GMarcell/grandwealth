@@ -7,15 +7,11 @@ import {
   getCurrentBudgetMonthKey,
   getPreviousBudgetMonthKey,
 } from "@/lib/budget-months"
-import {
-  buildSpentByMonthCategory,
-  computeCarryOverChain,
-} from "@/lib/budget-carry-over"
+import { buildSpentByMonthCategory, computeCarryOverChain } from "@/lib/budget-carry-over"
 
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   try {
     // Get user's budget start day setting
     const user = await prisma.user.findUnique({
@@ -85,9 +81,8 @@ async function GET_handler(userId: string) {
           if (!entry) return null
 
           const rolloverCap =
-            budgets.find(
-              (b) => b.categoryName === categoryName && b.month === month,
-            )?.rolloverCap ?? null
+            budgets.find((b) => b.categoryName === categoryName && b.month === month)
+              ?.rolloverCap ?? null
 
           return {
             month,
@@ -121,9 +116,6 @@ async function GET_handler(userId: string) {
     })
   } catch (error) {
     console.error("Rollover history error:", error)
-    return NextResponse.json(
-      { error: "Failed to load rollover history" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load rollover history" }, { status: 500 })
   }
 }

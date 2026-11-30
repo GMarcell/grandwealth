@@ -8,18 +8,15 @@ import {
   getBudgetMonthRangeInclusive,
   getLastCompletedBudgetMonthKey,
 } from "@/lib/budget-months"
-import {
-  buildSpentByMonthCategory,
-  computeCarryOverChain,
-} from "@/lib/budget-carry-over"
+import { buildSpentByMonthCategory, computeCarryOverChain } from "@/lib/budget-carry-over"
 import { computeMonthlyBalanceChain } from "@/lib/monthly-balance"
 import { computeGoldPortfolio } from "@/lib/gold"
+import { computeCashBalance } from "@/lib/cash-transfers"
 import { fetchGoldPriceIdr } from "@/lib/prices"
 
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   try {
     // Get user's budget start day setting
     const user = await prisma.user.findUnique({
@@ -87,8 +84,8 @@ async function GET_handler(userId: string) {
           date: true,
         },
       }),
-      // All-time income/expense sums (single cheap DB aggregate) for the
-      // hero's cash component — see allTimeNetCashflow below.
+      // All-time income/expense sums (single cheap DB aggregate). Feeds
+      // allTimeNetCashflow, the starting point for the hero's cash balance.
       prisma.transaction.groupBy({
         by: ["type"],
         where: {
@@ -99,11 +96,17 @@ async function GET_handler(userId: string) {
       }),
       prisma.goldDeposit.findMany({
         where: { userId },
-        select: { type: true, weightGram: true, totalAmount: true },
+        select: { type: true, weightGram: true, totalAmount: true, date: true, alreadyOwned: true },
       }),
       prisma.stock.findMany({
         where: { userId },
-        select: { quantity: true, currentPrice: true, buyPrice: true },
+        select: {
+          quantity: true,
+          currentPrice: true,
+          buyPrice: true,
+          date: true,
+          alreadyOwned: true,
+        },
       }),
       // All budgets across the carry-over chain (the last 13 budget months)
       // so rollover can compound month over month.
@@ -132,7 +135,7 @@ async function GET_handler(userId: string) {
       }),
       prisma.bankSaving.findMany({
         where: { userId },
-        select: { type: true, amount: true, accountName: true },
+        select: { type: true, amount: true, accountName: true, date: true, alreadyOwned: true },
       }),
       prisma.loan.findMany({
         where: { userId },
@@ -153,10 +156,10 @@ async function GET_handler(userId: string) {
 
     const netCashflow = totalIncome - totalExpenses
 
-    // All-time net cash flow over the user's full transaction history. Used for
-    // the hero's cash component so Total Net Wealth equals the latest point of
-    // the net-worth chart (whose cash is cumulative over ALL transactions,
-    // not just the 13-month window shown in the chart/cards).
+    // All-time net cash flow over the user's full transaction history (not just
+    // the 13-month window shown in the chart). Cash on hand is this figure
+    // minus money moved into savings, gold, and stocks, so Total Net Wealth
+    // matches the latest point of the net-worth chart.
     const incomeSum = allTimeCashByType.find((t) => t.type === "INCOME")?._sum.amount ?? 0
     const expenseSum = allTimeCashByType.find((t) => t.type === "EXPENSE")?._sum.amount ?? 0
     const allTimeNetCashflow = incomeSum - expenseSum
@@ -178,24 +181,20 @@ async function GET_handler(userId: string) {
         const live = await fetchGoldPriceIdr({ maxAgeMs: 5 * 60 * 1000 })
         goldPricePerGram = live.pricePerGramIdr
       } catch (error) {
-        console.warn(
-          "Could not fetch gold price for dashboard; using cost basis",
-          error,
-        )
+        console.warn("Could not fetch gold price for dashboard; using cost basis", error)
       }
     }
     const totalGoldValue =
-      goldPricePerGram != null
-        ? totalGoldWeight * goldPricePerGram
-        : totalGoldInvested
+      goldPricePerGram != null ? totalGoldWeight * goldPricePerGram : totalGoldInvested
 
     // Stock calculations: quantity is in lots (1 lot = 100 shares)
     // currentPrice from Yahoo Finance is per share, so multiply by 100 for per-lot value
     // buyPrice is already stored as per-lot
     const SHARES_PER_LOT = 100
     const totalStockValue = stocks.reduce(
-      (sum, s) => sum + s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice),
-      0
+      (sum, s) =>
+        sum + s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice),
+      0,
     )
 
     // Bank savings calculations
@@ -206,6 +205,15 @@ async function GET_handler(userId: string) {
       else totalSavingsWithdrawals += s.amount
     }
     const totalSavingsValue = totalSavingsDeposits - totalSavingsWithdrawals
+
+    // Savings, gold, and stock purchases are transfers of cash into assets, not
+    // expenses. Subtract them from net cash flow so the hero's cash component
+    // does not double-count money that is already counted as an asset.
+    const cashBalance = computeCashBalance(
+      allTimeNetCashflow,
+      { bankSavings, goldDeposits, stocks },
+      endOfCurrentBudgetMonth,
+    )
 
     // Loan / debt calculations
     const totalDebt = loans.reduce((sum, l) => sum + l.remainingBalance, 0)
@@ -248,17 +256,13 @@ async function GET_handler(userId: string) {
     // month" figure floors at 0 (a deficit that isn't carried is not owed to
     // anyone). Deficits still show on the chart via monthlyData[].net/balance.
     const lastBalance =
-      monthlyData.length > 0
-        ? monthlyData[monthlyData.length - 1].balance
-        : allTimeNetCashflow
-    const carriedBalance = carryDeficitEnabled
-      ? lastBalance
-      : Math.max(0, lastBalance)
+      monthlyData.length > 0 ? monthlyData[monthlyData.length - 1].balance : allTimeNetCashflow
+    const carriedBalance = carryDeficitEnabled ? lastBalance : Math.max(0, lastBalance)
 
     // Compounded carry-over across the whole chain. The global switch gates it
     // for every category; a per-budget cap still applies when set. Carry-over
     // is purely a budgeting figure — it is never added as income or a
-    // transaction, so net wealth (allTimeNetCashflow + assets) is unaffected.
+    // transaction, so net wealth (cash balance + assets) is unaffected.
     const carryOverChain = computeCarryOverChain({
       months: chainMonths,
       budgets: allBudgets,
@@ -297,7 +301,12 @@ async function GET_handler(userId: string) {
       }))
 
     const nearLimitEntries = budgetWithEffective
-      .filter((e) => e.spent <= e.effectiveAmount && e.effectiveAmount > 0 && (e.spent / e.effectiveAmount) >= 0.8)
+      .filter(
+        (e) =>
+          e.spent <= e.effectiveAmount &&
+          e.effectiveAmount > 0 &&
+          e.spent / e.effectiveAmount >= 0.8,
+      )
       .map((e) => ({
         categoryName: e.categoryName,
         remaining: e.effectiveAmount - e.spent,
@@ -357,17 +366,36 @@ async function GET_handler(userId: string) {
     const targetWants = totalIncomeForRule * 0.3
     const targetSavings = totalIncomeForRule * 0.2
 
-    const budget5050Data = totalIncomeForRule > 0
-      ? {
-          totalIncome: totalIncomeForRule,
-          needs: { total: needsTotal, target: targetNeeds, percent: (needsTotal / totalIncomeForRule) * 100 },
-          wants: { total: wantsTotal, target: targetWants, percent: (wantsTotal / totalIncomeForRule) * 100 },
-          savings: { total: savingsTotal, target: targetSavings, percent: (savingsTotal / totalIncomeForRule) * 100 },
-          uncategorized: { total: uncategorizedTotal, percent: (uncategorizedTotal / totalIncomeForRule) * 100 },
-          categorizedCount: categories.length,
-          isHealthy: needsTotal <= targetNeeds && wantsTotal <= targetWants && savingsTotal >= targetSavings,
-        }
-      : null
+    const budget5050Data =
+      totalIncomeForRule > 0
+        ? {
+            totalIncome: totalIncomeForRule,
+            needs: {
+              total: needsTotal,
+              target: targetNeeds,
+              percent: (needsTotal / totalIncomeForRule) * 100,
+            },
+            wants: {
+              total: wantsTotal,
+              target: targetWants,
+              percent: (wantsTotal / totalIncomeForRule) * 100,
+            },
+            savings: {
+              total: savingsTotal,
+              target: targetSavings,
+              percent: (savingsTotal / totalIncomeForRule) * 100,
+            },
+            uncategorized: {
+              total: uncategorizedTotal,
+              percent: (uncategorizedTotal / totalIncomeForRule) * 100,
+            },
+            categorizedCount: categories.length,
+            isHealthy:
+              needsTotal <= targetNeeds &&
+              wantsTotal <= targetWants &&
+              savingsTotal >= targetSavings,
+          }
+        : null
 
     // Recent transactions
     const recentTransactions = transactions.slice(0, 5).map((tx) => ({
@@ -384,16 +412,18 @@ async function GET_handler(userId: string) {
       totalExpenses,
       netCashflow,
       allTimeNetCashflow,
+      cashBalance,
       carriedBalance,
       totalGoldValue,
       totalGoldWeight,
       totalStockValue,
       stockCount: stocks.length,
-      totalWealth: allTimeNetCashflow + totalGoldValue + totalStockValue + totalSavingsValue - totalDebt,
+      totalWealth: cashBalance + totalGoldValue + totalStockValue + totalSavingsValue - totalDebt,
       totalDebt,
       loanCount: loans.length,
       totalSavings: totalSavingsValue,
-      savingsAccountCount: bankSavings.length > 0 ? new Set(bankSavings.map((s) => s.accountName)).size : 0,
+      savingsAccountCount:
+        bankSavings.length > 0 ? new Set(bankSavings.map((s) => s.accountName)).size : 0,
       recentTransactions,
       monthlyData,
       budgetSummary,
@@ -415,9 +445,6 @@ async function GET_handler(userId: string) {
     })
   } catch (error) {
     console.error("Dashboard error:", error)
-    return NextResponse.json(
-      { error: "Failed to load dashboard data" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load dashboard data" }, { status: 500 })
   }
 }

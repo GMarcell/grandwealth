@@ -55,7 +55,7 @@ const toIso = (value: Date | string | null | undefined): string | null => {
  */
 export function getTrialRequestState(
   user: TrialRequestStateUser,
-  requests: TrialRequestLike[]
+  requests: TrialRequestLike[],
 ): TrialRequestState {
   const isPro = isProUser(user)
   const onTrial = isPro && user.isTrial
@@ -129,8 +129,8 @@ export async function notifyAdminsOfTrialRequest(request: {
         to: admin.email,
         subject: `Trial request from ${who}`,
         html,
-      })
-    )
+      }),
+    ),
   )
 
   return admins.length

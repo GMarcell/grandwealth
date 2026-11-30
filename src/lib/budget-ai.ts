@@ -151,11 +151,7 @@ function extractPlanJson(text: string): unknown {
     const firstObj = candidate.indexOf("{")
     const firstArr = candidate.indexOf("[")
     const start =
-      firstObj === -1
-        ? firstArr
-        : firstArr === -1
-          ? firstObj
-          : Math.min(firstObj, firstArr)
+      firstObj === -1 ? firstArr : firstArr === -1 ? firstObj : Math.min(firstObj, firstArr)
     const lastObj = candidate.lastIndexOf("}")
     const lastArr = candidate.lastIndexOf("]")
     const end = Math.max(lastObj, lastArr)
@@ -283,10 +279,9 @@ export async function generateAiBudgetPlanForUser(
     existingBudgets.filter((b) => !b.canReduce).map((b) => b.categoryName),
   )
   // Merge: parameter categories + existing budget categories
-  const allCannotReduceCategories = [...new Set([
-    ...cannotReduceCategories,
-    ...Array.from(existingCannotReduce),
-  ])]
+  const allCannotReduceCategories = [
+    ...new Set([...cannotReduceCategories, ...Array.from(existingCannotReduce)]),
+  ]
 
   const byCategory = new Map<string, number>()
   for (const tx of expenseTxs) {

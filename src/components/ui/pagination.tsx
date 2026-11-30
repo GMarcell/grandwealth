@@ -96,15 +96,10 @@ export function Pagination({ pagination, page, onPageChange }: PaginationProps) 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground order-2 sm:order-1">
           Page {page} of {totalPages}
-          <span className="hidden sm:inline">
-            {" "}({total.toLocaleString("id-ID")} total)
-          </span>
+          <span className="hidden sm:inline"> ({total.toLocaleString("id-ID")} total)</span>
         </p>
 
-        <ul
-          role="list"
-          className="flex items-center gap-1 order-1 sm:order-2 m-0 p-0 list-none"
-        >
+        <ul role="list" className="flex items-center gap-1 order-1 sm:order-2 m-0 p-0 list-none">
           <li>
             <Button
               variant="outline"
@@ -130,7 +125,7 @@ export function Pagination({ pagination, page, onPageChange }: PaginationProps) 
                   <span
                     className={cn(
                       "inline-flex items-center justify-center h-8 min-w-8 rounded-lg text-sm font-medium",
-                      "bg-primary text-primary-foreground shadow-sm"
+                      "bg-primary text-primary-foreground shadow-sm",
                     )}
                     aria-current="page"
                     aria-label={`Page ${item}, current page`}
@@ -148,7 +143,7 @@ export function Pagination({ pagination, page, onPageChange }: PaginationProps) 
                   </Button>
                 )}
               </li>
-            )
+            ),
           )}
 
           <li>

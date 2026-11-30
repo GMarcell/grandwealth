@@ -201,7 +201,7 @@ describe("GET /api/dividends/upcoming — projections", () => {
             trailingDividendPerShare: 230,
           }),
         ],
-      ])
+      ]),
     )
 
     const res = await get()
@@ -222,7 +222,7 @@ describe("GET /api/dividends/upcoming — projections", () => {
   it("rounds fractional per-share amounts to a whole rupiah payout", async () => {
     mockFindStocks.mockResolvedValue([stock({ quantity: 1, buyPrice: 1_000_000 })])
     mockFetchStockDividendInfos.mockResolvedValue(
-      new Map([["ANTM", dividendInfo({ lastDividendPerShare: 223.16588 })]])
+      new Map([["ANTM", dividendInfo({ lastDividendPerShare: 223.16588 })]]),
     )
 
     const res = await get()
@@ -268,17 +268,13 @@ describe("GET /api/dividends/upcoming — projections", () => {
         ["ANTM", dividendInfo({ symbol: "ANTM", estimatedNextExDate: "2027-06-21" })],
         ["BBCA", dividendInfo({ symbol: "BBCA", estimatedNextExDate: "2026-11-18" })],
         ["TLKM", dividendInfo({ symbol: "TLKM", estimatedNextExDate: null })],
-      ])
+      ]),
     )
 
     const res = await get()
     const body = await res.json()
 
-    expect(body.data.map((d: { symbol: string }) => d.symbol)).toEqual([
-      "BBCA",
-      "ANTM",
-      "TLKM",
-    ])
+    expect(body.data.map((d: { symbol: string }) => d.symbol)).toEqual(["BBCA", "ANTM", "TLKM"])
   })
 
   it("returns a 12-month calendar starting with the current month", async () => {
@@ -291,7 +287,7 @@ describe("GET /api/dividends/upcoming — projections", () => {
     expect(body.calendar.months).toHaveLength(12)
     expect(body.calendar.months[0].month).toBe(new Date().toISOString().slice(0, 7))
     expect(body.calendar.total).toBe(
-      body.calendar.months.reduce((sum: number, m: { total: number }) => sum + m.total, 0)
+      body.calendar.months.reduce((sum: number, m: { total: number }) => sum + m.total, 0),
     )
   })
 
@@ -311,7 +307,7 @@ describe("GET /api/dividends/upcoming — projections", () => {
             estimatedNextExDate: isoInDays(10),
           }),
         ],
-      ])
+      ]),
     )
 
     const res = await get()
@@ -322,10 +318,10 @@ describe("GET /api/dividends/upcoming — projections", () => {
     expect(body.calendar.paymentsCount).toBeGreaterThanOrEqual(4)
 
     const bucket = body.calendar.months.find(
-      (m: { month: string }) => m.month === monthKeyInDays(31)
+      (m: { month: string }) => m.month === monthKeyInDays(31),
     )
     const payment = bucket.payments.find(
-      (p: { estimatedPayDate: string }) => p.estimatedPayDate === payDate
+      (p: { estimatedPayDate: string }) => p.estimatedPayDate === payDate,
     )
     expect(payment).toBeDefined()
     expect(payment.amount).toBe(100_000)
@@ -335,12 +331,7 @@ describe("GET /api/dividends/upcoming — projections", () => {
   it("leaves the calendar empty when no holding can be projected", async () => {
     mockFindStocks.mockResolvedValue([stock()])
     mockFetchStockDividendInfos.mockResolvedValue(
-      new Map([
-        [
-          "ANTM",
-          dividendInfo({ estimatedNextExDate: null, medianGapDays: null }),
-        ],
-      ])
+      new Map([["ANTM", dividendInfo({ estimatedNextExDate: null, medianGapDays: null })]]),
     )
 
     const res = await get()
@@ -364,7 +355,7 @@ describe("GET /api/dividends/upcoming — projections", () => {
             estimatedNextExDate: null,
           }),
         ],
-      ])
+      ]),
     )
 
     const res = await get()

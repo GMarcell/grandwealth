@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server"
 import { withProUser } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import {
-  getBudgetMonthKey,
-  getBudgetMonthRangeInclusive,
-} from "@/lib/budget-months"
+import { getBudgetMonthKey, getBudgetMonthRangeInclusive } from "@/lib/budget-months"
 
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   try {
     // Get user's budget start day setting
     const user = await prisma.user.findUnique({

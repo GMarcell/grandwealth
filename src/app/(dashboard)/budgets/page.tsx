@@ -64,7 +64,7 @@ const BudgetAllocationChart = dynamic(
 )
 
 export default function BudgetsPage() {
-  const router = useRouter();
+  const router = useRouter()
 
   const {
     canUseAiPlanner,
@@ -115,7 +115,7 @@ export default function BudgetsPage() {
     rolloverHistory,
     historyLoading,
     pieData,
-  } = useBudgets();
+  } = useBudgets()
 
   return (
     <div className="space-y-6">
@@ -133,9 +133,7 @@ export default function BudgetsPage() {
               <Button
                 size="sm"
                 onClick={() => resetForm()}
-                disabled={
-                  categoriesWithoutBudget.length === 0 && !editingBudget
-                }
+                disabled={categoriesWithoutBudget.length === 0 && !editingBudget}
               >
                 <Plus className="h-4 w-4 mr-1" />
                 Add Budget
@@ -143,9 +141,7 @@ export default function BudgetsPage() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>
-                  {editingBudget ? "Edit Budget" : "Add Budget"}
-                </DialogTitle>
+                <DialogTitle>{editingBudget ? "Edit Budget" : "Add Budget"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={formSubmit(onFormSubmit)} className="space-y-4">
                 <div className="space-y-2">
@@ -160,9 +156,7 @@ export default function BudgetsPage() {
                         required
                         disabled={!!editingBudget}
                       >
-                        <SelectTrigger
-                          {...fieldErrorProps(errors, "categoryName")}
-                        >
+                        <SelectTrigger {...fieldErrorProps(errors, "categoryName")}>
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
@@ -200,9 +194,7 @@ export default function BudgetsPage() {
                   <div className="space-y-2">
                     <Label htmlFor="rolloverCap">
                       Max Rollover (Rp){" "}
-                      <span className="text-xs text-muted-foreground">
-                        (optional)
-                      </span>
+                      <span className="text-xs text-muted-foreground">(optional)</span>
                     </Label>
                     <Input
                       id="rolloverCap"
@@ -212,10 +204,10 @@ export default function BudgetsPage() {
                       {...register("rolloverCap")}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Maximum amount that can roll over. Leave empty for no
-                      limit.
-                    </p>                   </div>
-                 )}
+                      Maximum amount that can roll over. Leave empty for no limit.
+                    </p>{" "}
+                  </div>
+                )}
 
                 <div className="flex items-center gap-2">
                   <input
@@ -229,14 +221,8 @@ export default function BudgetsPage() {
                   </Label>
                 </div>
 
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={createMutation.isPending}
-                >
-                  {createMutation.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  )}
+                <Button type="submit" className="w-full" disabled={createMutation.isPending}>
+                  {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                   {editingBudget ? "Update" : "Add"} Budget
                 </Button>
               </form>
@@ -350,9 +336,7 @@ export default function BudgetsPage() {
         )}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
-              Effective Total
-            </CardTitle>
+            <CardTitle className="text-sm font-medium">Effective Total</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -383,10 +367,7 @@ export default function BudgetsPage() {
             >
               {formatIDR(Math.abs(totalRemaining))}
             </div>
-            <Badge
-              variant={totalRemaining >= 0 ? "profit" : "loss"}
-              className="mt-1"
-            >
+            <Badge variant={totalRemaining >= 0 ? "profit" : "loss"} className="mt-1">
               {totalRemaining >= 0 ? "Under Budget" : "Over Budget"}
             </Badge>
           </CardContent>
@@ -409,8 +390,8 @@ export default function BudgetsPage() {
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {uniqueCategories.map((category) => {
-            const existingBudget = monthBudgets.find((b) => b.categoryName === category);
-            const canReduce = existingBudget?.canReduce ?? true;
+            const existingBudget = monthBudgets.find((b) => b.categoryName === category)
+            const canReduce = existingBudget?.canReduce ?? true
             return (
               <div key={category} className="rounded-lg border p-3">
                 <div className="min-w-0 flex-1 space-y-1">
@@ -422,12 +403,20 @@ export default function BudgetsPage() {
                       type="button"
                       className={`text-xs flex items-center gap-1 shrink-0 ${canReduce ? "text-muted-foreground" : "text-primary"}`}
                       onClick={() => toggleCanReduce(existingBudget!)}
-                      title={canReduce ? "Click to lock - AI cannot reduce" : "Click to unlock - AI can reduce"}
+                      title={
+                        canReduce
+                          ? "Click to lock - AI cannot reduce"
+                          : "Click to unlock - AI can reduce"
+                      }
                     >
                       {canReduce ? (
-                        <><Unlock className="h-3 w-3" /> Open</>
+                        <>
+                          <Unlock className="h-3 w-3" /> Open
+                        </>
                       ) : (
-                        <><Lock className="h-3 w-3" /> Fixed</>
+                        <>
+                          <Lock className="h-3 w-3" /> Fixed
+                        </>
                       )}
                     </button>
                   </div>
@@ -437,23 +426,28 @@ export default function BudgetsPage() {
                     min="0"
                     placeholder="0"
                     value={quickAmounts[category] ?? ""}
-                    onChange={(event) => setQuickAmounts((current) => ({ ...current, [category]: event.target.value }))}
+                    onChange={(event) =>
+                      setQuickAmounts((current) => ({ ...current, [category]: event.target.value }))
+                    }
                     className="w-full"
                   />
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <span className="truncate text-[11px] text-muted-foreground">
-                    Spent:{" "}
-                    {formatIDR(
-                      spentByMonthCategory.get(selectedMonth)?.get(category) ?? 0,
-                    )}
+                    Spent: {formatIDR(spentByMonthCategory.get(selectedMonth)?.get(category) ?? 0)}
                   </span>
-                  <Button size="sm" variant="outline" onClick={() => saveQuickBudget(category)} disabled={createMutation.isPending} className="shrink-0">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => saveQuickBudget(category)}
+                    disabled={createMutation.isPending}
+                    className="shrink-0"
+                  >
                     Save
                   </Button>
                 </div>
               </div>
-            );
+            )
           })}
         </CardContent>
       </Card>
@@ -512,13 +506,9 @@ export default function BudgetsPage() {
                           {cat.categoryName}
                         </td>
                         {rolloverHistory.months
-                          .filter((m) =>
-                            cat.months.some((me) => me.month === m.key),
-                          )
+                          .filter((m) => cat.months.some((me) => me.month === m.key))
                           .map((m) => {
-                            const entry = cat.months.find(
-                              (me) => me.month === m.key,
-                            );
+                            const entry = cat.months.find((me) => me.month === m.key)
                             if (!entry)
                               return (
                                 <td
@@ -527,31 +517,24 @@ export default function BudgetsPage() {
                                 >
                                   —
                                 </td>
-                              );
+                              )
 
                             return (
-                              <td
-                                key={m.key}
-                                className="py-2.5 px-2 text-right"
-                              >
+                              <td key={m.key} className="py-2.5 px-2 text-right">
                                 {entry.rolloverReceived > 0 ? (
                                   <span className="text-emerald-600 dark:text-emerald-400 font-medium">
                                     +{formatCompactIDR(entry.rolloverReceived)}
                                   </span>
                                 ) : !entry.carryOverEnabled ? (
-                                  <span className="text-muted-foreground">
-                                    Off
-                                  </span>
+                                  <span className="text-muted-foreground">Off</span>
                                 ) : (
-                                  <span className="text-muted-foreground">
-                                    —
-                                  </span>
+                                  <span className="text-muted-foreground">—</span>
                                 )}
                                 <div className="text-[10px] text-muted-foreground mt-0.5">
                                   {formatCompactIDR(entry.unused)} unused
                                 </div>
                               </td>
-                            );
+                            )
                           })}
                       </tr>
                     ))}
@@ -575,9 +558,7 @@ export default function BudgetsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {budgetsLoading ? (
-            Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 w-full" />
-            ))
+            Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)
           ) : budgetWithSpending.length === 0 ? (
             <div className="text-center py-8">
               <Wallet className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />
@@ -585,14 +566,13 @@ export default function BudgetsPage() {
                 No budgets set for {getBudgetMonthLabel(selectedMonth, startDay)}
               </p>
               <p className="text-xs text-muted-foreground">
-                Click "Add Budget" to set spending limits for your expense
-                categories.
+                Click "Add Budget" to set spending limits for your expense categories.
               </p>
             </div>
           ) : (
             budgetWithSpending.map((b) => {
-              const isOverBudget = b.spent > b.effectiveAmount;
-              const isNearLimit = b.percentUsed >= 80 && !isOverBudget;
+              const isOverBudget = b.spent > b.effectiveAmount
+              const isNearLimit = b.percentUsed >= 80 && !isOverBudget
 
               return (
                 <div
@@ -605,32 +585,32 @@ export default function BudgetsPage() {
                         {b.categoryName.replace("_", " ")}
                       </h4>
                       <div className="flex flex-wrap items-center gap-1">
-                      {b.rollover > 0 && (
-                        <Badge variant="profit" className="text-[10px] leading-none">
-                          +{formatCompactIDR(b.rollover)} rollover
-                        </Badge>
-                      )}
-                      {!b.carryOverEnabled && (
-                        <Badge variant="secondary" className="text-[10px] leading-none">
-                          No rollover
-                        </Badge>
-                      )}
-                      {b.carryOverEnabled && b.rolloverCap != null && (
-                        <Badge variant="secondary" className="text-[10px] leading-none">
-                          Cap: {formatCompactIDR(b.rolloverCap)}
-                        </Badge>
-                      )}
-                      {isOverBudget && (
-                        <Badge variant="loss" className="text-[10px] leading-none">
-                          <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />
-                          Over
-                        </Badge>
-                      )}
-                      {isNearLimit && !isOverBudget && (
-                        <Badge variant="secondary" className="text-[10px] leading-none">
-                          Near Limit
-                        </Badge>
-                      )}
+                        {b.rollover > 0 && (
+                          <Badge variant="profit" className="text-[10px] leading-none">
+                            +{formatCompactIDR(b.rollover)} rollover
+                          </Badge>
+                        )}
+                        {!b.carryOverEnabled && (
+                          <Badge variant="secondary" className="text-[10px] leading-none">
+                            No rollover
+                          </Badge>
+                        )}
+                        {b.carryOverEnabled && b.rolloverCap != null && (
+                          <Badge variant="secondary" className="text-[10px] leading-none">
+                            Cap: {formatCompactIDR(b.rolloverCap)}
+                          </Badge>
+                        )}
+                        {isOverBudget && (
+                          <Badge variant="loss" className="text-[10px] leading-none">
+                            <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />
+                            Over
+                          </Badge>
+                        )}
+                        {isNearLimit && !isOverBudget && (
+                          <Badge variant="secondary" className="text-[10px] leading-none">
+                            Near Limit
+                          </Badge>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
@@ -646,10 +626,8 @@ export default function BudgetsPage() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={async () => {
-                          if (
-                            await confirmDialog({ title: "Delete this budget?" })
-                          ) {
-                            deleteMutation.mutate(b.id);
+                          if (await confirmDialog({ title: "Delete this budget?" })) {
+                            deleteMutation.mutate(b.id)
                           }
                         }}
                         aria-label="Delete budget"
@@ -667,17 +645,14 @@ export default function BudgetsPage() {
                         + {formatCompactIDR(b.rollover)} rollover
                       </span>
                     )}
-                    <span className="font-medium">
-                      = {formatIDR(b.effectiveAmount)}
-                    </span>
+                    <span className="font-medium">= {formatIDR(b.effectiveAmount)}</span>
                   </div>
 
                   {/* Progress Bar */}
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>
-                        {formatIDR(b.spent)} spent of{" "}
-                        {formatIDR(b.effectiveAmount)}
+                        {formatIDR(b.spent)} spent of {formatIDR(b.effectiveAmount)}
                       </span>
                       <span>{Math.round(b.percentUsed)}%</span>
                     </div>
@@ -702,7 +677,7 @@ export default function BudgetsPage() {
                     </div>
                   </div>
                 </div>
-              );
+              )
             })
           )}
         </CardContent>
@@ -745,11 +720,7 @@ export default function BudgetsPage() {
                   ? aiPlanMutation.error.message
                   : "Couldn't generate a plan. Please try again."}
               </p>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => aiPlanMutation.mutate()}
-              >
+              <Button size="sm" variant="outline" onClick={() => aiPlanMutation.mutate()}>
                 Try again
               </Button>
             </div>
@@ -764,19 +735,12 @@ export default function BudgetsPage() {
 
               <div className="max-h-64 divide-y overflow-y-auto rounded-lg border">
                 {aiPlan.budgets.map((b) => (
-                  <div
-                    key={b.categoryName}
-                    className="flex items-start justify-between gap-3 p-3"
-                  >
+                  <div key={b.categoryName} className="flex items-start justify-between gap-3 p-3">
                     <div className="min-w-0">
                       <div className="text-sm font-medium">
                         {formatCategoryName(b.categoryName)}
                       </div>
-                      {b.reason && (
-                        <div className="text-xs text-muted-foreground">
-                          {b.reason}
-                        </div>
-                      )}
+                      {b.reason && <div className="text-xs text-muted-foreground">{b.reason}</div>}
                     </div>
                     <div className="whitespace-nowrap text-sm font-semibold">
                       {formatIDR(b.amount)}
@@ -791,8 +755,8 @@ export default function BudgetsPage() {
               </div>
               {aiPlan.totalIncome > 0 && aiPlan.totalBudgeted > aiPlan.totalIncome && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
-                  Proposed total exceeds last month&apos;s income of{" "}
-                  {formatIDR(aiPlan.totalIncome)}.
+                  Proposed total exceeds last month&apos;s income of {formatIDR(aiPlan.totalIncome)}
+                  .
                 </p>
               )}
 
@@ -803,9 +767,7 @@ export default function BudgetsPage() {
                   onClick={() => aiPlanMutation.mutate()}
                   disabled={aiPlanMutation.isPending || aiApplyMutation.isPending}
                 >
-                  {aiPlanMutation.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  )}
+                  {aiPlanMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                   Regenerate
                 </Button>
                 <Button
@@ -813,9 +775,7 @@ export default function BudgetsPage() {
                   onClick={() => aiApplyMutation.mutate()}
                   disabled={aiApplyMutation.isPending || aiPlanMutation.isPending}
                 >
-                  {aiApplyMutation.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  )}
+                  {aiApplyMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                   Apply to {getBudgetMonthLabel(selectedMonth, startDay)}
                 </Button>
               </div>
@@ -846,9 +806,7 @@ export default function BudgetsPage() {
                   </div>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <div className="text-xs text-muted-foreground">
-                    Last month spent
-                  </div>
+                  <div className="text-xs text-muted-foreground">Last month spent</div>
                   <div className="font-semibold">{formatIDR(plan.totalExpenses)}</div>
                   <div className="text-[11px] text-muted-foreground">
                     {getBudgetMonthLabel(plan.sourceMonth, startDay)}
@@ -858,19 +816,13 @@ export default function BudgetsPage() {
 
               <div className="max-h-64 divide-y overflow-y-auto rounded-lg border">
                 {plan.budgets.map((b) => (
-                  <div
-                    key={b.categoryName}
-                    className="flex items-start justify-between gap-3 p-3"
-                  >
+                  <div key={b.categoryName} className="flex items-start justify-between gap-3 p-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-sm font-medium">
                           {formatCategoryName(b.categoryName)}
                         </span>
-                        <Badge
-                          variant="secondary"
-                          className="text-[10px] leading-none"
-                        >
+                        <Badge variant="secondary" className="text-[10px] leading-none">
                           {RULE_TYPE_LABEL[b.ruleType]}
                         </Badge>
                       </div>
@@ -893,11 +845,8 @@ export default function BudgetsPage() {
               {plan.skippedGroups.length > 0 && (
                 <p className="text-xs text-amber-600 dark:text-amber-400">
                   Some 50/30/20 groups are unallocated because no{" "}
-                  {plan.skippedGroups
-                    .map((g) => RULE_TYPE_LABEL[g].toLowerCase())
-                    .join(" or ")}{" "}
-                  category had spending last month. Classify categories in
-                  Settings.
+                  {plan.skippedGroups.map((g) => RULE_TYPE_LABEL[g].toLowerCase()).join(" or ")}{" "}
+                  category had spending last month. Classify categories in Settings.
                 </p>
               )}
 
@@ -908,9 +857,7 @@ export default function BudgetsPage() {
                   onClick={() => planMutation.mutate()}
                   disabled={planMutation.isPending || applyPlanMutation.isPending}
                 >
-                  {planMutation.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  )}
+                  {planMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                   Recalculate
                 </Button>
                 <Button
@@ -918,9 +865,7 @@ export default function BudgetsPage() {
                   onClick={() => applyPlanMutation.mutate()}
                   disabled={applyPlanMutation.isPending || planMutation.isPending}
                 >
-                  {applyPlanMutation.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  )}
+                  {applyPlanMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                   Apply to {getBudgetMonthLabel(selectedMonth, startDay)}
                 </Button>
               </div>
@@ -929,5 +874,5 @@ export default function BudgetsPage() {
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

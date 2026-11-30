@@ -101,9 +101,7 @@ describe("GET /api/savings — summary ignores search filter", () => {
     mockCount.mockResolvedValue(1)
     mockFindMany.mockResolvedValueOnce(listItems).mockResolvedValueOnce(allItems)
 
-    const req = new Request(
-      "http://localhost/api/savings?page=1&pageSize=25&search=Gaji"
-    )
+    const req = new Request("http://localhost/api/savings?page=1&pageSize=25&search=Gaji")
     const res = await GET(req)
     expect(res.status).toBe(200)
     const body = await res.json()

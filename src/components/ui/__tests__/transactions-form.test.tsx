@@ -13,10 +13,24 @@ type TransactionFormData = {
   date: string
 }
 
-function TransactionForm({ onSubmit = vi.fn() }: { onSubmit?: (data: TransactionFormData) => void }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<TransactionFormData>({
+function TransactionForm({
+  onSubmit = vi.fn(),
+}: {
+  onSubmit?: (data: TransactionFormData) => void
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<TransactionFormData>({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: { type: "EXPENSE", category: "", amount: "", description: "", date: "2026-07-15" },
+    defaultValues: {
+      type: "EXPENSE",
+      category: "",
+      amount: "",
+      description: "",
+      date: "2026-07-15",
+    },
   })
 
   return (
@@ -107,7 +121,10 @@ describe("Transaction form validation", () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      category: "FOOD", amount: "50000", description: "Lunch", type: "EXPENSE",
+      category: "FOOD",
+      amount: "50000",
+      description: "Lunch",
+      type: "EXPENSE",
     })
   })
 })

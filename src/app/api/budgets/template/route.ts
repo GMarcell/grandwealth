@@ -16,7 +16,6 @@ import { rateLimit } from "@/lib/rate-limit"
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`budget-template:${userId}`, {
     limit: 10,
     windowMs: 60_000,
@@ -65,7 +64,7 @@ async function POST_handler(userId: string, req: Request) {
             "No income found for this month. Record income first so the template knows how much to allocate.",
           created: 0,
         },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -74,10 +73,12 @@ async function POST_handler(userId: string, req: Request) {
     for (let i = 1; i <= 3; i++) {
       const d = new Date(start)
       d.setMonth(d.getMonth() - i)
-      prevMonths.push(getBudgetMonthRangeInclusive(
-        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-        startDay
-      ))
+      prevMonths.push(
+        getBudgetMonthRangeInclusive(
+          `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+          startDay,
+        ),
+      )
     }
 
     const historyTx = await prisma.transaction.findMany({
@@ -93,10 +94,7 @@ async function POST_handler(userId: string, req: Request) {
 
     const categoryTotals = new Map<string, number>()
     for (const tx of historyTx) {
-      categoryTotals.set(
-        tx.category,
-        (categoryTotals.get(tx.category) ?? 0) + tx.amount
-      )
+      categoryTotals.set(tx.category, (categoryTotals.get(tx.category) ?? 0) + tx.amount)
     }
     const historyByCategory: Record<string, number> = {}
     for (const [name, total] of categoryTotals) {
@@ -152,9 +150,6 @@ async function POST_handler(userId: string, req: Request) {
     })
   } catch (error) {
     console.error("Budget template error:", error)
-    return NextResponse.json(
-      { error: "Failed to generate budget template" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to generate budget template" }, { status: 500 })
   }
 }

@@ -1,7 +1,7 @@
-"use client";
+"use client"
 
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query"
+import { useMemo } from "react"
 import {
   Plus,
   TrendingUp,
@@ -19,130 +19,119 @@ import {
   Sparkles,
   Percent,
   Home,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { formatCompactIDR, formatIDR } from "@/lib/utils";
-import { ForecastCard } from "@/components/dashboard/forecast-card";
-import { OnboardingCard } from "@/components/dashboard/onboarding-card";
-import dynamic from "next/dynamic";
-import Link from "next/link";
+} from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Badge } from "@/components/ui/badge"
+import { formatCompactIDR, formatIDR } from "@/lib/utils"
+import { ForecastCard } from "@/components/dashboard/forecast-card"
+import { OnboardingCard } from "@/components/dashboard/onboarding-card"
+import dynamic from "next/dynamic"
+import Link from "next/link"
 
 // Dynamic import recharts (heavy charting library)
 const MonthlyCashFlowChart = dynamic(
-  () =>
-    import("@/components/charts/dashboard-charts").then(
-      (m) => m.MonthlyCashFlowChart,
-    ),
+  () => import("@/components/charts/dashboard-charts").then((m) => m.MonthlyCashFlowChart),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-72 bg-muted/30 rounded-lg animate-pulse" />
-    ),
+    loading: () => <div className="h-72 bg-muted/30 rounded-lg animate-pulse" />,
   },
-);
+)
 
 const WealthBreakdownChart = dynamic(
-  () =>
-    import("@/components/charts/dashboard-charts").then(
-      (m) => m.WealthBreakdownChart,
-    ),
+  () => import("@/components/charts/dashboard-charts").then((m) => m.WealthBreakdownChart),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-72 bg-muted/30 rounded-lg animate-pulse" />
-    ),
+    loading: () => <div className="h-72 bg-muted/30 rounded-lg animate-pulse" />,
   },
-);
+)
 
 const NetWorthChart = dynamic(
-  () =>
-    import("@/components/charts/dashboard-charts").then((m) => m.NetWorthChart),
+  () => import("@/components/charts/dashboard-charts").then((m) => m.NetWorthChart),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-72 bg-muted/30 rounded-lg animate-pulse" />
-    ),
+    loading: () => <div className="h-72 bg-muted/30 rounded-lg animate-pulse" />,
   },
-);
+)
 
 interface DashboardData {
-  totalIncome: number;
-  totalExpenses: number;
-  netCashflow: number;
+  totalIncome: number
+  totalExpenses: number
+  netCashflow: number
+  /** Net cash flow minus money transferred into savings, gold, and stocks. */
+  cashBalance: number
   /** Running balance carried into the next month (all-time net cash flow). */
-  carriedBalance: number;
-  totalGoldValue: number;
-  totalGoldWeight: number;
-  totalStockValue: number;
-  stockCount: number;
-  totalSavings: number;
-  savingsAccountCount: number;
-  totalWealth: number;
-  totalDebt: number;
-  loanCount: number;
+  carriedBalance: number
+  totalGoldValue: number
+  totalGoldWeight: number
+  totalStockValue: number
+  stockCount: number
+  totalSavings: number
+  savingsAccountCount: number
+  totalWealth: number
+  totalDebt: number
+  loanCount: number
   recentTransactions: Array<{
-    id: string;
-    type: string;
-    category: string;
-    amount: number;
-    description: string;
-    date: string;
-  }>;
+    id: string
+    type: string
+    category: string
+    amount: number
+    description: string
+    date: string
+  }>
   monthlyData: Array<{
-    month: string;
-    income: number;
-    expenses: number;
+    month: string
+    income: number
+    expenses: number
     /** income − expenses for the month. */
-    net: number;
+    net: number
     /** Balance carried in from the previous month (negative for a deficit). */
-    carryIn: number;
+    carryIn: number
     /** Running balance carried into the next month. */
-    balance: number;
-  }>;
+    balance: number
+  }>
   budgetSummary: {
-    totalBudgeted: number;
-    totalEffective: number;
-    totalRollover: number;
-    totalSpent: number;
-    remaining: number;
-    budgetCount: number;
-    overBudget: number;
+    totalBudgeted: number
+    totalEffective: number
+    totalRollover: number
+    totalSpent: number
+    remaining: number
+    budgetCount: number
+    overBudget: number
     overBudgetEntries: Array<{
-      categoryName: string;
-      overspent: number;
-      percentUsed: number;
-    }>;
+      categoryName: string
+      overspent: number
+      percentUsed: number
+    }>
     nearLimitEntries: Array<{
-      categoryName: string;
-      remaining: number;
-      percentUsed: number;
-    }>;
-  };
+      categoryName: string
+      remaining: number
+      percentUsed: number
+    }>
+  }
   latestAnalysis: {
-    id: string;
-    month: string;
+    id: string
+    month: string
     /** Budget-month label (e.g. "Sep 2026"), named after the month it ends in. */
-    monthLabel?: string;
-    summary: string;
-    totalIncome: number;
-    totalExpenses: number;
-    netSavings: number;
-    savingsRate: number;
-    overBudgetCount: number;
-    createdAt: string;
-  } | null;
+    monthLabel?: string
+    summary: string
+    totalIncome: number
+    totalExpenses: number
+    netSavings: number
+    savingsRate: number
+    overBudgetCount: number
+    createdAt: string
+  } | null
   budget5050: {
-    totalIncome: number;
-    needs: { total: number; target: number; percent: number };
-    wants: { total: number; target: number; percent: number };
-    savings: { total: number; target: number; percent: number };
-    uncategorized: { total: number; percent: number };
-    categorizedCount: number;
-    isHealthy: boolean;
-  } | null;
+    totalIncome: number
+    needs: { total: number; target: number; percent: number }
+    wants: { total: number; target: number; percent: number }
+    savings: { total: number; target: number; percent: number }
+    uncategorized: { total: number; percent: number }
+    categorizedCount: number
+    isHealthy: boolean
+  } | null
 }
 
 function StatCardSkeleton() {
@@ -156,66 +145,57 @@ function StatCardSkeleton() {
         <Skeleton className="h-3 w-20" />
       </CardContent>
     </Card>
-  );
+  )
 }
 
 export function DashboardContent() {
   const { data, isLoading, refetch } = useQuery<DashboardData>({
     queryKey: ["dashboard"],
     queryFn: async () => {
-      const res = await fetch("/api/dashboard");
-      if (!res.ok) throw new Error("Failed to fetch dashboard");
-      return res.json();
+      const res = await fetch("/api/dashboard")
+      if (!res.ok) throw new Error("Failed to fetch dashboard")
+      return res.json()
     },
     refetchInterval: 60_000,
-  });
+  })
 
   const { data: netWorthData } = useQuery<{
     history: Array<{
-      month: string;
-      label: string;
-      cash: number;
-      gold: number;
-      stocks: number;
-      savings: number;
-      debt: number;
-      assets: number;
-      total: number;
-    }>;
+      month: string
+      label: string
+      cash: number
+      gold: number
+      stocks: number
+      savings: number
+      debt: number
+      assets: number
+      total: number
+    }>
   }>({
     queryKey: ["net-worth"],
     queryFn: async () => {
-      const res = await fetch("/api/net-worth?months=12");
-      if (!res.ok) throw new Error("Failed to fetch net worth history");
-      return res.json();
+      const res = await fetch("/api/net-worth?months=12")
+      if (!res.ok) throw new Error("Failed to fetch net worth history")
+      return res.json()
     },
-  });
+  })
 
-  const netPositive = useMemo(
-    () => (data?.netCashflow ?? 0) >= 0,
-    [data?.netCashflow],
-  );
+  const netPositive = useMemo(() => (data?.netCashflow ?? 0) >= 0, [data?.netCashflow])
 
-  const carriedPositive = useMemo(
-    () => (data?.carriedBalance ?? 0) >= 0,
-    [data?.carriedBalance],
-  );
+  const cashPositive = useMemo(() => (data?.cashBalance ?? 0) >= 0, [data?.cashBalance])
+
+  const carriedPositive = useMemo(() => (data?.carriedBalance ?? 0) >= 0, [data?.carriedBalance])
 
   const pieData = useMemo(
     () =>
       [
-        { name: "Cash Flow", value: Math.max(0, data?.netCashflow ?? 0) },
+        { name: "Cash", value: Math.max(0, data?.cashBalance ?? 0) },
         { name: "Gold", value: data?.totalGoldValue ?? 0 },
         { name: "Stocks", value: data?.totalStockValue ?? 0 },
         { name: "Savings", value: Math.max(0, data?.totalSavings ?? 0) },
       ].filter((d) => d.value > 0),
-    [
-      data?.netCashflow,
-      data?.totalGoldValue,
-      data?.totalStockValue,
-      data?.totalSavings,
-    ],
-  );
+    [data?.cashBalance, data?.totalGoldValue, data?.totalStockValue, data?.totalSavings],
+  )
 
   // Show a seeded skeleton while the dashboard first loads. The static header
   // is already server-rendered, so we only mask the interactive content.
@@ -236,8 +216,8 @@ export function DashboardContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => (
             <StatCardSkeleton key={i} />
           ))}
         </div>
@@ -247,10 +227,11 @@ export function DashboardContent() {
           <Skeleton className="h-80 w-full" />
         </div>
       </>
-    );
+    )
   }
 
-  const hasAnyData = data && (data.totalIncome > 0 || data.totalExpenses > 0 || data.totalWealth > 0);
+  const hasAnyData =
+    data && (data.totalIncome > 0 || data.totalExpenses > 0 || data.totalWealth > 0)
 
   return (
     <>
@@ -304,12 +285,7 @@ export function DashboardContent() {
             </div>
           </CardContent>
         </Card>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          className="shrink-0"
-        >
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="shrink-0">
           <RefreshCw className="h-4 w-4 mr-1" />
           Refresh
         </Button>
@@ -323,15 +299,13 @@ export function DashboardContent() {
               <Wallet className="h-7 w-7 text-primary" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-muted-foreground mb-1">
-                Total Net Wealth
-              </p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Total Net Wealth</p>
               <p className="text-3xl sm:text-4xl font-bold tracking-tight">
                 {formatCompactIDR(data?.totalWealth ?? 0)}
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 <p className="text-xs text-muted-foreground">
-                  All-time net cash flow + gold + stocks + savings
+                  Cash (income − expenses − asset purchases) + gold + stocks + savings
                 </p>
                 {data && data.totalDebt > 0 && (
                   <Badge variant="loss" className="text-[10px]">
@@ -344,8 +318,8 @@ export function DashboardContent() {
         </CardContent>
       </Card>
 
-      {/* Stat Cards — 5 KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      {/* Stat Cards — 6 KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Card className="hover:border-emerald-500/30 transition-colors">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-1.5">
@@ -376,7 +350,9 @@ export function DashboardContent() {
           </CardContent>
         </Card>
 
-        <Card className={`hover:border-${netPositive ? 'emerald' : 'red'}-500/30 transition-colors`}>
+        <Card
+          className={`hover:border-${netPositive ? "emerald" : "red"}-500/30 transition-colors`}
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-1.5">
               <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
@@ -396,7 +372,35 @@ export function DashboardContent() {
           </CardContent>
         </Card>
 
-        <Card className={`hover:border-${carriedPositive ? 'emerald' : 'red'}-500/30 transition-colors`}>
+        <Card
+          className={
+            cashPositive
+              ? "hover:border-emerald-500/30 transition-colors"
+              : "hover:border-red-500/30 transition-colors"
+          }
+        >
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium flex items-center gap-1.5">
+              <Wallet className="h-4 w-4 text-muted-foreground" />
+              Cash Balance
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div
+              className={`text-2xl font-bold ${cashPositive ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+            >
+              {cashPositive ? "+" : ""}
+              {formatCompactIDR(data?.cashBalance ?? 0)}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              After savings, gold &amp; stock purchases
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card
+          className={`hover:border-${carriedPositive ? "emerald" : "red"}-500/30 transition-colors`}
+        >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-1.5">
               <Scale className="h-4 w-4 text-muted-foreground" />
@@ -410,9 +414,7 @@ export function DashboardContent() {
               {carriedPositive ? "+" : ""}
               {formatCompactIDR(Math.abs(data?.carriedBalance ?? 0))}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Carried into the next month
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">Carried into the next month</p>
           </CardContent>
         </Card>
 
@@ -440,20 +442,17 @@ export function DashboardContent() {
                 <TrendingUp className="h-3 w-3" />
                 {data?.stockCount ?? 0} stocks
               </span>
-              {data?.savingsAccountCount != null &&
-                data.savingsAccountCount > 0 && (
-                  <span className="flex items-center gap-1">
-                    <PiggyBank className="h-3 w-3" />
-                    {data.savingsAccountCount}{' '}
-                    {data.savingsAccountCount === 1 ? 'account' : 'accounts'}
-                  </span>
-                )
-              }
+              {data?.savingsAccountCount != null && data.savingsAccountCount > 0 && (
+                <span className="flex items-center gap-1">
+                  <PiggyBank className="h-3 w-3" />
+                  {data.savingsAccountCount}{" "}
+                  {data.savingsAccountCount === 1 ? "account" : "accounts"}
+                </span>
+              )}
               {data?.loanCount ? (
                 <span className="flex items-center gap-1">
                   <Scale className="h-3 w-3" />
-                  {data.loanCount}{' '}
-                  {data.loanCount === 1 ? 'loan' : 'loans'}
+                  {data.loanCount} {data.loanCount === 1 ? "loan" : "loans"}
                 </span>
               ) : null}
             </div>
@@ -487,12 +486,7 @@ export function DashboardContent() {
                 </Badge>
               )}
             </div>
-            <Button
-              variant="link"
-              size="sm"
-              className="text-xs h-auto p-0"
-              asChild
-            >
+            <Button variant="link" size="sm" className="text-xs h-auto p-0" asChild>
               <Link href="/settings">Configure</Link>
             </Button>
           </CardHeader>
@@ -516,7 +510,7 @@ export function DashboardContent() {
                         {formatCompactIDR(data.budget5050.needs.target)}
                       </span>
                       <Badge
-                        variant={data.budget5050.needs.percent <= 50 ? 'secondary' : 'destructive'}
+                        variant={data.budget5050.needs.percent <= 50 ? "secondary" : "destructive"}
                         className="ml-1"
                       >
                         {data.budget5050.needs.percent.toFixed(1)}%
@@ -526,9 +520,7 @@ export function DashboardContent() {
                   <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        data.budget5050.needs.percent <= 50
-                          ? "bg-blue-500"
-                          : "bg-red-500"
+                        data.budget5050.needs.percent <= 50 ? "bg-blue-500" : "bg-red-500"
                       }`}
                       style={{
                         width: `${Math.min(data.budget5050.needs.percent, 100)}%`,
@@ -538,7 +530,10 @@ export function DashboardContent() {
                   {data.budget5050.needs.percent > 50 && (
                     <p className="text-xs text-red-500 flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3 mt-0.5" />
-                      {formatCompactIDR(data.budget5050.needs.total - data.budget5050.needs.target)} over target
+                      {formatCompactIDR(
+                        data.budget5050.needs.total - data.budget5050.needs.target,
+                      )}{" "}
+                      over target
                     </p>
                   )}
                 </div>
@@ -560,7 +555,7 @@ export function DashboardContent() {
                         {formatCompactIDR(data.budget5050.wants.target)}
                       </span>
                       <Badge
-                        variant={data.budget5050.wants.percent <= 30 ? 'secondary' : 'destructive'}
+                        variant={data.budget5050.wants.percent <= 30 ? "secondary" : "destructive"}
                         className="ml-1"
                       >
                         {data.budget5050.wants.percent.toFixed(1)}%
@@ -570,9 +565,7 @@ export function DashboardContent() {
                   <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        data.budget5050.wants.percent <= 30
-                          ? "bg-amber-500"
-                          : "bg-red-500"
+                        data.budget5050.wants.percent <= 30 ? "bg-amber-500" : "bg-red-500"
                       }`}
                       style={{
                         width: `${Math.min(data.budget5050.wants.percent, 100)}%`,
@@ -582,7 +575,10 @@ export function DashboardContent() {
                   {data.budget5050.wants.percent > 30 && (
                     <p className="text-xs text-red-500 flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3 mt-0.5" />
-                      {formatCompactIDR(data.budget5050.wants.total - data.budget5050.wants.target)} over target
+                      {formatCompactIDR(
+                        data.budget5050.wants.total - data.budget5050.wants.target,
+                      )}{" "}
+                      over target
                     </p>
                   )}
                 </div>
@@ -604,7 +600,9 @@ export function DashboardContent() {
                         {formatCompactIDR(data.budget5050.savings.target)}
                       </span>
                       <Badge
-                        variant={data.budget5050.savings.percent >= 20 ? 'secondary' : 'destructive'}
+                        variant={
+                          data.budget5050.savings.percent >= 20 ? "secondary" : "destructive"
+                        }
                         className="ml-1"
                       >
                         {data.budget5050.savings.percent.toFixed(1)}%
@@ -614,9 +612,7 @@ export function DashboardContent() {
                   <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        data.budget5050.savings.percent >= 20
-                          ? "bg-emerald-500"
-                          : "bg-red-500"
+                        data.budget5050.savings.percent >= 20 ? "bg-emerald-500" : "bg-red-500"
                       }`}
                       style={{
                         width: `${Math.min(data.budget5050.savings.percent, 100)}%`,
@@ -626,7 +622,10 @@ export function DashboardContent() {
                   {data.budget5050.savings.percent < 20 && (
                     <p className="text-xs text-red-500 flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3 mt-0.5" />
-                      {formatCompactIDR(data.budget5050.savings.target - data.budget5050.savings.total)} short of target
+                      {formatCompactIDR(
+                        data.budget5050.savings.target - data.budget5050.savings.total,
+                      )}{" "}
+                      short of target
                     </p>
                   )}
                 </div>
@@ -638,12 +637,12 @@ export function DashboardContent() {
                     <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
                     <div>
                       <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
-                        {formatCompactIDR(data.budget5050.uncategorized.total)}{" "}
-                        uncategorized expenses
+                        {formatCompactIDR(data.budget5050.uncategorized.total)} uncategorized
+                        expenses
                       </p>
                       <p className="text-[10px] text-amber-700 dark:text-amber-400">
-                        Assign rule types to all expense categories in Settings
-                        for an accurate 50/30/20 breakdown.
+                        Assign rule types to all expense categories in Settings for an accurate
+                        50/30/20 breakdown.
                       </p>
                     </div>
                   </div>
@@ -670,11 +669,8 @@ export function DashboardContent() {
                       <Sparkles className="h-3.5 w-3.5 text-purple-500" />
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {data.latestAnalysis.monthLabel ?? data.latestAnalysis.month}{" "}
-                      &bull; Generated{" "}
-                      {new Date(
-                        data.latestAnalysis.createdAt,
-                      ).toLocaleDateString("en-US")}
+                      {data.latestAnalysis.monthLabel ?? data.latestAnalysis.month} &bull; Generated{" "}
+                      {new Date(data.latestAnalysis.createdAt).toLocaleDateString("en-US")}
                     </p>
                   </div>
                 </div>
@@ -731,9 +727,7 @@ export function DashboardContent() {
                     <p className="text-xs text-muted-foreground">Over Budget</p>
                     <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">
                       {data.latestAnalysis.overBudgetCount}{" "}
-                      {data.latestAnalysis.overBudgetCount === 1
-                        ? "category"
-                        : "categories"}
+                      {data.latestAnalysis.overBudgetCount === 1 ? "category" : "categories"}
                     </p>
                   </div>
                 )}
@@ -768,9 +762,7 @@ export function DashboardContent() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div className="flex items-center gap-2">
-              <CardTitle className="text-sm font-medium">
-                Monthly Budget
-              </CardTitle>
+              <CardTitle className="text-sm font-medium">Monthly Budget</CardTitle>
               {data.budgetSummary.overBudget > 0 && (
                 <Badge variant="loss" className="text-xs">
                   <AlertTriangle className="h-3 w-3 mr-0.5" />
@@ -787,8 +779,7 @@ export function DashboardContent() {
                 <span className="font-medium">
                   {formatCompactIDR(data.budgetSummary.totalSpent)} /{" "}
                   {formatCompactIDR(
-                    data.budgetSummary.totalEffective ||
-                      data.budgetSummary.totalBudgeted,
+                    data.budgetSummary.totalEffective || data.budgetSummary.totalBudgeted,
                   )}
                 </span>
               </div>
@@ -796,27 +787,23 @@ export function DashboardContent() {
                 <div className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-3 w-3" />
                   <span>
-                    +{formatCompactIDR(data.budgetSummary.totalRollover)}{" "}
-                    rollover from last month
+                    +{formatCompactIDR(data.budgetSummary.totalRollover)} rollover from last month
                   </span>
                 </div>
               )}
               <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
-                    (data.budgetSummary.totalEffective ||
-                      data.budgetSummary.totalBudgeted) > 0 &&
+                    (data.budgetSummary.totalEffective || data.budgetSummary.totalBudgeted) > 0 &&
                     data.budgetSummary.totalSpent /
-                      (data.budgetSummary.totalEffective ||
-                        data.budgetSummary.totalBudgeted) >
+                      (data.budgetSummary.totalEffective || data.budgetSummary.totalBudgeted) >
                       0.8
                       ? "bg-amber-500"
                       : "bg-emerald-500"
                   }`}
                   style={{
                     width: `${
-                      (data.budgetSummary.totalEffective ||
-                        data.budgetSummary.totalBudgeted) > 0
+                      (data.budgetSummary.totalEffective || data.budgetSummary.totalBudgeted) > 0
                         ? Math.min(
                             (data.budgetSummary.totalSpent /
                               (data.budgetSummary.totalEffective ||
@@ -847,8 +834,7 @@ export function DashboardContent() {
                         {entry.categoryName.replace("_", " ")}
                       </span>
                       <span className="text-xs text-red-600 dark:text-red-400 font-medium">
-                        {formatCompactIDR(entry.overspent)} over (
-                        {entry.percentUsed}%)
+                        {formatCompactIDR(entry.overspent)} over ({entry.percentUsed}%)
                       </span>
                     </div>
                   ))}
@@ -872,8 +858,7 @@ export function DashboardContent() {
                         {entry.categoryName.replace("_", " ")}
                       </span>
                       <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-                        {formatCompactIDR(entry.remaining)} left (
-                        {entry.percentUsed}%)
+                        {formatCompactIDR(entry.remaining)} left ({entry.percentUsed}%)
                       </span>
                     </div>
                   ))}
@@ -935,10 +920,12 @@ export function DashboardContent() {
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <span className="truncate">{tx.category.replace("_", " ")}</span>
                         <span>&bull;</span>
-                        <span>{new Date(tx.date).toLocaleDateString("en-US", {
-                          month: 'short',
-                          day: 'numeric',
-                        })}</span>
+                        <span>
+                          {new Date(tx.date).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -989,5 +976,5 @@ export function DashboardContent() {
         </CardContent>
       </Card>
     </>
-  );
+  )
 }

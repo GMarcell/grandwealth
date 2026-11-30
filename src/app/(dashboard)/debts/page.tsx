@@ -111,7 +111,7 @@ export default function DebtsPage() {
           ? "Saved offline — will sync when you reconnect"
           : editing
             ? "Loan updated"
-            : "Loan added"
+            : "Loan added",
       )
       resetForm()
     },
@@ -131,7 +131,7 @@ export default function DebtsPage() {
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
-          : "Payment recorded"
+          : "Payment recorded",
       )
       setPaying(null)
       setPaymentAmount("")
@@ -140,16 +140,13 @@ export default function DebtsPage() {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) =>
-      apiMutate(`/api/loans/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => apiMutate(`/api/loans/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["loans"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       queryClient.invalidateQueries({ queryKey: ["net-worth"] })
       toast[isQueuedResult(result) ? "info" : "success"](
-        isQueuedResult(result)
-          ? "Deleted offline — will sync when you reconnect"
-          : "Loan removed"
+        isQueuedResult(result) ? "Deleted offline — will sync when you reconnect" : "Loan removed",
       )
     },
     onError: () => toast.error("Failed to delete loan"),
@@ -187,7 +184,9 @@ export default function DebtsPage() {
     const payload = {
       name: data.name,
       principal: parseFloat(data.principal),
-      remainingBalance: data.remainingBalance ? parseFloat(data.remainingBalance) : parseFloat(data.principal),
+      remainingBalance: data.remainingBalance
+        ? parseFloat(data.remainingBalance)
+        : parseFloat(data.principal),
       interestRate: data.interestRate ? parseFloat(data.interestRate) : null,
       monthlyPayment: data.monthlyPayment ? parseFloat(data.monthlyPayment) : null,
       startDate: new Date(data.startDate).toISOString(),
@@ -269,7 +268,8 @@ export default function DebtsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="interestRate">
-                    Interest rate % <span className="text-xs text-muted-foreground">(optional)</span>
+                    Interest rate %{" "}
+                    <span className="text-xs text-muted-foreground">(optional)</span>
                   </Label>
                   <Input
                     id="interestRate"
@@ -282,7 +282,8 @@ export default function DebtsPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="monthlyPayment">
-                    Monthly payment (Rp) <span className="text-xs text-muted-foreground">(optional)</span>
+                    Monthly payment (Rp){" "}
+                    <span className="text-xs text-muted-foreground">(optional)</span>
                   </Label>
                   <Input
                     id="monthlyPayment"
@@ -316,11 +317,7 @@ export default function DebtsPage() {
                 />
               </div>
 
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={saveMutation.isPending}
-              >
+              <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
                 {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                 {editing ? "Save Changes" : "Add Loan"}
               </Button>
@@ -413,9 +410,7 @@ export default function DebtsPage() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {(loans ?? []).map((loan) => {
             const paid = Math.max(0, loan.principal - loan.remainingBalance)
-            const percent = loan.principal > 0
-              ? Math.min(100, (paid / loan.principal) * 100)
-              : 0
+            const percent = loan.principal > 0 ? Math.min(100, (paid / loan.principal) * 100) : 0
             const cleared = loan.remainingBalance <= 0
 
             return (
@@ -576,11 +571,7 @@ export default function DebtsPage() {
                 <CheckCircle2 className="h-4 w-4 mr-1" />
                 Pay in full
               </Button>
-              <Button
-                type="submit"
-                className="flex-1"
-                disabled={payMutation.isPending}
-              >
+              <Button type="submit" className="flex-1" disabled={payMutation.isPending}>
                 {payMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                 Confirm
               </Button>

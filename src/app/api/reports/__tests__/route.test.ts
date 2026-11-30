@@ -117,7 +117,10 @@ describe("GET /api/reports — budget month window", () => {
         lastDay.getFullYear(),
         lastDay.getMonth(),
         lastDay.getDate(),
-        23, 59, 59, 999,
+        23,
+        59,
+        59,
+        999,
       ).getTime(),
     )
   })
@@ -197,9 +200,7 @@ describe("GET /api/reports — monthly breakdown after the fix", () => {
     const res = await get()
     const body = await res.json()
 
-    const previous = body.monthlyBreakdown.find(
-      (m: { month: string }) => m.month === previousKey
-    )
+    const previous = body.monthlyBreakdown.find((m: { month: string }) => m.month === previousKey)
     const current = body.monthlyBreakdown.find((m: { month: string }) => m.month === currentKey)
 
     expect(previous).toBeDefined()
@@ -211,7 +212,7 @@ describe("GET /api/reports — monthly breakdown after the fix", () => {
 
     // The straddling pair must not be collapsed into one calendar-month row.
     const sameBucket = body.monthlyBreakdown.filter(
-      (m: { expenses: number }) => m.expenses === 350_000
+      (m: { expenses: number }) => m.expenses === 350_000,
     )
     expect(sameBucket).toHaveLength(0)
   })
@@ -231,12 +232,8 @@ describe("GET /api/reports — monthly breakdown after the fix", () => {
       // e.g. key "2026-08" with a 15th start day is the period 15 Aug - 14 Sep,
       // which the app names after the month it ends in.
       new Intl.DateTimeFormat("en-US", { month: "short" }).format(
-        new Date(
-          Number(currentKey.split("-")[0]),
-          Number(currentKey.split("-")[1]) - 1,
-          START_DAY
-        )
-      ) + ` ${Number(currentKey.split("-")[0])}`
+        new Date(Number(currentKey.split("-")[0]), Number(currentKey.split("-")[1]) - 1, START_DAY),
+      ) + ` ${Number(currentKey.split("-")[0])}`,
     )
   })
 

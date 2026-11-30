@@ -57,10 +57,7 @@ export function isProUser(user: EntitlementUser): boolean {
   if (isAdminUser(user)) return true
   if (user.plan !== "PRO" && user.plan !== "PRO_PLUS") return false
   if (user.subscriptionStatus !== "ACTIVE") return false
-  if (
-    user.currentPeriodEnd != null &&
-    new Date(user.currentPeriodEnd).getTime() <= Date.now()
-  ) {
+  if (user.currentPeriodEnd != null && new Date(user.currentPeriodEnd).getTime() <= Date.now()) {
     return false
   }
   return true
@@ -79,10 +76,7 @@ export function isProPlusUser(user: EntitlementUser): boolean {
   if (user.plan !== "PRO_PLUS" || user.subscriptionStatus !== "ACTIVE") {
     return false
   }
-  if (
-    user.currentPeriodEnd != null &&
-    new Date(user.currentPeriodEnd).getTime() <= Date.now()
-  ) {
+  if (user.currentPeriodEnd != null && new Date(user.currentPeriodEnd).getTime() <= Date.now()) {
     return false
   }
   return true
@@ -118,15 +112,43 @@ export interface FeatureInfo {
 
 /** What each plan includes — used by the /upgrade page and docs. */
 export const PLAN_FEATURES: FeatureInfo[] = [
-  { name: "Dashboard & net worth", description: "Cash flow, savings, wealth overview", proOnly: false },
-  { name: "Expense & income tracking", description: "Add, edit, search and categorize transactions", proOnly: false },
-  { name: "Monthly budgets", description: "Budgets with rollover, caps, and 50/30/20 templates", proOnly: true },
+  {
+    name: "Dashboard & net worth",
+    description: "Cash flow, savings, wealth overview",
+    proOnly: false,
+  },
+  {
+    name: "Expense & income tracking",
+    description: "Add, edit, search and categorize transactions",
+    proOnly: false,
+  },
+  {
+    name: "Monthly budgets",
+    description: "Budgets with rollover, caps, and 50/30/20 templates",
+    proOnly: true,
+  },
   { name: "Gold tracking", description: "Buy/sell records with live market prices", proOnly: true },
-  { name: "Stock portfolio", description: "Holdings with live prices and dividends", proOnly: true },
-  { name: "Recurring automation", description: "Auto-apply recurring income & expenses", proOnly: true },
-  { name: "Savings, goals & debts", description: "Bank savings, savings goals, and loan tracking", proOnly: true },
+  {
+    name: "Stock portfolio",
+    description: "Holdings with live prices and dividends",
+    proOnly: true,
+  },
+  {
+    name: "Recurring automation",
+    description: "Auto-apply recurring income & expenses",
+    proOnly: true,
+  },
+  {
+    name: "Savings, goals & debts",
+    description: "Bank savings, savings goals, and loan tracking",
+    proOnly: true,
+  },
   { name: "Reports", description: "Detailed monthly & yearly reports", proOnly: true },
-  { name: "AI monthly analysis", description: "Groq-powered insights into your spending", proOnly: true },
+  {
+    name: "AI monthly analysis",
+    description: "Groq-powered insights into your spending",
+    proOnly: true,
+  },
 ]
 
 /**
@@ -164,6 +186,6 @@ export const PRO_ONLY_PATH_PREFIXES = [
 /** True when a pathname belongs to a Pro-only module. */
 export function isProOnlyPath(pathname: string): boolean {
   return PRO_ONLY_PATH_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )
 }

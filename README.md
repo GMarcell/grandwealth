@@ -54,56 +54,61 @@ Budget months can start on any day (1–28), set in **Settings → Budget settin
 Every surface in the app (accounts, budgets, analysis, transactions, net worth)
 follows the same rule, so a mid-month start day never shows a transaction in
 the wrong month. Each budget month is named after the calendar month it
-*ends* in.
+_ends_ in.
 
 ### Net worth
 
-Net wealth = **all-time cash** + **gold value** + **stock value** + **savings**
-− **debt**.
+Net wealth = **cash** + **gold value** + **stock value** + **savings** − **debt**.
 
 - Gold is valued at the latest market price whenever it can be fetched;
   falls back to cost basis.
-- All-time cash is the sum of every transaction in history, not just the 13
-  months shown in the charts.
+- Cash is every transaction in history (not just the 13 months shown in the
+  charts) minus the net amount moved into savings, gold, and stocks. Those
+  movements are transfers between cash and assets — they are not income or
+  expenses, so they leave net wealth unchanged.
+- Records marked **already owned** on the savings, gold, and stock forms are
+  counted as assets but are not deducted from cash. Use this for holdings you
+  had before you started tracking.
 
 ### Carry-over
 
-Unused budget rolls into the next month. A month's *overall* deficit (expenses
+Unused budget rolls into the next month. A month's _overall_ deficit (expenses
+
 > income) also carries into the next month's balance by default, unless the
-**carry-deficit** switch is off.
+> **carry-deficit** switch is off.
 
 ---
 
 ## Rate limits
 
-| Endpoint | Limit | Window |
-| --- | --- | --- |
-| `transactions` GET | 60 | 1 minute |
-| `transactions` POST | 30 | 1 minute |
-| `transactions/import` POST | 5 | 1 minute |
-| `budgets` POST | 20 | 1 minute |
-| `budgets/plan` POST | 10 | 1 minute |
-| `budgets/template` POST | 10 | 1 minute |
-| `budgets/ai-plan` POST | 5 | 1 minute |
-| `savings` GET / POST | 60 / 20 | 1 minute |
-| `gold` GET / POST | 60 / 20 | 1 minute |
-| `stocks` GET / POST | 60 / 20 | 1 minute |
-| `stocks/search` GET | 30 | 1 minute |
-| `categories` GET / POST | 60 / 20 | 1 minute |
-| `recurring-transactions` GET / POST | 60 / 20 | 1 minute |
-| `goals` POST | 30 | 1 minute |
-| `goals/ai-plan` POST | 5 | 1 minute |
-| `loans` POST | 30 | 1 minute |
-| `dividends` POST | 30 | 1 minute |
-| `dividends/upcoming` GET | 20 | 1 minute |
-| `analysis` regenerate | 3 | 1 minute |
-| `widget/data` GET | 60 | 1 minute |
-| `auth/register` | 5 | 10 minutes |
-| `auth/forgot-password` | 5 | 1 hour |
-| `auth/reset-password` | 10 | 1 hour |
-| `user/password` | 5 | 15 minutes |
-| `user/account` DELETE | 2 | 10 minutes |
-| `user/trial-request` | 3 | 1 hour |
+| Endpoint                            | Limit   | Window     |
+| ----------------------------------- | ------- | ---------- |
+| `transactions` GET                  | 60      | 1 minute   |
+| `transactions` POST                 | 30      | 1 minute   |
+| `transactions/import` POST          | 5       | 1 minute   |
+| `budgets` POST                      | 20      | 1 minute   |
+| `budgets/plan` POST                 | 10      | 1 minute   |
+| `budgets/template` POST             | 10      | 1 minute   |
+| `budgets/ai-plan` POST              | 5       | 1 minute   |
+| `savings` GET / POST                | 60 / 20 | 1 minute   |
+| `gold` GET / POST                   | 60 / 20 | 1 minute   |
+| `stocks` GET / POST                 | 60 / 20 | 1 minute   |
+| `stocks/search` GET                 | 30      | 1 minute   |
+| `categories` GET / POST             | 60 / 20 | 1 minute   |
+| `recurring-transactions` GET / POST | 60 / 20 | 1 minute   |
+| `goals` POST                        | 30      | 1 minute   |
+| `goals/ai-plan` POST                | 5       | 1 minute   |
+| `loans` POST                        | 30      | 1 minute   |
+| `dividends` POST                    | 30      | 1 minute   |
+| `dividends/upcoming` GET            | 20      | 1 minute   |
+| `analysis` regenerate               | 3       | 1 minute   |
+| `widget/data` GET                   | 60      | 1 minute   |
+| `auth/register`                     | 5       | 10 minutes |
+| `auth/forgot-password`              | 5       | 1 hour     |
+| `auth/reset-password`               | 10      | 1 hour     |
+| `user/password`                     | 5       | 15 minutes |
+| `user/account` DELETE               | 2       | 10 minutes |
+| `user/trial-request`                | 3       | 1 hour     |
 
 Authenticated limits are keyed by user id; unauthenticated ones (register,
 password reset) fall back to the client IP. Stored in Upstash Redis when
@@ -123,6 +128,7 @@ Create a `.env.local` (from `.env.example` if you have one) and fill in:
 
 The free-trial length is not an environment variable: it is the
 `PRO_TRIAL_DAYS` constant in `src/lib/subscription.ts`.
+
 - `NEXT_PUBLIC_SITE_URL` — public URL (canonical metadata + widget deep links)
 
 ---
@@ -190,10 +196,9 @@ compact JSON object:
 
    ```js
    const token = "PASTE_YOUR_TOKEN_HERE"
-   const response = await fetch(
-     "https://grandwealth.example.com/api/widget/data",
-     { headers: { "x-widget-token": token } }
-   )
+   const response = await fetch("https://grandwealth.example.com/api/widget/data", {
+     headers: { "x-widget-token": token },
+   })
    const data = await response.json()
 
    const netWorth = data.netWorth
@@ -237,12 +242,8 @@ You can leave KWGT's built-in **Calculator** fields for each mapped number, or
 add an **HTML** widget that draws one line:
 
 ```html
-<div style="font-size:20px;font-weight:bold">
-  Net worth Rp12.345.678
-</div>
-<div style="font-size:14px">
-  This month +Rp150.000 &middot; Rp120.000 left
-</div>
+<div style="font-size:20px;font-weight:bold">Net worth Rp12.345.678</div>
+<div style="font-size:14px">This month +Rp150.000 &middot; Rp120.000 left</div>
 ```
 
 **KWGT HTML widget** does not support JS, so you must pre-format each number

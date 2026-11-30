@@ -37,7 +37,8 @@ describe("parseAiBudgetResponse", () => {
   const allowed = ["FOOD", "TRANSPORTATION", "SHOPPING"]
 
   it("parses fenced JSON and keeps only categories that were spent on", () => {
-    const raw = '```json\n{"summary":"Save more",  "budgets":[' +
+    const raw =
+      '```json\n{"summary":"Save more",  "budgets":[' +
       '{"category":"FOOD","amount":1500000.4,"reason":"slight increase"},' +
       '{"category":"MADE_UP","amount":99999}' +
       "]}\n```"
@@ -62,9 +63,7 @@ describe("parseAiBudgetResponse", () => {
 
     const result = parseAiBudgetResponse(raw, allowed)
 
-    expect(result.budgets).toEqual([
-      { categoryName: "FOOD", amount: 150000, reason: "second" },
-    ])
+    expect(result.budgets).toEqual([{ categoryName: "FOOD", amount: 150000, reason: "second" }])
   })
 
   it("accepts a bare array response", () => {
@@ -72,15 +71,11 @@ describe("parseAiBudgetResponse", () => {
 
     const result = parseAiBudgetResponse(raw, allowed)
 
-    expect(result.budgets).toEqual([
-      { categoryName: "FOOD", amount: 250000, reason: null },
-    ])
+    expect(result.budgets).toEqual([{ categoryName: "FOOD", amount: 250000, reason: null }])
   })
 
   it("throws a 502 when the response is not usable JSON", () => {
-    expect(() => parseAiBudgetResponse("sorry, I cannot help", allowed)).toThrow(
-      BudgetAiError,
-    )
+    expect(() => parseAiBudgetResponse("sorry, I cannot help", allowed)).toThrow(BudgetAiError)
   })
 
   it("throws when no allowed category survives", () => {
@@ -127,10 +122,7 @@ describe("generateAiBudgetPlanForUser", () => {
     expect(plan.totalExpenses).toBe(1_800_000)
     expect(plan.totalIncome).toBe(8_000_000)
     expect(plan.totalBudgeted).toBe(1_700_000)
-    expect(plan.budgets.map((b) => b.categoryName)).toEqual([
-      "FOOD",
-      "TRANSPORTATION",
-    ])
+    expect(plan.budgets.map((b) => b.categoryName)).toEqual(["FOOD", "TRANSPORTATION"])
   })
 
   it("passes maxTotalBudget constraint to the prompt when provided", async () => {
@@ -141,9 +133,7 @@ describe("generateAiBudgetPlanForUser", () => {
       completion(
         JSON.stringify({
           summary: "Constrained plan",
-          budgets: [
-            { category: "FOOD", amount: 900_000 },
-          ],
+          budgets: [{ category: "FOOD", amount: 900_000 }],
         }),
       ),
     )
@@ -159,9 +149,9 @@ describe("generateAiBudgetPlanForUser", () => {
       { type: "INCOME", category: "SALARY", amount: 8_000_000 },
     ])
 
-    await expect(
-      generateAiBudgetPlanForUser("user-1", "2026-09"),
-    ).rejects.toMatchObject({ status: 400 })
+    await expect(generateAiBudgetPlanForUser("user-1", "2026-09")).rejects.toMatchObject({
+      status: 400,
+    })
     expect(mockCreate).not.toHaveBeenCalled()
   })
 
@@ -172,9 +162,7 @@ describe("generateAiBudgetPlanForUser", () => {
     mockCreate
       .mockResolvedValueOnce(completion('{"budgets":[{"category":"FOOD"', "length"))
       .mockResolvedValueOnce(
-        completion(
-          JSON.stringify({ budgets: [{ category: "FOOD", amount: 900_000 }] }),
-        ),
+        completion(JSON.stringify({ budgets: [{ category: "FOOD", amount: 900_000 }] })),
       )
 
     const plan = await generateAiBudgetPlanForUser("user-1", "2026-09")
@@ -182,17 +170,15 @@ describe("generateAiBudgetPlanForUser", () => {
     expect(mockCreate).toHaveBeenCalledTimes(2)
     const [firstArgs] = mockCreate.mock.calls[0]
     const [secondArgs] = mockCreate.mock.calls[1]
-    expect(secondArgs.max_completion_tokens).toBeGreaterThan(
-      firstArgs.max_completion_tokens,
-    )
+    expect(secondArgs.max_completion_tokens).toBeGreaterThan(firstArgs.max_completion_tokens)
     expect(plan.budgets[0]).toMatchObject({ categoryName: "FOOD", amount: 900_000 })
   })
 
   it("fails clearly when the API key is missing", async () => {
     delete process.env.GROQ_API_KEY
 
-    await expect(
-      generateAiBudgetPlanForUser("user-1", "2026-09"),
-    ).rejects.toMatchObject({ status: 503 })
+    await expect(generateAiBudgetPlanForUser("user-1", "2026-09")).rejects.toMatchObject({
+      status: 503,
+    })
   })
 })

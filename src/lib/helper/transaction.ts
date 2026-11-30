@@ -1,4 +1,4 @@
-import { formatIDR } from "../utils";
+import { formatIDR } from "../utils"
 
 // Helper to check budget alert level.
 //
@@ -19,27 +19,27 @@ export function getBudgetAlert(
   spentByCategory: Map<string, number>,
 ): { level: "near" | "over" | null; message: string } {
   if (effectiveBudget == null || effectiveBudget <= 0) {
-    return { level: null, message: "" };
+    return { level: null, message: "" }
   }
 
   // Total spent for this category this budget month INCLUDING the new transaction
-  const totalSpent = (spentByCategory.get(category) ?? 0) + newAmount;
+  const totalSpent = (spentByCategory.get(category) ?? 0) + newAmount
 
-  const percentUsed = (totalSpent / effectiveBudget) * 100;
-  const remaining = effectiveBudget - totalSpent;
+  const percentUsed = (totalSpent / effectiveBudget) * 100
+  const remaining = effectiveBudget - totalSpent
 
   if (percentUsed > 100) {
     return {
       level: "over",
       message: `${category.replace("_", " ")} budget exceeded! ${formatIDR(Math.abs(remaining))} over budget (${Math.round(percentUsed)}% used)`,
-    };
+    }
   }
   if (percentUsed >= 80) {
     return {
       level: "near",
       message: `${category.replace("_", " ")} nearing budget limit: ${formatIDR(remaining)} remaining (${Math.round(percentUsed)}% used)`,
-    };
+    }
   }
 
-  return { level: null, message: "" };
+  return { level: null, message: "" }
 }

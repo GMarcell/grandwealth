@@ -25,11 +25,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command"
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { NAV_ITEMS, type NavItem } from "@/lib/navigation"
 
 interface QuickAction extends NavItem {
@@ -157,11 +153,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
             <CommandGroup heading="Pages">
               {pages.map((page) => (
-                <CommandItem
-                  key={page.href}
-                  value={page.label}
-                  onSelect={() => run(page.href)}
-                >
+                <CommandItem key={page.href} value={page.label} onSelect={() => run(page.href)}>
                   <page.icon className="text-muted-foreground" />
                   <span>{page.label}</span>
                 </CommandItem>
@@ -183,9 +175,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 ) : (
                   <Moon className="text-muted-foreground" />
                 )}
-                <span>
-                  Switch to {resolvedTheme === "dark" ? "light" : "dark"} theme
-                </span>
+                <span>Switch to {resolvedTheme === "dark" ? "light" : "dark"} theme</span>
               </CommandItem>
             </CommandGroup>
           </CommandList>

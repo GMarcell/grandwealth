@@ -3,13 +3,7 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { BellRing, Loader2, Save } from "lucide-react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -83,9 +77,7 @@ export function AlertsCard() {
       )
     },
     onError: (error) =>
-      toast.error(
-        error instanceof Error ? error.message : "Failed to update alerts",
-      ),
+      toast.error(error instanceof Error ? error.message : "Failed to update alerts"),
   })
 
   return (
@@ -96,8 +88,7 @@ export function AlertsCard() {
           Email Alerts
         </CardTitle>
         <CardDescription>
-          A daily email showing recurring bills that are due soon and budgets
-          nearing their limit.
+          A daily email showing recurring bills that are due soon and budgets nearing their limit.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -107,16 +98,14 @@ export function AlertsCard() {
               Send me daily alerts
             </Label>
             <p className="text-xs text-muted-foreground">
-              Sent once a day, and only when something actually needs your
-              attention. Each bill and each budget warning is emailed only once.
+              Sent once a day, and only when something actually needs your attention. Each bill and
+              each budget warning is emailed only once.
             </p>
           </div>
           <Switch
             id="alertsEnabled"
             checked={form.alertsEnabled}
-            onCheckedChange={(value) =>
-              setForm((prev) => ({ ...prev, alertsEnabled: value }))
-            }
+            onCheckedChange={(value) => setForm((prev) => ({ ...prev, alertsEnabled: value }))}
           />
         </div>
 
@@ -173,16 +162,16 @@ export function AlertsCard() {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Uses your effective limit, including any rolled-over amount.
-              Over-budget categories are always included.
+              Uses your effective limit, including any rolled-over amount. Over-budget categories
+              are always included.
             </p>
           </div>
         </div>
 
         {form.alertsEnabled && (
           <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-            Alerts are emailed to your account address. Delivery requires an
-            email provider to be configured on the server.
+            Alerts are emailed to your account address. Delivery requires an email provider to be
+            configured on the server.
           </p>
         )}
 

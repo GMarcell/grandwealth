@@ -12,7 +12,6 @@ export const dynamic = "force-dynamic"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`savings-get:${getRateLimitKey(req, userId)}`, {
     limit: 60,
     windowMs: 60_000,
@@ -51,8 +50,9 @@ async function GET_handler(userId: string, req: Request) {
         accountName: s.accountName,
         amount: s.amount,
         date: s.date.toISOString(),
+        alreadyOwned: s.alreadyOwned,
         notes: s.notes,
-      }))
+      })),
     )
   }
 
@@ -106,6 +106,7 @@ async function GET_handler(userId: string, req: Request) {
     accountName: s.accountName,
     amount: s.amount,
     date: s.date.toISOString(),
+    alreadyOwned: s.alreadyOwned,
     notes: s.notes,
   }))
 
@@ -124,7 +125,6 @@ async function GET_handler(userId: string, req: Request) {
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`savings:${userId}`, {
     limit: 20,
     windowMs: 60_000,
@@ -141,7 +141,7 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createBankSavingSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, accountName, amount, date, notes } = parsed.data
+    const { type, accountName, amount, date, alreadyOwned, notes } = parsed.data
 
     const saving = await prisma.bankSaving.create({
       data: {
@@ -149,6 +149,7 @@ async function POST_handler(userId: string, req: Request) {
         accountName,
         amount,
         date: date ? new Date(date) : new Date(),
+        alreadyOwned: alreadyOwned ?? false,
         notes: notes ?? null,
         userId: userId,
       },
@@ -163,15 +164,13 @@ async function POST_handler(userId: string, req: Request) {
         accountName: saving.accountName,
         amount: saving.amount,
         date: saving.date.toISOString(),
+        alreadyOwned: saving.alreadyOwned,
         notes: saving.notes,
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create saving error:", error)
-    return NextResponse.json(
-      { error: "Failed to create savings record" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create savings record" }, { status: 500 })
   }
 }

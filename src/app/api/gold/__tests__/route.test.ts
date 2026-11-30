@@ -65,7 +65,7 @@ function setupMocks() {
   mockFindUser.mockResolvedValue(PRO_USER)
   mockRateLimit.mockResolvedValue({ allowed: true })
   mockCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) =>
-    deposit(data.type as "BUY" | "SELL", data.weightGram as number)
+    deposit(data.type as "BUY" | "SELL", data.weightGram as number),
   )
 }
 
@@ -187,9 +187,7 @@ describe("GET /api/gold — summary ignores filters", () => {
     mockCount.mockResolvedValue(1)
     mockFindMany.mockResolvedValueOnce(listItems).mockResolvedValueOnce(allItems)
 
-    const req = new Request(
-      "http://localhost/api/gold?page=1&pageSize=25&search=Antam&type=BUY"
-    )
+    const req = new Request("http://localhost/api/gold?page=1&pageSize=25&search=Antam&type=BUY")
     const res = await GET(req)
     expect(res.status).toBe(200)
     const body = await res.json()

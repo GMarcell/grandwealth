@@ -240,15 +240,11 @@ describe("getBudgetMonthLabel", () => {
   })
 
   it("shows the full range for a 28th cycle", () => {
-    expect(getBudgetMonthLabel("2026-08", 28, true)).toBe(
-      "Sep 2026 (28 Aug - 27 Sep 2026)"
-    )
+    expect(getBudgetMonthLabel("2026-08", 28, true)).toBe("Sep 2026 (28 Aug - 27 Sep 2026)")
   })
 
   it("shows a range that crosses the year boundary", () => {
-    expect(getBudgetMonthLabel("2026-12", 15, true)).toBe(
-      "Jan 2027 (15 Dec - 14 Jan 2027)"
-    )
+    expect(getBudgetMonthLabel("2026-12", 15, true)).toBe("Jan 2027 (15 Dec - 14 Jan 2027)")
   })
 
   it("does not show range when startDay is 1 even if showRange is true", () => {

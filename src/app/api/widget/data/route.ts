@@ -7,10 +7,8 @@ import {
   getBudgetMonthLabel,
 } from "@/lib/budget-months"
 import { computeGoldPortfolio } from "@/lib/gold"
-import {
-  resolveWidgetToken,
-  WIDGET_TOKEN_HEADER,
-} from "@/lib/widget-token"
+import { computeCashBalance } from "@/lib/cash-transfers"
+import { resolveWidgetToken, WIDGET_TOKEN_HEADER } from "@/lib/widget-token"
 import { isProUser } from "@/lib/subscription"
 
 // Home-screen widgets poll on a schedule, so this must never be cached.
@@ -69,49 +67,59 @@ export async function GET(req: Request) {
     const monthKey = getCurrentBudgetMonthKey(startDay)
     const { start, end } = getBudgetMonthRangeInclusive(monthKey, startDay)
 
-    const [monthTx, allTimeByType, goldDeposits, stocks, savings, loans, budgets, allTimeBudgetsTx] =
-      await Promise.all([
-        prisma.transaction.findMany({
-          where: { userId, date: { gte: start, lte: end } },
-          select: { type: true, amount: true, category: true },
-        }),
-        prisma.transaction.groupBy({
-          by: ["type"],
-          where: { userId },
-          _sum: { amount: true },
-        }),
-        prisma.goldDeposit.findMany({
-          where: { userId },
-          select: { type: true, weightGram: true, totalAmount: true },
-        }),
-        prisma.stock.findMany({
-          where: { userId },
-          select: { quantity: true, buyPrice: true, currentPrice: true },
-        }),
-        prisma.bankSaving.findMany({
-          where: { userId },
-          select: { type: true, amount: true },
-        }),
-        prisma.loan.findMany({ where: { userId }, select: { remainingBalance: true } }),
-        prisma.budget.findMany({
-          where: { userId, month: monthKey },
-          select: { categoryName: true, amount: true },
-        }),
-        // Month spend per category for remaining-budget, scoped to the
-        // current budget month in SQL so we don't pull the user's entire
-        // expense history into memory just to discard most of it.
-        prisma.transaction.findMany({
-          where: { userId, type: "EXPENSE", date: { gte: start, lte: end } },
-          select: { amount: true, category: true },
-        }),
-      ])
+    const [
+      monthTx,
+      allTimeByType,
+      goldDeposits,
+      stocks,
+      savings,
+      loans,
+      budgets,
+      allTimeBudgetsTx,
+    ] = await Promise.all([
+      prisma.transaction.findMany({
+        where: { userId, date: { gte: start, lte: end } },
+        select: { type: true, amount: true, category: true },
+      }),
+      prisma.transaction.groupBy({
+        by: ["type"],
+        where: { userId },
+        _sum: { amount: true },
+      }),
+      prisma.goldDeposit.findMany({
+        where: { userId },
+        select: { type: true, weightGram: true, totalAmount: true, date: true, alreadyOwned: true },
+      }),
+      prisma.stock.findMany({
+        where: { userId },
+        select: {
+          quantity: true,
+          buyPrice: true,
+          currentPrice: true,
+          date: true,
+          alreadyOwned: true,
+        },
+      }),
+      prisma.bankSaving.findMany({
+        where: { userId },
+        select: { type: true, amount: true, date: true, alreadyOwned: true },
+      }),
+      prisma.loan.findMany({ where: { userId }, select: { remainingBalance: true } }),
+      prisma.budget.findMany({
+        where: { userId, month: monthKey },
+        select: { categoryName: true, amount: true },
+      }),
+      // Month spend per category for remaining-budget, scoped to the
+      // current budget month in SQL so we don't pull the user's entire
+      // expense history into memory just to discard most of it.
+      prisma.transaction.findMany({
+        where: { userId, type: "EXPENSE", date: { gte: start, lte: end } },
+        select: { amount: true, category: true },
+      }),
+    ])
 
-    const income = monthTx
-      .filter((t) => t.type === "INCOME")
-      .reduce((s, t) => s + t.amount, 0)
-    const expenses = monthTx
-      .filter((t) => t.type === "EXPENSE")
-      .reduce((s, t) => s + t.amount, 0)
+    const income = monthTx.filter((t) => t.type === "INCOME").reduce((s, t) => s + t.amount, 0)
+    const expenses = monthTx.filter((t) => t.type === "EXPENSE").reduce((s, t) => s + t.amount, 0)
     const netCashflow = income - expenses
 
     // Budget: spent per category within THIS budget month (already scoped by
@@ -132,7 +140,8 @@ export async function GET(req: Request) {
     const { totalInvested: goldInvested } = computeGoldPortfolio(goldDeposits)
     const stockValue = stocks.reduce(
       (s, st) =>
-        s + st.quantity * (st.currentPrice != null ? st.currentPrice * SHARES_PER_LOT : st.buyPrice),
+        s +
+        st.quantity * (st.currentPrice != null ? st.currentPrice * SHARES_PER_LOT : st.buyPrice),
       0,
     )
     let savingsValue = 0
@@ -140,8 +149,15 @@ export async function GET(req: Request) {
       savingsValue += s.type === "DEPOSIT" ? s.amount : -s.amount
     }
     const totalDebt = loans.reduce((s, l) => s + l.remainingBalance, 0)
+    // Savings/gold/stock purchases are transfers of cash into assets, not
+    // expenses, so cash on hand is net cash flow minus those transfers.
+    const cashBalance = computeCashBalance(allTimeCash, {
+      goldDeposits,
+      stocks,
+      bankSavings: savings,
+    })
     const netWorth = hasProAccess
-      ? allTimeCash + goldInvested + stockValue + savingsValue - totalDebt
+      ? cashBalance + goldInvested + stockValue + savingsValue - totalDebt
       : allTimeCash
 
     return NextResponse.json({

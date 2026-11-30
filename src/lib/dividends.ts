@@ -26,12 +26,7 @@ const FETCH_CONCURRENCY = 4
 const RECENT_GAP_COUNT = 3
 
 export type DividendFrequency =
-  | "MONTHLY"
-  | "QUARTERLY"
-  | "SEMIANNUAL"
-  | "ANNUAL"
-  | "IRREGULAR"
-  | "UNKNOWN"
+  "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "ANNUAL" | "IRREGULAR" | "UNKNOWN"
 
 export interface DividendPayment {
   /** Ex-dividend date, as reported by Yahoo Finance (YYYY-MM-DD). */
@@ -176,7 +171,7 @@ export function classifyFrequency(payments: DividendPayment[]): {
 export function estimateNextExDate(
   lastDate: string | null,
   medianGapDays: number | null,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): string | null {
   if (!lastDate || medianGapDays == null || medianGapDays <= 0) return null
 
@@ -201,7 +196,7 @@ export function estimateNextExDate(
 function paymentsInTrailingWindow(
   payments: DividendPayment[],
   months: number,
-  now: Date
+  now: Date,
 ): DividendPayment[] {
   const cutoff = now.getTime() - months * 30 * MS_PER_DAY
   return payments.filter((p) => new Date(`${p.date}T00:00:00Z`).getTime() >= cutoff)
@@ -211,12 +206,12 @@ function paymentsInTrailingWindow(
 export function sumTrailingDividend(
   payments: DividendPayment[],
   months = 12,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): number | null {
   if (payments.length === 0) return null
   const total = paymentsInTrailingWindow(payments, months, now).reduce(
     (sum, p) => sum + p.amountPerShare,
-    0
+    0,
   )
 
   return total > 0 ? Number(total.toFixed(2)) : null
@@ -230,7 +225,7 @@ export function sumTrailingDividend(
 export function countTrailingDividends(
   payments: DividendPayment[],
   months = 12,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): number {
   return paymentsInTrailingWindow(payments, months, now).length
 }
@@ -305,7 +300,7 @@ function monthStart(date: Date): Date {
 export function buildDividendCalendar(
   projections: CalendarProjectionInput[],
   now: Date = new Date(),
-  monthsAhead = 12
+  monthsAhead = 12,
 ): DividendCalendar {
   const start = monthStart(now)
   const buckets: DividendCalendarMonth[] = []
@@ -395,7 +390,7 @@ export async function fetchStockDividendInfo(symbol: string): Promise<StockDivid
 export function buildDividendInfo(
   symbol: string,
   summary: QuoteSummaryData | null,
-  chart: ChartData | null
+  chart: ChartData | null,
 ): StockDividendInfo | null {
   if (!summary && !chart) return null
 
@@ -445,7 +440,7 @@ export function buildDividendInfo(
  * from the returned map rather than mapped to null.
  */
 export async function fetchStockDividendInfos(
-  symbols: string[]
+  symbols: string[],
 ): Promise<Map<string, StockDividendInfo>> {
   const results = new Map<string, StockDividendInfo>()
   const unique = [...new Set(symbols.map((s) => s.trim()).filter(Boolean))]
@@ -461,7 +456,7 @@ export async function fetchStockDividendInfos(
           console.error(`Failed to fetch dividend info for ${symbol}:`, error)
           return [symbol, null] as const
         }
-      })
+      }),
     )
 
     for (const [symbol, info] of settled) {

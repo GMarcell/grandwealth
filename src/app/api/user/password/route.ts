@@ -16,7 +16,6 @@ import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 export const PATCH = withUser(PATCH_handler)
 
 async function PATCH_handler(userId: string, req: Request) {
-
   // Rate limit: 5 password changes per 15 minutes per IP — the current-password
   // check would otherwise be a place to guess credentials.
   const limiter = await rateLimit(`change-password:${getRateLimitKey(req)}`, {
@@ -29,7 +28,7 @@ async function PATCH_handler(userId: string, req: Request) {
       {
         status: 429,
         headers: { "Retry-After": String(Math.ceil((limiter.resetTime - Date.now()) / 1000)) },
-      }
+      },
     )
   }
 
@@ -50,18 +49,12 @@ async function PATCH_handler(userId: string, req: Request) {
 
     if (user.password) {
       if (!currentPassword) {
-        return NextResponse.json(
-          { error: "Current password is required" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "Current password is required" }, { status: 400 })
       }
 
       const isValid = await compare(currentPassword, user.password)
       if (!isValid) {
-        return NextResponse.json(
-          { error: "Current password is incorrect" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "Current password is incorrect" }, { status: 400 })
       }
     }
 
@@ -75,9 +68,6 @@ async function PATCH_handler(userId: string, req: Request) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Change password error:", error)
-    return NextResponse.json(
-      { error: "Failed to update password" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update password" }, { status: 500 })
   }
 }

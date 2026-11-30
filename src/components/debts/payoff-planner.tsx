@@ -3,13 +3,7 @@
 import { useState } from "react"
 import { addMonths, format } from "date-fns"
 import { Calculator, Info, TrendingDown } from "lucide-react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
@@ -44,11 +38,7 @@ interface Simulation {
  * balance each month, then the payment is applied. Extra money is added to the
  * regular payment every month.
  */
-function simulate(
-  balance: number,
-  annualRatePercent: number,
-  monthlyPayment: number,
-): Simulation {
+function simulate(balance: number, annualRatePercent: number, monthlyPayment: number): Simulation {
   const monthlyRate = annualRatePercent / 100 / 12
   if (balance <= 0) return { months: 0, totalInterest: 0, neverPaysOff: false }
   if (monthlyPayment <= 0) {
@@ -95,8 +85,7 @@ export function PayoffPlanner({ loans }: PayoffPlannerProps) {
   const [extraInput, setExtraInput] = useState("")
 
   const activeLoans = loans.filter((loan) => loan.remainingBalance > 0)
-  const selected =
-    activeLoans.find((loan) => loan.id === selectedId) ?? activeLoans[0]
+  const selected = activeLoans.find((loan) => loan.id === selectedId) ?? activeLoans[0]
 
   if (!selected) return null
 
@@ -136,10 +125,7 @@ export function PayoffPlanner({ loans }: PayoffPlannerProps) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="payoffLoan">Loan</Label>
-            <Select
-              value={selected.id}
-              onValueChange={(value) => setSelectedId(value)}
-            >
+            <Select value={selected.id} onValueChange={(value) => setSelectedId(value)}>
               <SelectTrigger id="payoffLoan">
                 <SelectValue />
               </SelectTrigger>
@@ -166,8 +152,8 @@ export function PayoffPlanner({ loans }: PayoffPlannerProps) {
               onChange={(event) => setExtraInput(event.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              Added on top of the recorded{" "}
-              {hasPayment ? formatIDR(monthlyPayment) : "—"} monthly payment.
+              Added on top of the recorded {hasPayment ? formatIDR(monthlyPayment) : "—"} monthly
+              payment.
             </p>
           </div>
         </div>
@@ -176,22 +162,17 @@ export function PayoffPlanner({ loans }: PayoffPlannerProps) {
           <div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              This loan has no monthly payment recorded, so it can&apos;t be
-              simulated yet. Edit the loan and add a monthly payment to see a
-              payoff plan.
+              This loan has no monthly payment recorded, so it can&apos;t be simulated yet. Edit the
+              loan and add a monthly payment to see a payoff plan.
             </p>
           </div>
         ) : (
           <div aria-live="polite" className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border p-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Current plan
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Current plan</p>
                 <p className="mt-1 text-lg font-semibold">
-                  {baseline.neverPaysOff
-                    ? "Never"
-                    : formatMonths(baseline.months)}
+                  {baseline.neverPaysOff ? "Never" : formatMonths(baseline.months)}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {baseline.neverPaysOff
@@ -207,14 +188,10 @@ export function PayoffPlanner({ loans }: PayoffPlannerProps) {
                 )}
               >
                 <p className="text-xs font-medium text-muted-foreground">
-                  {extra > 0
-                    ? `With ${formatIDR(extra)} extra/mo`
-                    : "With an extra payment"}
+                  {extra > 0 ? `With ${formatIDR(extra)} extra/mo` : "With an extra payment"}
                 </p>
                 <p className="mt-1 text-lg font-semibold">
-                  {withExtra.neverPaysOff
-                    ? "Never"
-                    : formatMonths(withExtra.months)}
+                  {withExtra.neverPaysOff ? "Never" : formatMonths(withExtra.months)}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {withExtra.neverPaysOff
@@ -239,9 +216,7 @@ export function PayoffPlanner({ loans }: PayoffPlannerProps) {
                   <TrendingDown className="h-3 w-3" />
                   {formatMonths(monthsSaved)} sooner
                 </Badge>
-                <Badge variant="profit">
-                  {formatIDR(interestSaved)} less interest
-                </Badge>
+                <Badge variant="profit">{formatIDR(interestSaved)} less interest</Badge>
               </div>
             )}
 
@@ -256,8 +231,8 @@ export function PayoffPlanner({ loans }: PayoffPlannerProps) {
 
             {extra > 0 && withExtra.neverPaysOff && (
               <p className="text-xs text-muted-foreground">
-                Increase the extra payment so the total clears the monthly
-                interest before the balance can go down.
+                Increase the extra payment so the total clears the monthly interest before the
+                balance can go down.
               </p>
             )}
           </div>

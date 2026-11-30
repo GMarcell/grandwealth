@@ -88,10 +88,7 @@ function RegenerationOverlay({ onCancel }: { onCancel: () => void }) {
       setStepIndex((prev) => {
         // Slow down progression over time (stay on later steps longer)
         const elapsed = (Date.now() - startTimeRef.current) / 1000
-        const maxStep = Math.min(
-          Math.floor(elapsed / 3),
-          REGENERATION_STEPS.length - 1
-        )
+        const maxStep = Math.min(Math.floor(elapsed / 3), REGENERATION_STEPS.length - 1)
         return Math.min(prev + 1, maxStep)
       })
     }, 2800)
@@ -114,13 +111,10 @@ function RegenerationOverlay({ onCancel }: { onCancel: () => void }) {
         </div>
         {/* Status text */}
         <div className="text-center space-y-2">
-          <p className="text-lg font-semibold text-foreground">
-            Regenerating AI Analysis
-          </p>
+          <p className="text-lg font-semibold text-foreground">Regenerating AI Analysis</p>
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground min-h-[20px]">
             <span className="animate-in fade-in-0 duration-300" key={stepIndex}>
-              {REGENERATION_STEPS[stepIndex].icon}{" "}
-              {REGENERATION_STEPS[stepIndex].text}
+              {REGENERATION_STEPS[stepIndex].icon} {REGENERATION_STEPS[stepIndex].text}
             </span>
           </div>
         </div>
@@ -130,20 +124,13 @@ function RegenerationOverlay({ onCancel }: { onCancel: () => void }) {
             <div
               key={i}
               className={`h-1.5 w-1.5 rounded-full transition-all duration-500 ${
-                i <= stepIndex
-                  ? "bg-purple-500 scale-125"
-                  : "bg-muted-foreground/20"
+                i <= stepIndex ? "bg-purple-500 scale-125" : "bg-muted-foreground/20"
               }`}
             />
           ))}
         </div>
         {/* Cancel button */}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onCancel}
-          className="gap-2 mt-2"
-        >
+        <Button variant="outline" size="sm" onClick={onCancel} className="gap-2 mt-2">
           <X className="h-4 w-4" />
           Cancel
         </Button>
@@ -230,18 +217,12 @@ export default function AnalysisPage() {
   // 28th start day on 21 Sep, that is "Aug 2026" (Jul 28 – Aug 27), because the
   // "Sep 2026" period (28 Aug – 27 Sep) has not reached the 27th yet.
   const completedAnalyses = useMemo(
-    () =>
-      (listData?.analyses ?? []).filter(
-        (a) => a.month <= lastCompletedMonthKey,
-      ),
+    () => (listData?.analyses ?? []).filter((a) => a.month <= lastCompletedMonthKey),
     [listData?.analyses, lastCompletedMonthKey],
   )
 
   // Determine the month to show
-  const effectiveMonth =
-    selectedMonth === "latest"
-      ? completedAnalyses[0]?.month
-      : selectedMonth
+  const effectiveMonth = selectedMonth === "latest" ? completedAnalyses[0]?.month : selectedMonth
 
   // Fetch full analysis for the selected month
   const { data: analysis, isLoading: analysisLoading } = useQuery<FullAnalysis>({
@@ -268,9 +249,9 @@ export default function AnalysisPage() {
         })
         if (!res.ok) {
           const err = await res.json().catch(() => ({}))
-          const error = new Error(
-            err.error || "Failed to regenerate analysis",
-          ) as Error & { status?: number }
+          const error = new Error(err.error || "Failed to regenerate analysis") as Error & {
+            status?: number
+          }
           error.status = res.status
           throw error
         }
@@ -317,9 +298,10 @@ export default function AnalysisPage() {
   }
 
   const generateForSelectedMonth = () => {
-    const month = newAnalysisMonth === "latest"
-      ? getLastCompletedBudgetMonthKey(budgetStartDay)
-      : newAnalysisMonth
+    const month =
+      newAnalysisMonth === "latest"
+        ? getLastCompletedBudgetMonthKey(budgetStartDay)
+        : newAnalysisMonth
     setSelectedMonth(month)
     regenerateMutation.mutate(month)
   }
@@ -331,9 +313,7 @@ export default function AnalysisPage() {
   return (
     <div className="space-y-6 relative">
       {/* Regeneration overlay */}
-      {regenerateMutation.isPending && (
-        <RegenerationOverlay onCancel={handleCancelRegeneration} />
-      )}
+      {regenerateMutation.isPending && <RegenerationOverlay onCancel={handleCancelRegeneration} />}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -347,10 +327,7 @@ export default function AnalysisPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Select
-            value={selectedMonth}
-            onValueChange={(v) => setSelectedMonth(v)}
-          >
+          <Select value={selectedMonth} onValueChange={(v) => setSelectedMonth(v)}>
             <SelectTrigger className="w-full sm:w-48">
               <Calendar className="h-4 w-4 mr-1" />
               <SelectValue placeholder="Select month" />
@@ -438,8 +415,8 @@ export default function AnalysisPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <p className="text-muted-foreground">
-              No analysis is available for this month yet. Choose a month above
-              and click Generate to create one.
+              No analysis is available for this month yet. Choose a month above and click Generate
+              to create one.
             </p>
           </CardContent>
         </Card>
@@ -483,17 +460,16 @@ export default function AnalysisPage() {
                 <PiggyBank className="h-4 w-4 text-blue-500" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${
-                  analysis.netSavings >= 0
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-red-600 dark:text-red-400"
-                }`}>
+                <div
+                  className={`text-2xl font-bold ${
+                    analysis.netSavings >= 0
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-red-600 dark:text-red-400"
+                  }`}
+                >
                   {formatCompactIDR(analysis.netSavings)}
                 </div>
-                <Badge
-                  variant={analysis.netSavings >= 0 ? "profit" : "loss"}
-                  className="mt-1"
-                >
+                <Badge variant={analysis.netSavings >= 0 ? "profit" : "loss"} className="mt-1">
                   {analysis.netSavings >= 0 ? "Surplus" : "Deficit"}
                 </Badge>
               </CardContent>
@@ -505,21 +481,23 @@ export default function AnalysisPage() {
                 <Percent className="h-4 w-4 text-purple-500" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${
-                  analysis.savingsRate >= 20
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : analysis.savingsRate >= 10
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-red-600 dark:text-red-400"
-                }`}>
+                <div
+                  className={`text-2xl font-bold ${
+                    analysis.savingsRate >= 20
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : analysis.savingsRate >= 10
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-red-600 dark:text-red-400"
+                  }`}
+                >
                   {analysis.savingsRate.toFixed(1)}%
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   {analysis.savingsRate >= 20
                     ? "Excellent! 🎉"
                     : analysis.savingsRate >= 10
-                    ? "Good progress"
-                    : "Room for improvement"}
+                      ? "Good progress"
+                      : "Room for improvement"}
                 </p>
               </CardContent>
             </Card>
@@ -564,10 +542,12 @@ export default function AnalysisPage() {
                 <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-medium text-amber-800 dark:text-amber-300">
-                    {analysis.overBudgetCount} budget{analysis.overBudgetCount > 1 ? "s" : ""} exceeded
+                    {analysis.overBudgetCount} budget{analysis.overBudgetCount > 1 ? "s" : ""}{" "}
+                    exceeded
                   </p>
                   <p className="text-sm text-amber-700 dark:text-amber-400">
-                    Out of {analysis.budgetCount} active budget{analysis.budgetCount > 1 ? "s" : ""} this month.
+                    Out of {analysis.budgetCount} active budget{analysis.budgetCount > 1 ? "s" : ""}{" "}
+                    this month.
                   </p>
                 </div>
               </CardContent>
@@ -591,7 +571,8 @@ export default function AnalysisPage() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              Generated {new Date(analysis.createdAt).toLocaleDateString("en-US", {
+              Generated{" "}
+              {new Date(analysis.createdAt).toLocaleDateString("en-US", {
                 year: "numeric",
                 month: "long",
                 day: "numeric",
@@ -619,14 +600,13 @@ export default function AnalysisPage() {
                 <DialogHeader>
                   <DialogTitle>Regenerate Analysis?</DialogTitle>
                   <DialogDescription>
-                    This will generate a new AI analysis for {getBudgetMonthLabel(analysis.month, budgetStartDay)} based on your current financial data. The existing analysis will be replaced.
+                    This will generate a new AI analysis for{" "}
+                    {getBudgetMonthLabel(analysis.month, budgetStartDay)} based on your current
+                    financial data. The existing analysis will be replaced.
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                  <Button
-                    variant="outline"
-                    onClick={() => setConfirmDialogOpen(false)}
-                  >
+                  <Button variant="outline" onClick={() => setConfirmDialogOpen(false)}>
                     Cancel
                   </Button>
                   <Button

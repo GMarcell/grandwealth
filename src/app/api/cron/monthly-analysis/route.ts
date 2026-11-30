@@ -24,10 +24,7 @@ export async function GET(request: Request) {
   // authorize a caller and the endpoint would run unauthenticated.
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    return NextResponse.json(
-      { error: "CRON_SECRET not configured" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 500 })
   }
 
   // Verify the caller's Bearer secret in constant time.
@@ -37,10 +34,7 @@ export async function GET(request: Request) {
 
   // Check for Groq API key
   if (!process.env.GROQ_API_KEY) {
-    return NextResponse.json(
-      { error: "GROQ_API_KEY not configured" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "GROQ_API_KEY not configured" }, { status: 500 })
   }
 
   try {
@@ -58,10 +52,7 @@ export async function GET(request: Request) {
         plan: { in: ["PRO", "PRO_PLUS"] },
         subscriptionStatus: "ACTIVE",
         suspended: false,
-        OR: [
-          { currentPeriodEnd: null },
-          { currentPeriodEnd: { gt: now } },
-        ],
+        OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
       },
       select: { id: true, name: true, email: true, budgetStartDay: true },
     })
@@ -98,9 +89,6 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error("Cron monthly analysis error:", error)
-    return NextResponse.json(
-      { error: "Failed to generate monthly analysis" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to generate monthly analysis" }, { status: 500 })
   }
 }

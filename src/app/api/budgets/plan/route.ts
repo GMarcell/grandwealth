@@ -17,16 +17,12 @@ import { rateLimit } from "@/lib/rate-limit"
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`budget-plan:${userId}`, {
     limit: 10,
     windowMs: 60_000,
   })
   if (!limiter.allowed) {
-    return NextResponse.json(
-      { error: "Too many requests. Please slow down." },
-      { status: 429 },
-    )
+    return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429 })
   }
 
   try {
@@ -82,9 +78,6 @@ async function POST_handler(userId: string, req: Request) {
       return NextResponse.json({ error: error.message }, { status: error.status })
     }
     console.error("Budget plan error:", error)
-    return NextResponse.json(
-      { error: "Failed to generate budget plan" },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: "Failed to generate budget plan" }, { status: 500 })
   }
 }

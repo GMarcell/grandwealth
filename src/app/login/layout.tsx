@@ -6,10 +6,6 @@ export const metadata: Metadata = {
     "Sign in to your GrandWealth account to access your financial dashboard, budgets, and investment portfolio.",
 }
 
-export default function LoginLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function LoginLayout({ children }: { children: React.ReactNode }) {
   return children
 }

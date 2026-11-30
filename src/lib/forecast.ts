@@ -98,15 +98,10 @@ export function projectRecurringEvents(
     }
   }
 
-  return events.sort(
-    (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
-  )
+  return events.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
 }
 
-export function summarizeForecast(
-  startBalance: number,
-  events: ForecastEvent[],
-): ForecastSummary {
+export function summarizeForecast(startBalance: number, events: ForecastEvent[]): ForecastSummary {
   const projectedIncome = events
     .filter((e) => e.type === "INCOME")
     .reduce((sum, e) => sum + e.amount, 0)

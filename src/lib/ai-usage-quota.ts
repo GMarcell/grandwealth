@@ -55,9 +55,7 @@ export interface GroqQuotaResult {
  * Pro+ and admin accounts (no cap), and either allows or denies for Pro
  * accounts based on how many Groq calls they have already made this month.
  */
-export async function checkGroqQuota(
-  userId: string,
-): Promise<GroqQuotaResult> {
+export async function checkGroqQuota(userId: string): Promise<GroqQuotaResult> {
   const user = await getAccessRecord(userId)
   if (!user) {
     return {

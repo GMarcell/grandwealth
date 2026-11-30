@@ -16,22 +16,14 @@ import * as apiAccess from "@/lib/api-access"
  * that mock `@/lib/api-access` keep working.
  */
 
-type GuardName =
-  | "requireUser"
-  | "requireProUser"
-  | "requireAdminUser"
-  | "requireAdminOrProPlusUser"
+type GuardName = "requireUser" | "requireProUser" | "requireAdminUser" | "requireAdminOrProPlusUser"
 
 /**
  * @param userId  The authenticated user, already checked by the guard.
  * @param request The incoming request.
  * @param context Next's route context (e.g. `{ params }`); omit when unused.
  */
-type GuardedHandler<Ctx> = (
-  userId: string,
-  request: NextRequest,
-  context: Ctx
-) => Promise<Response>
+type GuardedHandler<Ctx> = (userId: string, request: NextRequest, context: Ctx) => Promise<Response>
 
 function guard<Ctx>(guardName: GuardName, handler: GuardedHandler<Ctx>) {
   // Both parameters are optional so a handler can still be called directly with
@@ -44,29 +36,23 @@ function guard<Ctx>(guardName: GuardName, handler: GuardedHandler<Ctx>) {
 }
 
 /** Require a signed-in, non-suspended account. */
-export function withUser<Ctx = Record<string, unknown>>(
-  handler: GuardedHandler<Ctx>
-) {
+export function withUser<Ctx = Record<string, unknown>>(handler: GuardedHandler<Ctx>) {
   return guard("requireUser", handler)
 }
 
 /** Require a signed-in account with an active Pro (or better) plan. */
-export function withProUser<Ctx = Record<string, unknown>>(
-  handler: GuardedHandler<Ctx>
-) {
+export function withProUser<Ctx = Record<string, unknown>>(handler: GuardedHandler<Ctx>) {
   return guard("requireProUser", handler)
 }
 
 /** Require a signed-in administrator. */
-export function withAdminUser<Ctx = Record<string, unknown>>(
-  handler: GuardedHandler<Ctx>
-) {
+export function withAdminUser<Ctx = Record<string, unknown>>(handler: GuardedHandler<Ctx>) {
   return guard("requireAdminUser", handler)
 }
 
 /** Require an administrator, or a Pro+ subscriber (the AI endpoints). */
 export function withAdminOrProPlusUser<Ctx = Record<string, unknown>>(
-  handler: GuardedHandler<Ctx>
+  handler: GuardedHandler<Ctx>,
 ) {
   return guard("requireAdminOrProPlusUser", handler)
 }

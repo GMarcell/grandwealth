@@ -1,4 +1,4 @@
-export const TRANSACTION_TYPES = ["INCOME", "EXPENSE"] as const;
+export const TRANSACTION_TYPES = ["INCOME", "EXPENSE"] as const
 export const PREDEFINED_INCOME = [
   "SALARY",
   "FREELANCE",
@@ -10,7 +10,7 @@ export const PREDEFINED_INCOME = [
   "GIFT",
   "REFUND",
   "OTHER_INCOME",
-] as const;
+] as const
 
 export const PREDEFINED_EXPENSE = [
   "FOOD",
@@ -26,4 +26,4 @@ export const PREDEFINED_EXPENSE = [
   "TAX",
   "SUBSCRIPTION",
   "OTHER_EXPENSE",
-] as const;
+] as const

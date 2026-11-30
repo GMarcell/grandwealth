@@ -18,10 +18,7 @@ export async function GET(request: Request) {
   // authorize a caller and the endpoint would run unauthenticated.
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    return NextResponse.json(
-      { error: "CRON_SECRET not configured" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 500 })
   }
 
   // Verify the caller's Bearer secret in constant time.
@@ -39,9 +36,6 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error("Cron apply recurring error:", error)
-    return NextResponse.json(
-      { error: "Failed to apply recurring transactions" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to apply recurring transactions" }, { status: 500 })
   }
 }

@@ -8,7 +8,6 @@ const yahooFinance = new YahooFinance()
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: NextRequest) {
-
   const limiter = await rateLimit(`stocks-search:${getRateLimitKey(req, userId)}`, {
     limit: 30,
     windowMs: 60_000,

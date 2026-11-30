@@ -14,7 +14,11 @@ type SavingsFormData = {
 }
 
 function SavingsForm({ onSubmit = vi.fn() }: { onSubmit?: (data: SavingsFormData) => void }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<SavingsFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SavingsFormData>({
     resolver: zodResolver(savingsFormSchema),
     defaultValues: { type: "DEPOSIT", accountName: "", amount: "", date: "2026-07-15", notes: "" },
   })

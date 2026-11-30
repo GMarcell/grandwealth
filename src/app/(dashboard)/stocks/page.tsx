@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
 import {
   Dialog,
   DialogContent,
@@ -32,11 +33,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Command,
   CommandEmpty,
@@ -63,6 +60,7 @@ interface Stock {
   lastPriceUpdated: string | null
   date: string
   notes: string | null
+  alreadyOwned: boolean
 }
 
 type StockFormData = z.infer<typeof stockFormSchema>
@@ -73,6 +71,7 @@ type StockPayload = {
   quantity: number
   buyPrice: number
   date: string
+  alreadyOwned: boolean
   notes?: string
 }
 
@@ -94,7 +93,9 @@ export default function StocksPage() {
   // Stock search combobox state
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
-  const [searchResults, setSearchResults] = useState<Array<{ symbol: string; name: string; exchange: string }>>([])
+  const [searchResults, setSearchResults] = useState<
+    Array<{ symbol: string; name: string; exchange: string }>
+  >([])
   const [searchLoading, setSearchLoading] = useState(false)
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -114,6 +115,7 @@ export default function StocksPage() {
       quantity: "",
       buyPrice: "",
       date: new Date().toISOString().split("T")[0],
+      alreadyOwned: false,
       notes: "",
     },
   })
@@ -177,7 +179,7 @@ export default function StocksPage() {
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), pageSize: "25" })
       if (debouncedSearch) params.set("search", debouncedSearch)
-      return apiGet<PaginatedResponse<Stock>>(`/api/stocks?${params}`);
+      return apiGet<PaginatedResponse<Stock>>(`/api/stocks?${params}`)
     },
   })
 
@@ -191,9 +193,7 @@ export default function StocksPage() {
       queryClient.invalidateQueries({ queryKey: ["stocks"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
-        isQueuedResult(result)
-          ? "Saved offline — will sync when you reconnect"
-          : "Stock added"
+        isQueuedResult(result) ? "Saved offline — will sync when you reconnect" : "Stock added",
       )
       resetForm()
     },
@@ -207,9 +207,7 @@ export default function StocksPage() {
       queryClient.invalidateQueries({ queryKey: ["stocks"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
-        isQueuedResult(result)
-          ? "Saved offline — will sync when you reconnect"
-          : "Stock updated"
+        isQueuedResult(result) ? "Saved offline — will sync when you reconnect" : "Stock updated",
       )
       resetForm()
     },
@@ -217,15 +215,12 @@ export default function StocksPage() {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) =>
-      apiMutate(`/api/stocks/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => apiMutate(`/api/stocks/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["stocks"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
-        isQueuedResult(result)
-          ? "Deleted offline — will sync when you reconnect"
-          : "Stock deleted"
+        isQueuedResult(result) ? "Deleted offline — will sync when you reconnect" : "Stock deleted",
       )
     },
     onError: () => toast.error("Failed to delete stock"),
@@ -260,6 +255,7 @@ export default function StocksPage() {
       quantity: "",
       buyPrice: "",
       date: new Date().toISOString().split("T")[0],
+      alreadyOwned: false,
       notes: "",
     })
     setSearchQuery("")
@@ -275,6 +271,7 @@ export default function StocksPage() {
       quantity: stock.quantity.toString(),
       buyPrice: stock.buyPrice.toString(),
       date: new Date(stock.date).toISOString().split("T")[0],
+      alreadyOwned: stock.alreadyOwned,
       notes: stock.notes ?? "",
     })
     setIsDialogOpen(true)
@@ -287,6 +284,7 @@ export default function StocksPage() {
       quantity: parseInt(data.quantity),
       buyPrice: parseFloat(data.buyPrice),
       date: new Date(data.date).toISOString(),
+      alreadyOwned: data.alreadyOwned ?? false,
       notes: data.notes || undefined,
     }
 
@@ -304,28 +302,28 @@ export default function StocksPage() {
   // 1 lot = 100 shares
   const SHARES_PER_LOT = 100
 
-  const totalInvested = useMemo(() =>
-    stocks.reduce(
-      (sum, s) => sum + s.quantity * s.buyPrice,
-      0
-    ),
-    [stocks]
+  const totalInvested = useMemo(
+    () => stocks.reduce((sum, s) => sum + s.quantity * s.buyPrice, 0),
+    [stocks],
   )
 
-  const totalMarketValue = useMemo(() =>
-    stocks.reduce(
-      (sum, s) => sum + s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice),
-      0
-    ),
-    [stocks]
+  const totalMarketValue = useMemo(
+    () =>
+      stocks.reduce(
+        (sum, s) =>
+          sum +
+          s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice),
+        0,
+      ),
+    [stocks],
   )
 
   const totalPnl = totalMarketValue - totalInvested
   const totalPnlPercent = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0
 
-  const stocksWithPrice = useMemo(() =>
-    stocks.filter((s) => s.currentPrice != null).length,
-    [stocks]
+  const stocksWithPrice = useMemo(
+    () => stocks.filter((s) => s.currentPrice != null).length,
+    [stocks],
   )
 
   return (
@@ -334,9 +332,7 @@ export default function StocksPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Stocks</h1>
-          <p className="text-sm text-muted-foreground">
-            Track your stock portfolio
-          </p>
+          <p className="text-sm text-muted-foreground">Track your stock portfolio</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button
@@ -346,7 +342,9 @@ export default function StocksPage() {
             disabled={refreshPricesMutation.isPending}
             className="w-full sm:w-auto"
           >
-            <RefreshCw className={`h-4 w-4 mr-1 ${refreshPricesMutation.isPending ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`h-4 w-4 mr-1 ${refreshPricesMutation.isPending ? "animate-spin" : ""}`}
+            />
             Refresh Prices
           </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -358,9 +356,7 @@ export default function StocksPage() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>
-                  {editing ? "Edit Stock" : "Add Stock"}
-                </DialogTitle>
+                <DialogTitle>{editing ? "Edit Stock" : "Add Stock"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={formSubmit(onFormSubmit)} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
@@ -378,7 +374,7 @@ export default function StocksPage() {
                               aria-expanded={searchOpen}
                               className={cn(
                                 "w-full justify-between overflow-hidden",
-                                !field.value && "text-muted-foreground"
+                                !field.value && "text-muted-foreground",
                               )}
                             >
                               <span className="truncate">
@@ -412,7 +408,10 @@ export default function StocksPage() {
                               </span>
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                          <PopoverContent
+                            className="w-[var(--radix-popover-trigger-width)] p-0"
+                            align="start"
+                          >
                             <Command shouldFilter={false}>
                               <CommandInput
                                 placeholder="Type company name or symbol..."
@@ -445,7 +444,9 @@ export default function StocksPage() {
                                         <Check
                                           className={cn(
                                             "mr-2 h-4 w-4",
-                                            field.value === stock.symbol ? "opacity-100" : "opacity-0"
+                                            field.value === stock.symbol
+                                              ? "opacity-100"
+                                              : "opacity-0",
                                           )}
                                         />
                                         <div className="flex flex-col">
@@ -484,9 +485,7 @@ export default function StocksPage() {
                       {...register("quantity", { required: true })}
                     />
                     <FormError errors={errors} name="quantity" />
-                    <p className="text-[10px] text-muted-foreground">
-                      1 lot = 100 shares
-                    </p>
+                    <p className="text-[10px] text-muted-foreground">1 lot = 100 shares</p>
                   </div>
                 </div>
 
@@ -522,7 +521,8 @@ export default function StocksPage() {
                       {formatIDR(parseInt(formQuantity || "0") * parseFloat(formBuyPrice || "0"))}
                     </span>
                     <p className="text-[10px] text-muted-foreground mt-1">
-                      {parseInt(formQuantity || "0")} lot × {formatIDR(parseFloat(formBuyPrice || "0"))}/lot
+                      {parseInt(formQuantity || "0")} lot ×{" "}
+                      {formatIDR(parseFloat(formBuyPrice || "0"))}/lot
                     </p>
                   </div>
                 )}
@@ -546,6 +546,29 @@ export default function StocksPage() {
                     {...register("notes")}
                   />
                 </div>
+
+                <Controller
+                  name="alreadyOwned"
+                  control={control}
+                  render={({ field }) => (
+                    <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="alreadyOwned" className="text-sm font-medium">
+                          Already owned
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                          Shares you held before you started tracking. They are excluded from your
+                          cash balance.
+                        </p>
+                      </div>
+                      <Switch
+                        id="alreadyOwned"
+                        checked={field.value ?? false}
+                        onCheckedChange={field.onChange}
+                      />
+                    </div>
+                  )}
+                />
 
                 <Button
                   type="submit"
@@ -601,12 +624,16 @@ export default function StocksPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Market Value</CardTitle>
-            <TrendingUp className={`h-4 w-4 ${totalPnl >= 0 ? "text-emerald-500" : "text-red-500"}`} />
+            <TrendingUp
+              className={`h-4 w-4 ${totalPnl >= 0 ? "text-emerald-500" : "text-red-500"}`}
+            />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatIDR(totalMarketValue)}</div>
             <p className={`text-xs mt-1 ${totalPnl >= 0 ? "text-emerald-500" : "text-red-500"}`}>
-              {totalPnl >= 0 ? "+" : ""}{formatIDR(totalPnl)} ({totalPnlPercent >= 0 ? "+" : ""}{totalPnlPercent.toFixed(1)}%)
+              {totalPnl >= 0 ? "+" : ""}
+              {formatIDR(totalPnl)} ({totalPnlPercent >= 0 ? "+" : ""}
+              {totalPnlPercent.toFixed(1)}%)
             </p>
           </CardContent>
         </Card>
@@ -629,7 +656,7 @@ export default function StocksPage() {
         <p className="text-xs text-muted-foreground">
           {stocksWithPrice > 0
             ? `${stocksWithPrice}/${stocks.length} stocks have live prices`
-            : "Click \"Refresh Prices\" to get live data"}
+            : 'Click "Refresh Prices" to get live data'}
         </p>
       </div>
 
@@ -637,9 +664,7 @@ export default function StocksPage() {
       <Card>
         <CardContent className="p-4 space-y-2">
           {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 w-full" />
-            ))
+            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)
           ) : filtered.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-sm text-muted-foreground">
@@ -653,8 +678,10 @@ export default function StocksPage() {
               const shares = s.quantity * SHARES_PER_LOT
               const totalCost = s.quantity * s.buyPrice
               // currentPrice from Yahoo is per share, convert to per lot
-              const currentPricePerLot = s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : null
-              const marketValue = currentPricePerLot != null ? s.quantity * currentPricePerLot : null
+              const currentPricePerLot =
+                s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : null
+              const marketValue =
+                currentPricePerLot != null ? s.quantity * currentPricePerLot : null
               const pnl = marketValue != null ? marketValue - totalCost : null
               const pnlPercent = pnl != null && totalCost > 0 ? (pnl / totalCost) * 100 : null
 
@@ -676,7 +703,8 @@ export default function StocksPage() {
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                          {shares.toLocaleString("id-ID")} shares &bull; {s.name} &bull; {formatDate(s.date)}
+                          {shares.toLocaleString("id-ID")} shares &bull; {s.name} &bull;{" "}
+                          {formatDate(s.date)}
                           {s.notes && ` • ${s.notes}`}
                         </p>
                       </div>
@@ -691,7 +719,9 @@ export default function StocksPage() {
                       </div>
                       <div className="text-right">
                         {pnl != null ? (
-                          <p className={`text-xs font-semibold ${pnl >= 0 ? "text-emerald-500" : "text-red-500"}`}>
+                          <p
+                            className={`text-xs font-semibold ${pnl >= 0 ? "text-emerald-500" : "text-red-500"}`}
+                          >
                             {formatIDR(pnl)}
                           </p>
                         ) : (
@@ -699,7 +729,13 @@ export default function StocksPage() {
                         )}
                       </div>
                       <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon-sm" onClick={() => openEdit(s)} className="min-w-9 min-h-9" aria-label="Edit stock">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => openEdit(s)}
+                          className="min-w-9 min-h-9"
+                          aria-label="Edit stock"
+                        >
                           <Edit2 className="h-3.5 w-3.5" />
                         </Button>
                         <Button
@@ -728,12 +764,11 @@ export default function StocksPage() {
                     )}
                     {pnlPercent != null && (
                       <span className={pnlPercent >= 0 ? "text-emerald-500" : "text-red-500"}>
-                        {pnlPercent >= 0 ? "+" : ""}{pnlPercent.toFixed(1)}%
+                        {pnlPercent >= 0 ? "+" : ""}
+                        {pnlPercent.toFixed(1)}%
                       </span>
                     )}
-                    {pnl != null && (
-                      <span>Cost: {formatIDR(totalCost)}</span>
-                    )}
+                    {pnl != null && <span>Cost: {formatIDR(totalCost)}</span>}
                   </div>
                 </div>
               )
@@ -743,9 +778,7 @@ export default function StocksPage() {
       </Card>
 
       {/* Pagination */}
-      {pagination && (
-        <Pagination pagination={pagination} page={page} onPageChange={setPage} />
-      )}
+      {pagination && <Pagination pagination={pagination} page={page} onPageChange={setPage} />}
     </div>
   )
 }

@@ -7,11 +7,7 @@ export const metadata: Metadata = {
     "Set monthly spending limits for expense categories. Track budget health with rollover support and visual progress bars.",
 }
 
-export default async function BudgetsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function BudgetsLayout({ children }: { children: React.ReactNode }) {
   await requirePro()
   return children
 }

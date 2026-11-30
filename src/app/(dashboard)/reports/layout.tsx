@@ -7,11 +7,7 @@ export const metadata: Metadata = {
     "Generate financial reports and insights. Analyze spending patterns, income trends, and budget performance over time.",
 }
 
-export default async function ReportsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function ReportsLayout({ children }: { children: React.ReactNode }) {
   await requirePro()
   return children
 }

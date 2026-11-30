@@ -8,7 +8,8 @@ import { FormError } from "../form-error"
 // Use the same pattern as budgetFormSchema from validation.ts
 const testFormSchema = z.object({
   categoryName: z.string().min(1, "Category is required"),
-  amount: z.string()
+  amount: z
+    .string()
     .min(1, "Amount is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) >= 0, "Amount must be 0 or greater"),
   rolloverCap: z.string().optional(),

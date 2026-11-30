@@ -35,12 +35,7 @@ const { GET } = await import("../route")
 
 // ─── Helpers ─────────────────────────────────
 
-const tx = (
-  id: string,
-  type: "INCOME" | "EXPENSE",
-  category: string,
-  amount: number,
-) => ({
+const tx = (id: string, type: "INCOME" | "EXPENSE", category: string, amount: number) => ({
   id,
   type,
   category,
@@ -79,9 +74,8 @@ function setupMocks({
   // Resolve based on the `by` argument so leftover "once" queues from earlier
   // tests can never leak into this one.
   mockGroupBy.mockReset()
-  mockGroupBy.mockImplementation(
-    (args: { by: string[] }) =>
-      Promise.resolve(args.by[0] === "category" ? categoryRows : typeRows),
+  mockGroupBy.mockImplementation((args: { by: string[] }) =>
+    Promise.resolve(args.by[0] === "category" ? categoryRows : typeRows),
   )
 }
 
@@ -144,9 +138,7 @@ describe("GET /api/transactions — month filter", () => {
   it("treats startDay=1 as a plain calendar month", async () => {
     setupMocks({ budgetStartDay: 1, typeRows: TYPE_TOTALS })
 
-    await GET(
-      new Request("http://localhost/api/transactions?page=1&month=2026-08"),
-    )
+    await GET(new Request("http://localhost/api/transactions?page=1&month=2026-08"))
 
     expect(mockFindMany.mock.calls[0][0].where.date).toEqual({
       gte: new Date(2026, 7, 1),
@@ -235,9 +227,7 @@ describe("GET /api/transactions — summary totals", () => {
       typeRows: TYPE_TOTALS,
     })
 
-    const res = await GET(
-      new Request("http://localhost/api/transactions?page=2&pageSize=50"),
-    )
+    const res = await GET(new Request("http://localhost/api/transactions?page=2&pageSize=50"))
     const body = await res.json()
 
     expect(body.summary.totalIncome).toBe(5_000_000)
@@ -285,9 +275,7 @@ describe("GET /api/transactions — summary totals", () => {
     const body = await res.json()
 
     expect(mockGroupBy.mock.calls[1][0].by).toEqual(["category"])
-    expect(mockGroupBy.mock.calls[1][0].where).toEqual(
-      mockFindMany.mock.calls[0][0].where,
-    )
+    expect(mockGroupBy.mock.calls[1][0].where).toEqual(mockFindMany.mock.calls[0][0].where)
     expect(body.summary.byCategory).toEqual({ FOOD: 1_200_000, HOUSING: 0 })
   })
 

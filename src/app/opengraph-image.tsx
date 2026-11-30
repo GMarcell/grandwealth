@@ -31,8 +31,7 @@ function OgImage() {
           width: 400,
           height: 400,
           borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)",
+          background: "radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)",
         }}
       />
 
@@ -45,8 +44,7 @@ function OgImage() {
           width: 300,
           height: 300,
           borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(52, 211, 153, 0.08) 0%, transparent 70%)",
+          background: "radial-gradient(circle, rgba(52, 211, 153, 0.08) 0%, transparent 70%)",
         }}
       />
 
@@ -148,28 +146,22 @@ export default async function Image() {
     if (fontUrl) {
       const fontData = await fetch(fontUrl).then((res) => res.arrayBuffer())
 
-      return new ImageResponse(
-        <OgImage />,
-        {
-          ...size,
-          fonts: [
-            {
-              name: "Inter",
-              data: fontData,
-              style: "normal",
-              weight: 400 as const,
-            },
-          ],
-        },
-      )
+      return new ImageResponse(<OgImage />, {
+        ...size,
+        fonts: [
+          {
+            name: "Inter",
+            data: fontData,
+            style: "normal",
+            weight: 400 as const,
+          },
+        ],
+      })
     }
   } catch {
     // Font loading failed — fall through to fallback below
   }
 
   // Fallback: render without custom font (uses system-ui)
-  return new ImageResponse(
-    <OgImage />,
-    { ...size },
-  )
+  return new ImageResponse(<OgImage />, { ...size })
 }

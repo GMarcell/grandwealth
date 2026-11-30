@@ -89,9 +89,7 @@ describe("PATCH /api/user/password", () => {
   it("rejects an incorrect current password without writing", async () => {
     mockCompare.mockResolvedValue(false)
 
-    const res = await PATCH(
-      makeRequest({ currentPassword: "wrong", newPassword: "newpass123" })
-    )
+    const res = await PATCH(makeRequest({ currentPassword: "wrong", newPassword: "newpass123" }))
 
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBe("Current password is incorrect")
@@ -100,9 +98,7 @@ describe("PATCH /api/user/password", () => {
   })
 
   it("hashes and stores the new password", async () => {
-    const res = await PATCH(
-      makeRequest({ currentPassword: "oldpass", newPassword: "newpass123" })
-    )
+    const res = await PATCH(makeRequest({ currentPassword: "oldpass", newPassword: "newpass123" }))
 
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ success: true })
@@ -130,9 +126,7 @@ describe("PATCH /api/user/password", () => {
   it("returns 401 when the account no longer exists", async () => {
     mockFindUser.mockResolvedValue(null)
 
-    const res = await PATCH(
-      makeRequest({ currentPassword: "oldpass", newPassword: "newpass123" })
-    )
+    const res = await PATCH(makeRequest({ currentPassword: "oldpass", newPassword: "newpass123" }))
 
     expect(res.status).toBe(401)
     expect(mockUpdateUser).not.toHaveBeenCalled()
@@ -141,9 +135,7 @@ describe("PATCH /api/user/password", () => {
   it("returns 500 when the update fails", async () => {
     mockUpdateUser.mockRejectedValue(new Error("db down"))
 
-    const res = await PATCH(
-      makeRequest({ currentPassword: "oldpass", newPassword: "newpass123" })
-    )
+    const res = await PATCH(makeRequest({ currentPassword: "oldpass", newPassword: "newpass123" }))
 
     expect(res.status).toBe(500)
   })

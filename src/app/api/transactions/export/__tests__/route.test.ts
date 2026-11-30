@@ -71,9 +71,7 @@ describe("GET /api/transactions/export", () => {
   })
 
   it("escapes CSV-special characters in fields", async () => {
-    mockFindMany.mockResolvedValueOnce([
-      tx({ description: 'Lunch, "special"', category: "FOOD" }),
-    ])
+    mockFindMany.mockResolvedValueOnce([tx({ description: 'Lunch, "special"', category: "FOOD" })])
 
     const text = await (await GET()).text()
 

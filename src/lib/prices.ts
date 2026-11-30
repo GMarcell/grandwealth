@@ -106,7 +106,7 @@ export async function fetchStockPrice(symbol: string): Promise<StockPriceResult 
   try {
     // Append .JK if not already present (IDX stocks on Yahoo Finance)
     const yahooSymbol = symbol.includes(".") ? symbol : `${symbol}.JK`
-    const quote = await yahooFinance.quote(yahooSymbol) as unknown as QuoteData
+    const quote = (await yahooFinance.quote(yahooSymbol)) as unknown as QuoteData
     const price = getPriceWithFallback(quote)
     if (price == null) return null
     return {
@@ -138,7 +138,7 @@ export async function fetchStockPrices(symbols: string[]): Promise<Map<string, n
   // Yahoo Finance allows batch quotes
   try {
     const yahooSymbols = [...yahooToOriginal.keys()]
-    const quotes = await yahooFinance.quote(yahooSymbols) as unknown as QuoteData | QuoteData[]
+    const quotes = (await yahooFinance.quote(yahooSymbols)) as unknown as QuoteData | QuoteData[]
 
     const quoteArray = Array.isArray(quotes) ? quotes : [quotes]
     for (const q of quoteArray) {

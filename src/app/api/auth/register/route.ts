@@ -14,7 +14,10 @@ export async function POST(req: Request) {
   if (!limiter.allowed) {
     return NextResponse.json(
       { error: "Too many attempts. Please try again later." },
-      { status: 429, headers: { "Retry-After": String(Math.ceil((limiter.resetTime - Date.now()) / 1000)) } }
+      {
+        status: 429,
+        headers: { "Retry-After": String(Math.ceil((limiter.resetTime - Date.now()) / 1000)) },
+      },
     )
   }
 
@@ -26,10 +29,7 @@ export async function POST(req: Request) {
 
     const existing = await prisma.user.findUnique({ where: { email } })
     if (existing) {
-      return NextResponse.json(
-        { error: "Email already registered" },
-        { status: 409 }
-      )
+      return NextResponse.json({ error: "Email already registered" }, { status: 409 })
     }
 
     const hashedPassword = await hash(password, 12)
@@ -52,9 +52,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Registration error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

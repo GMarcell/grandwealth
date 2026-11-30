@@ -13,14 +13,16 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
 const NOW = new Date(2026, 10, 10, 9, 0, 0) // 10 Nov 2026, 09:00 local
 
-const bill = (overrides: Partial<{
-  id: string
-  description: string
-  category: string
-  amount: number
-  nextDate: Date
-  endDate: Date | null
-}> = {}) => ({
+const bill = (
+  overrides: Partial<{
+    id: string
+    description: string
+    category: string
+    amount: number
+    nextDate: Date
+    endDate: Date | null
+  }> = {},
+) => ({
   id: "rec_1",
   description: "Rent",
   category: "HOUSING",
@@ -60,11 +62,7 @@ describe("selectDueBills", () => {
   })
 
   it("includes overdue occurrences so a failed cron is still surfaced", () => {
-    const result = selectDueBills(
-      [bill({ nextDate: new Date(2026, 10, 8, 0, 0, 0) })],
-      NOW,
-      3,
-    )
+    const result = selectDueBills([bill({ nextDate: new Date(2026, 10, 8, 0, 0, 0) })], NOW, 3)
 
     expect(result).toHaveLength(1)
   })
@@ -109,10 +107,7 @@ describe("selectDueBills", () => {
 
 describe("selectBudgetAlerts", () => {
   it("flags categories at or above the threshold as near limit", () => {
-    const alerts = selectBudgetAlerts(
-      [entry({ spent: 850_000, effectiveAmount: 1_000_000 })],
-      80,
-    )
+    const alerts = selectBudgetAlerts([entry({ spent: 850_000, effectiveAmount: 1_000_000 })], 80)
 
     expect(alerts).toHaveLength(1)
     expect(alerts[0].level).toBe("near")
@@ -122,18 +117,12 @@ describe("selectBudgetAlerts", () => {
 
   it("does not flag spending below the threshold", () => {
     expect(
-      selectBudgetAlerts(
-        [entry({ spent: 500_000, effectiveAmount: 1_000_000 })],
-        80,
-      ),
+      selectBudgetAlerts([entry({ spent: 500_000, effectiveAmount: 1_000_000 })], 80),
     ).toHaveLength(0)
   })
 
   it("reports over-budget categories as over, not near", () => {
-    const alerts = selectBudgetAlerts(
-      [entry({ spent: 1_200_000, effectiveAmount: 1_000_000 })],
-      80,
-    )
+    const alerts = selectBudgetAlerts([entry({ spent: 1_200_000, effectiveAmount: 1_000_000 })], 80)
 
     expect(alerts).toHaveLength(1)
     expect(alerts[0].level).toBe("over")
@@ -151,10 +140,7 @@ describe("selectBudgetAlerts", () => {
 
   it("ignores budgets with no effective amount", () => {
     expect(
-      selectBudgetAlerts(
-        [entry({ effectiveAmount: 0, amount: 0, spent: 5_000 })],
-        80,
-      ),
+      selectBudgetAlerts([entry({ effectiveAmount: 0, amount: 0, spent: 5_000 })], 80),
     ).toHaveLength(0)
   })
 
@@ -195,15 +181,9 @@ describe("alert email", () => {
   ]
 
   it("summarises both alert types in the subject", () => {
-    expect(alertEmailSubject({ bills, budgets })).toBe(
-      "GrandWealth: 1 bill due, FOOD near limit",
-    )
-    expect(alertEmailSubject({ bills: [], budgets })).toBe(
-      "GrandWealth: FOOD near limit",
-    )
-    expect(alertEmailSubject({ bills, budgets: [] })).toBe(
-      "GrandWealth: 1 bill due",
-    )
+    expect(alertEmailSubject({ bills, budgets })).toBe("GrandWealth: 1 bill due, FOOD near limit")
+    expect(alertEmailSubject({ bills: [], budgets })).toBe("GrandWealth: FOOD near limit")
+    expect(alertEmailSubject({ bills, budgets: [] })).toBe("GrandWealth: 1 bill due")
   })
 
   it("renders amounts, due labels, and the opt-out note", () => {

@@ -17,9 +17,7 @@ export interface SendEmailResult {
   provider: "resend" | "dev-log"
 }
 
-export async function sendEmail(
-  message: EmailMessage,
-): Promise<SendEmailResult> {
+export async function sendEmail(message: EmailMessage): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY
 
   if (apiKey) {
@@ -31,9 +29,7 @@ export async function sendEmail(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from:
-            process.env.EMAIL_FROM ??
-            "GrandWealth <onboarding@resend.dev>",
+          from: process.env.EMAIL_FROM ?? "GrandWealth <onboarding@resend.dev>",
           to: [message.to],
           subject: message.subject,
           html: message.html,

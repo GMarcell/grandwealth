@@ -282,10 +282,7 @@ export function parseAiGoalPlanResponse(
 
     const existing = merged.get(category)
     if (existing) {
-      existing.monthlySaving = Math.min(
-        existing.monthlySaving + monthlySaving,
-        Math.round(spent),
-      )
+      existing.monthlySaving = Math.min(existing.monthlySaving + monthlySaving, Math.round(spent))
       if (!existing.reason && cut.reason) existing.reason = cut.reason.trim() || null
     } else {
       merged.set(category, {
@@ -296,9 +293,7 @@ export function parseAiGoalPlanResponse(
     }
   }
 
-  const categoryCuts = [...merged.values()].sort(
-    (a, b) => b.monthlySaving - a.monthlySaving,
-  )
+  const categoryCuts = [...merged.values()].sort((a, b) => b.monthlySaving - a.monthlySaving)
 
   if (!summary && actions.length === 0 && categoryCuts.length === 0) {
     throw new GoalAiError("AI returned an empty goal plan — please try again", 502)
@@ -594,8 +589,7 @@ export async function generateAiGoalPlanForUser(
   }
 
   const ai = parseAiGoalPlanResponse(result.content, spendingByCategory)
-  const feasibility =
-    ai.feasibility ?? feasibilityFrom(requiredMonthlySaving, netSaving)
+  const feasibility = ai.feasibility ?? feasibilityFrom(requiredMonthlySaving, netSaving)
 
   const cutsTotal = ai.categoryCuts.reduce((sum, c) => sum + c.monthlySaving, 0)
   const projectedMonthlySaving = netSaving + cutsTotal

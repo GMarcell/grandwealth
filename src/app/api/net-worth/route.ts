@@ -12,43 +12,47 @@ import { fetchGoldPriceIdr } from "@/lib/prices"
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const url = new URL(req.url)
   const monthsParam = parseInt(url.searchParams.get("months") ?? "12", 10)
   const months = Math.min(36, Math.max(3, isNaN(monthsParam) ? 12 : monthsParam))
 
   try {
-    const [user, transactions, goldDeposits, stocks, bankSavings, loans] =
-      await Promise.all([
-        prisma.user.findUnique({
-          where: { id: userId },
-          select: { budgetStartDay: true },
-        }),
-        prisma.transaction.findMany({
-          where: { userId: userId },
-          select: { type: true, amount: true, date: true },
-          orderBy: { date: "asc" },
-        }),
-        prisma.goldDeposit.findMany({
-          where: { userId: userId },
-          select: { type: true, weightGram: true, totalAmount: true, date: true },
-          orderBy: { date: "asc" },
-        }),
-        prisma.stock.findMany({
-          where: { userId: userId },
-          select: { quantity: true, buyPrice: true, currentPrice: true, date: true },
-          orderBy: { date: "asc" },
-        }),
-        prisma.bankSaving.findMany({
-          where: { userId: userId },
-          select: { type: true, amount: true, date: true },
-          orderBy: { date: "asc" },
-        }),
-        prisma.loan.findMany({
-          where: { userId: userId },
-          select: { startDate: true, remainingBalance: true },
-        }),
-      ])
+    const [user, transactions, goldDeposits, stocks, bankSavings, loans] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { budgetStartDay: true },
+      }),
+      prisma.transaction.findMany({
+        where: { userId: userId },
+        select: { type: true, amount: true, date: true },
+        orderBy: { date: "asc" },
+      }),
+      prisma.goldDeposit.findMany({
+        where: { userId: userId },
+        select: { type: true, weightGram: true, totalAmount: true, date: true, alreadyOwned: true },
+        orderBy: { date: "asc" },
+      }),
+      prisma.stock.findMany({
+        where: { userId: userId },
+        select: {
+          quantity: true,
+          buyPrice: true,
+          currentPrice: true,
+          date: true,
+          alreadyOwned: true,
+        },
+        orderBy: { date: "asc" },
+      }),
+      prisma.bankSaving.findMany({
+        where: { userId: userId },
+        select: { type: true, amount: true, date: true, alreadyOwned: true },
+        orderBy: { date: "asc" },
+      }),
+      prisma.loan.findMany({
+        where: { userId: userId },
+        select: { startDate: true, remainingBalance: true },
+      }),
+    ])
 
     // Use the live gold price when the user currently HOLDS gold (net weight
     // > 0) and the fetch succeeds — the same rule /api/dashboard uses. Falls
@@ -86,9 +90,6 @@ async function GET_handler(userId: string, req: Request) {
     })
   } catch (error) {
     console.error("Net worth history error:", error)
-    return NextResponse.json(
-      { error: "Failed to compute net worth history" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to compute net worth history" }, { status: 500 })
   }
 }

@@ -23,8 +23,8 @@ export default function OfflinePage() {
       <div className="flex flex-col items-center gap-2">
         <h1 className="text-2xl font-bold text-foreground">You&apos;re offline</h1>
         <p className="max-w-sm text-sm text-muted-foreground">
-          GrandWealth needs a network connection to load your latest data. Check
-          your connection and try again.
+          GrandWealth needs a network connection to load your latest data. Check your connection and
+          try again.
         </p>
       </div>
       <Button asChild>

@@ -23,9 +23,7 @@ describe("apiMutate", () => {
   it("sends the request with an idempotency key when online", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
-        new Response(JSON.stringify({ id: "1" }), { status: 201 }),
-      )
+      .mockResolvedValue(new Response(JSON.stringify({ id: "1" }), { status: 201 }))
 
     const result = await apiMutate("/api/x", { method: "POST", body: { a: 1 } })
 
@@ -61,9 +59,7 @@ describe("apiMutate", () => {
       new Response(JSON.stringify({ error: "Bad input" }), { status: 400 }),
     )
 
-    await expect(
-      apiMutate("/api/x", { method: "POST", body: {} }),
-    ).rejects.toThrow("Bad input")
+    await expect(apiMutate("/api/x", { method: "POST", body: {} })).rejects.toThrow("Bad input")
     expect(getQueue()).toHaveLength(0)
   })
 

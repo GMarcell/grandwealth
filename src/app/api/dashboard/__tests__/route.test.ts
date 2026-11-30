@@ -100,10 +100,7 @@ function setupMocks(options: DashboardMockOptions = {}) {
   mockFindGold.mockResolvedValue(options.goldDeposits ?? [])
   mockFindStocks.mockResolvedValue([])
   // The route fetches all budgets across the carry-over chain in one query.
-  mockFindBudgets.mockResolvedValue([
-    ...(options.budgets ?? []),
-    ...(options.prevBudgets ?? []),
-  ])
+  mockFindBudgets.mockResolvedValue([...(options.budgets ?? []), ...(options.prevBudgets ?? [])])
   mockFindAnalysis.mockResolvedValue(null)
   mockFindCategories.mockResolvedValue([])
   mockFindSavings.mockResolvedValue([])
@@ -165,7 +162,7 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     // 60 FOOD expenses this month (would have been silently truncated by the
     // old `take: 50`) plus 1 older expense inside the 13-month window.
     const foodExpenses = Array.from({ length: 60 }, (_, i) =>
-      tx(`exp-${i}`, "EXPENSE", "FOOD", 1000, CURRENT_MONTH)
+      tx(`exp-${i}`, "EXPENSE", "FOOD", 1000, CURRENT_MONTH),
     )
     const olderExpense = tx("exp-old", "EXPENSE", "TRANSPORTATION", 5000, PREV_MONTH)
 
@@ -198,7 +195,7 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(body.monthlyData).toHaveLength(2)
     const chartExpenses = body.monthlyData.reduce(
       (sum: number, m: { expenses: number }) => sum + m.expenses,
-      0
+      0,
     )
     expect(chartExpenses).toBe(65_000)
 
@@ -209,9 +206,7 @@ describe("GET /api/dashboard — aggregation correctness", () => {
   it("uses all-time net cash flow (groupBy) for total wealth, not the 13-month window", async () => {
     setupMocks({
       // Window only shows the last 13 months; the groupBy covers all history.
-      windowTransactions: [
-        tx("recent-income", "INCOME", "SALARY", 5_000_000, CURRENT_MONTH),
-      ],
+      windowTransactions: [tx("recent-income", "INCOME", "SALARY", 5_000_000, CURRENT_MONTH)],
       allTimeCash: [
         { type: "INCOME", _sum: { amount: 120_000_000 } },
         { type: "EXPENSE", _sum: { amount: 30_000_000 } },
@@ -249,7 +244,10 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(mockFetchGoldPrice).toHaveBeenCalledTimes(1)
     expect(body.totalGoldWeight).toBe(10)
     expect(body.totalGoldValue).toBe(15_000_000) // 10g × 1.5jt — not cost basis
-    expect(body.totalWealth).toBe(15_000_000)
+    // The 10jt purchase is a transfer out of cash, not an expense, so it lowers
+    // the cash component without touching income/expenses.
+    expect(body.cashBalance).toBe(-10_000_000)
+    expect(body.totalWealth).toBe(5_000_000)
   })
 
   it("falls back to the gold cost basis when the live price fetch fails", async () => {
@@ -402,9 +400,7 @@ describe("GET /api/dashboard — budget month rollover with non-1st start day", 
     const res = await GET()
     const body = await res.json()
 
-    const sep = body.monthlyData.find(
-      (m: { month: string }) => m.month === "Sep 2026"
-    )
+    const sep = body.monthlyData.find((m: { month: string }) => m.month === "Sep 2026")
     expect(sep).toBeDefined()
     expect(sep.income).toBe(5_000_000)
     expect(sep.expenses).toBe(500_000)

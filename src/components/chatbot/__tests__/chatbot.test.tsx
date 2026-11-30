@@ -68,9 +68,7 @@ describe("Chatbot add-transaction flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expense" }))
 
     await waitFor(() => {
-      const chatCalls = fetchMock.mock.calls.filter(
-        (call) => (call as ChatCall)[0] === "/api/chat",
-      )
+      const chatCalls = fetchMock.mock.calls.filter((call) => (call as ChatCall)[0] === "/api/chat")
       expect(chatCalls).toHaveLength(2)
     })
 
@@ -81,8 +79,7 @@ describe("Chatbot add-transaction flow", () => {
 
     // The assistant message's _state must be echoed back so the flow resumes.
     const assistantWithState = secondBody.messages.find(
-      (m: { role: string; _state?: unknown }) =>
-        m.role === "assistant" && m._state != null,
+      (m: { role: string; _state?: unknown }) => m.role === "assistant" && m._state != null,
     )
     expect(assistantWithState._state).toEqual(START_STATE)
 

@@ -92,15 +92,11 @@ export interface GoldChangeValidation {
  *   - buying, selling exactly down to zero, and edits that repair an existing
  *     negative position (legacy oversell) remain allowed.
  */
-export function validateGoldChange(
-  before: GoldEntry[],
-  after: GoldEntry[],
-): GoldChangeValidation {
+export function validateGoldChange(before: GoldEntry[], after: GoldEntry[]): GoldChangeValidation {
   const beforeWeight = signedWeight(before)
   const afterWeight = signedWeight(after)
 
-  const makesOversellWorse =
-    afterWeight < -1e-9 && afterWeight < beforeWeight - 1e-9
+  const makesOversellWorse = afterWeight < -1e-9 && afterWeight < beforeWeight - 1e-9
 
   return {
     allowed: !makesOversellWorse,

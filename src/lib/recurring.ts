@@ -3,10 +3,7 @@ import { prisma } from "@/lib/prisma"
 /**
  * Advance a recurring transaction's next occurrence by its frequency.
  */
-export function advanceRecurringDate(
-  date: Date,
-  frequency: "WEEKLY" | "MONTHLY" | "YEARLY",
-): Date {
+export function advanceRecurringDate(date: Date, frequency: "WEEKLY" | "MONTHLY" | "YEARLY"): Date {
   const d = new Date(date)
   if (frequency === "WEEKLY") {
     d.setDate(d.getDate() + 7)
@@ -75,10 +72,7 @@ export async function applyDueRecurringTransactions(
         plan: { in: ["PRO", "PRO_PLUS"] },
         subscriptionStatus: "ACTIVE",
         suspended: false,
-        OR: [
-          { currentPeriodEnd: null },
-          { currentPeriodEnd: { gt: now } },
-        ],
+        OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
       },
     },
   })
@@ -136,8 +130,7 @@ export async function applyDueRecurringTransactions(
           return { created: 0, deactivated: 1 }
         }
 
-        const finished =
-          recurring.endDate != null && cursor > recurring.endDate
+        const finished = recurring.endDate != null && cursor > recurring.endDate
 
         await tx.recurringTransaction.update({
           where: { id: recurring.id },
@@ -150,10 +143,7 @@ export async function applyDueRecurringTransactions(
       created += result.created
       deactivated += result.deactivated
     } catch (error) {
-      console.error(
-        `Failed to apply recurring transaction ${recurring.id}:`,
-        error,
-      )
+      console.error(`Failed to apply recurring transaction ${recurring.id}:`, error)
     }
   }
 

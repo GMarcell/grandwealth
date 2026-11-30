@@ -94,10 +94,7 @@ export function selectDueBills(
   now: Date,
   reminderDays: number,
 ): BillAlert[] {
-  const days = Math.min(
-    REMINDER_DAYS_MAX,
-    Math.max(REMINDER_DAYS_MIN, Math.trunc(reminderDays)),
-  )
+  const days = Math.min(REMINDER_DAYS_MAX, Math.max(REMINDER_DAYS_MIN, Math.trunc(reminderDays)))
   const windowEnd = addDays(startOfDay(now), days)
   const cutoff = new Date(windowEnd)
   cutoff.setHours(23, 59, 59, 999)
@@ -129,10 +126,7 @@ export function selectDueBills(
  * amount. A category that is already over 100% is reported as "over" instead
  * of "near", so it produces one distinct alert rather than two.
  */
-export function selectBudgetAlerts(
-  entries: CarryOverEntry[],
-  threshold: number,
-): BudgetAlert[] {
+export function selectBudgetAlerts(entries: CarryOverEntry[], threshold: number): BudgetAlert[] {
   const limit = Math.min(THRESHOLD_MAX, Math.max(THRESHOLD_MIN, Math.trunc(threshold)))
 
   return entries
@@ -351,9 +345,7 @@ async function getBudgetAlertsForUser(user: {
  * Send today's digest to every opted-in user who has at least one new alert.
  * Errors are isolated per user so one bad account can't stop the run.
  */
-export async function sendDailyAlerts(
-  now: Date = new Date(),
-): Promise<DailyAlertsResult> {
+export async function sendDailyAlerts(now: Date = new Date()): Promise<DailyAlertsResult> {
   const users = await prisma.user.findMany({
     where: { alertsEnabled: true, suspended: false },
     select: {
@@ -374,10 +366,7 @@ export async function sendDailyAlerts(
     skipped: 0,
   }
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(
-    /\/$/,
-    "",
-  )
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "")
 
   for (const user of users) {
     try {
@@ -407,14 +396,11 @@ export async function sendDailyAlerts(
         continue
       }
 
-      const budgetMonthKey =
-        newBudgets[0]?.month ?? budgets[0]?.month
+      const budgetMonthKey = newBudgets[0]?.month ?? budgets[0]?.month
 
       const { subject, html } = renderAlertEmail({
         userName: user.name,
-        monthLabel: budgetMonthKey
-          ? getBudgetMonthLabel(budgetMonthKey, user.budgetStartDay)
-          : "",
+        monthLabel: budgetMonthKey ? getBudgetMonthLabel(budgetMonthKey, user.budgetStartDay) : "",
         bills: newBills,
         budgets: newBudgets,
         siteUrl,

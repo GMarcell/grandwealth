@@ -14,7 +14,11 @@ type GoldFormData = {
 }
 
 function GoldForm({ onSubmit = vi.fn() }: { onSubmit?: (data: GoldFormData) => void }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<GoldFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<GoldFormData>({
     resolver: zodResolver(goldFormSchema),
     defaultValues: { type: "BUY", weight: "", price: "", date: "2026-07-15", notes: "" },
   })

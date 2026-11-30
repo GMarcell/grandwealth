@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (!limiter.allowed) {
     return NextResponse.json(
       { error: "Too many requests. Please try again later." },
-      { status: 429 }
+      { status: 429 },
     )
   }
 
@@ -50,10 +50,7 @@ export async function POST(req: Request) {
       },
     })
 
-    const origin =
-      process.env.NEXTAUTH_URL ??
-      process.env.AUTH_URL ??
-      new URL(req.url).origin
+    const origin = process.env.NEXTAUTH_URL ?? process.env.AUTH_URL ?? new URL(req.url).origin
 
     const resetUrl = `${origin}/reset-password?token=${token}`
 
@@ -87,7 +84,6 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({
-    message:
-      "If an account exists for that email, a password reset link has been sent.",
+    message: "If an account exists for that email, a password reset link has been sent.",
   })
 }

@@ -25,8 +25,7 @@ async function GET_handler(userId: string) {
   return NextResponse.json({
     alertsEnabled: user?.alertsEnabled ?? false,
     billReminderDays: user?.billReminderDays ?? ALERT_DEFAULTS.billReminderDays,
-    budgetAlertThreshold:
-      user?.budgetAlertThreshold ?? ALERT_DEFAULTS.budgetAlertThreshold,
+    budgetAlertThreshold: user?.budgetAlertThreshold ?? ALERT_DEFAULTS.budgetAlertThreshold,
   })
 }
 
@@ -45,10 +44,7 @@ async function PATCH_handler(userId: string, req: Request) {
 
     if (alertsEnabled !== undefined) {
       if (typeof alertsEnabled !== "boolean") {
-        return NextResponse.json(
-          { error: "alertsEnabled must be a boolean" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "alertsEnabled must be a boolean" }, { status: 400 })
       }
       data.alertsEnabled = alertsEnabled
     }
@@ -62,7 +58,7 @@ async function PATCH_handler(userId: string, req: Request) {
       ) {
         return NextResponse.json(
           { error: "billReminderDays must be an integer between 1 and 14" },
-          { status: 400 }
+          { status: 400 },
         )
       }
       data.billReminderDays = billReminderDays
@@ -77,17 +73,14 @@ async function PATCH_handler(userId: string, req: Request) {
       ) {
         return NextResponse.json(
           { error: "budgetAlertThreshold must be an integer between 50 and 100" },
-          { status: 400 }
+          { status: 400 },
         )
       }
       data.budgetAlertThreshold = budgetAlertThreshold
     }
 
     if (Object.keys(data).length === 0) {
-      return NextResponse.json(
-        { error: "No supported settings provided" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "No supported settings provided" }, { status: 400 })
     }
 
     const updated = await prisma.user.update({
@@ -103,9 +96,6 @@ async function PATCH_handler(userId: string, req: Request) {
     return NextResponse.json(updated)
   } catch (error) {
     console.error("Update alert settings error:", error)
-    return NextResponse.json(
-      { error: "Failed to update alert settings" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update alert settings" }, { status: 500 })
   }
 }

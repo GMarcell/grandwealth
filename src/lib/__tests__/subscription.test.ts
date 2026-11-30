@@ -78,9 +78,7 @@ describe("isProUser", () => {
 
   it("treats Pro+ as a superset of Pro", () => {
     expect(isProUser(proPlusUser)).toBe(true)
-    expect(
-      isProUser({ ...proPlusUser, currentPeriodEnd: new Date(Date.now() - 1000) }),
-    ).toBe(false)
+    expect(isProUser({ ...proPlusUser, currentPeriodEnd: new Date(Date.now() - 1000) })).toBe(false)
     expect(isProUser({ ...proPlusUser, subscriptionStatus: "EXPIRED" })).toBe(false)
     expect(isProUser({ ...proPlusUser, suspended: true })).toBe(false)
   })
@@ -93,9 +91,9 @@ describe("isProPlusUser", () => {
     expect(isProPlusUser(freeUser)).toBe(false)
     expect(isProPlusUser({ ...proPlusUser, subscriptionStatus: "CANCELED" })).toBe(false)
     expect(isProPlusUser({ ...proPlusUser, suspended: true })).toBe(false)
-    expect(
-      isProPlusUser({ ...proPlusUser, currentPeriodEnd: new Date(Date.now() - 1000) }),
-    ).toBe(false)
+    expect(isProPlusUser({ ...proPlusUser, currentPeriodEnd: new Date(Date.now() - 1000) })).toBe(
+      false,
+    )
   })
 
   it("does not auto-upgrade admins to Pro+", () => {
@@ -145,9 +143,7 @@ describe("labels & constants", () => {
 describe("proTrialPeriodEnd", () => {
   it("runs for PRO_TRIAL_DAYS from the given start", () => {
     const start = new Date("2026-09-20T10:00:00.000Z")
-    expect(proTrialPeriodEnd(start).toISOString()).toBe(
-      "2026-10-20T10:00:00.000Z"
-    )
+    expect(proTrialPeriodEnd(start).toISOString()).toBe("2026-10-20T10:00:00.000Z")
   })
 
   it("defaults to now", () => {
@@ -160,7 +156,7 @@ describe("proTrialPeriodEnd", () => {
 
   it("crosses a year boundary correctly", () => {
     expect(proTrialPeriodEnd(new Date("2026-12-15T00:00:00.000Z")).toISOString()).toBe(
-      "2027-01-14T00:00:00.000Z"
+      "2027-01-14T00:00:00.000Z",
     )
   })
 })

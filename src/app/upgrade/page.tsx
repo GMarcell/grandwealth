@@ -28,8 +28,8 @@ export default function UpgradePage() {
         </div>
         <h1 className="text-3xl font-bold tracking-tight">Upgrade to Pro</h1>
         <p className="mx-auto max-w-xl text-muted-foreground">
-          The page you tried to open is part of the Pro plan. Upgrade to unlock
-          budgeting, investments, automation, and AI analysis.
+          The page you tried to open is part of the Pro plan. Upgrade to unlock budgeting,
+          investments, automation, and AI analysis.
         </p>
       </div>
 
@@ -129,14 +129,13 @@ export default function UpgradePage() {
       <Card>
         <CardContent className="pt-6 space-y-3">
           <p className="text-center text-sm text-muted-foreground">
-            Subscriptions and trials are activated by an administrator. Request
-            a free 30-day Pro trial from{" "}
+            Subscriptions and trials are activated by an administrator. Request a free 30-day Pro
+            trial from{" "}
             <Link href="/settings" className="font-medium text-primary hover:underline">
               Settings → Pro Trial
-            </Link>
-            {" "}
-            — you&apos;ll be notified once it&apos;s approved. To subscribe
-            outright, reach out to your account administrator.
+            </Link>{" "}
+            — you&apos;ll be notified once it&apos;s approved. To subscribe outright, reach out to
+            your account administrator.
           </p>
           <p className="text-center">
             <Link href="/dashboard" className="text-sm font-medium text-primary hover:underline">

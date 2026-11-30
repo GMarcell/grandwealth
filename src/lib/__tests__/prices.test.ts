@@ -19,12 +19,14 @@ import { fetchStockPrice, fetchStockPrices } from "../prices"
 
 // ─── Helpers ──────────────────────────────────────
 
-function makeQuote(overrides: Partial<{
-  symbol: string
-  regularMarketPrice: number | null | undefined
-  regularMarketPreviousClose: number | null | undefined
-  currency: string
-}> = {}) {
+function makeQuote(
+  overrides: Partial<{
+    symbol: string
+    regularMarketPrice: number | null | undefined
+    regularMarketPreviousClose: number | null | undefined
+    currency: string
+  }> = {},
+) {
   return {
     symbol: "ANTM.JK",
     regularMarketPrice: 5000,
@@ -42,7 +44,9 @@ describe("fetchStockPrice", () => {
   })
 
   it("returns live price for a clean symbol (appends .JK automatically)", async () => {
-    mockQuote.mockResolvedValueOnce(makeQuote({ symbol: "ANTM.JK", regularMarketPrice: 5050, currency: "IDR" }))
+    mockQuote.mockResolvedValueOnce(
+      makeQuote({ symbol: "ANTM.JK", regularMarketPrice: 5050, currency: "IDR" }),
+    )
 
     const result = await fetchStockPrice("ANTM")
 
@@ -68,7 +72,9 @@ describe("fetchStockPrice", () => {
 
   it("falls back to previous close when regularMarketPrice is undefined (market closed)", async () => {
     // Market is closed — no live price, but previous close is available
-    mockQuote.mockResolvedValueOnce(makeQuote({ regularMarketPrice: undefined, regularMarketPreviousClose: 4950 }))
+    mockQuote.mockResolvedValueOnce(
+      makeQuote({ regularMarketPrice: undefined, regularMarketPreviousClose: 4950 }),
+    )
 
     const result = await fetchStockPrice("ANTM")
 
@@ -78,7 +84,9 @@ describe("fetchStockPrice", () => {
   })
 
   it("falls back to previous close when regularMarketPrice is null", async () => {
-    mockQuote.mockResolvedValueOnce(makeQuote({ regularMarketPrice: null, regularMarketPreviousClose: 4900 }))
+    mockQuote.mockResolvedValueOnce(
+      makeQuote({ regularMarketPrice: null, regularMarketPreviousClose: 4900 }),
+    )
 
     const result = await fetchStockPrice("ANTM")
 
@@ -88,7 +96,9 @@ describe("fetchStockPrice", () => {
 
   it("returns null when both live price and previous close are unavailable", async () => {
     // Yahoo returns a quote object but without any price data (truly invalid symbol)
-    mockQuote.mockResolvedValueOnce(makeQuote({ regularMarketPrice: undefined, regularMarketPreviousClose: undefined }))
+    mockQuote.mockResolvedValueOnce(
+      makeQuote({ regularMarketPrice: undefined, regularMarketPreviousClose: undefined }),
+    )
 
     const result = await fetchStockPrice("UNKNOWN")
 
@@ -104,7 +114,9 @@ describe("fetchStockPrice", () => {
   })
 
   it("returns null when both prices are null", async () => {
-    mockQuote.mockResolvedValueOnce(makeQuote({ regularMarketPrice: null, regularMarketPreviousClose: null }))
+    mockQuote.mockResolvedValueOnce(
+      makeQuote({ regularMarketPrice: null, regularMarketPreviousClose: null }),
+    )
 
     const result = await fetchStockPrice("ANTM")
 
@@ -170,9 +182,7 @@ describe("fetchStockPrices", () => {
   })
 
   it("deduplicates repeated symbols", async () => {
-    mockQuote.mockResolvedValueOnce([
-      makeQuote({ symbol: "BBCA.JK", regularMarketPrice: 10250 }),
-    ])
+    mockQuote.mockResolvedValueOnce([makeQuote({ symbol: "BBCA.JK", regularMarketPrice: 10250 })])
 
     const result = await fetchStockPrices(["BBCA", "BBCA", "BBCA"])
 
@@ -186,8 +196,16 @@ describe("fetchStockPrices", () => {
   it("falls back to previous close for all symbols when market is closed", async () => {
     // Market closed for all symbols — no live price, but previous close available
     mockQuote.mockResolvedValueOnce([
-      makeQuote({ symbol: "BBCA.JK", regularMarketPrice: undefined, regularMarketPreviousClose: 10200 }),
-      makeQuote({ symbol: "BBRI.JK", regularMarketPrice: undefined, regularMarketPreviousClose: 4900 }),
+      makeQuote({
+        symbol: "BBCA.JK",
+        regularMarketPrice: undefined,
+        regularMarketPreviousClose: 10200,
+      }),
+      makeQuote({
+        symbol: "BBRI.JK",
+        regularMarketPrice: undefined,
+        regularMarketPreviousClose: 4900,
+      }),
     ])
 
     const result = await fetchStockPrices(["BBCA", "BBRI"])
@@ -199,8 +217,16 @@ describe("fetchStockPrices", () => {
 
   it("falls back to previous close for some symbols and uses live for others", async () => {
     mockQuote.mockResolvedValueOnce([
-      makeQuote({ symbol: "BBCA.JK", regularMarketPrice: 10250, regularMarketPreviousClose: 10200 }),
-      makeQuote({ symbol: "BBRI.JK", regularMarketPrice: undefined, regularMarketPreviousClose: 4900 }),
+      makeQuote({
+        symbol: "BBCA.JK",
+        regularMarketPrice: 10250,
+        regularMarketPreviousClose: 10200,
+      }),
+      makeQuote({
+        symbol: "BBRI.JK",
+        regularMarketPrice: undefined,
+        regularMarketPreviousClose: 4900,
+      }),
     ])
 
     const result = await fetchStockPrices(["BBCA", "BBRI"])
@@ -214,7 +240,11 @@ describe("fetchStockPrices", () => {
 
   it("returns empty map when both live and previous close are unavailable for all symbols", async () => {
     mockQuote.mockResolvedValueOnce([
-      makeQuote({ symbol: "BBCA.JK", regularMarketPrice: undefined, regularMarketPreviousClose: undefined }),
+      makeQuote({
+        symbol: "BBCA.JK",
+        regularMarketPrice: undefined,
+        regularMarketPreviousClose: undefined,
+      }),
       makeQuote({ symbol: "BBRI.JK", regularMarketPrice: null, regularMarketPreviousClose: null }),
     ])
 
@@ -234,7 +264,11 @@ describe("fetchStockPrices", () => {
   it("returns partial results when some symbols have no price data at all", async () => {
     mockQuote.mockResolvedValueOnce([
       makeQuote({ symbol: "BBCA.JK", regularMarketPrice: 10250 }),
-      makeQuote({ symbol: "DEAD.JK", regularMarketPrice: undefined, regularMarketPreviousClose: undefined }),
+      makeQuote({
+        symbol: "DEAD.JK",
+        regularMarketPrice: undefined,
+        regularMarketPreviousClose: undefined,
+      }),
       makeQuote({ symbol: "BBRI.JK", regularMarketPrice: 4950 }),
     ])
 
@@ -248,9 +282,7 @@ describe("fetchStockPrices", () => {
 
   it("handles a single-quote response (non-array) from Yahoo", async () => {
     // When querying a single symbol, Yahoo may return a single object instead of array
-    mockQuote.mockResolvedValueOnce(
-      makeQuote({ symbol: "BBCA.JK", regularMarketPrice: 10250 }),
-    )
+    mockQuote.mockResolvedValueOnce(makeQuote({ symbol: "BBCA.JK", regularMarketPrice: 10250 }))
 
     const result = await fetchStockPrices(["BBCA"])
 

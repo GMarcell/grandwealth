@@ -8,7 +8,6 @@ import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   const goals = await prisma.savingsGoal.findMany({
     where: { userId: userId },
     orderBy: { createdAt: "desc" },
@@ -23,14 +22,13 @@ async function GET_handler(userId: string) {
       targetDate: g.targetDate?.toISOString() ?? null,
       color: g.color,
       createdAt: g.createdAt.toISOString(),
-    }))
+    })),
   )
 }
 
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`goals:${userId}`, {
     limit: 30,
     windowMs: 60_000,
@@ -71,13 +69,10 @@ async function POST_handler(userId: string, req: Request) {
         color: goal.color,
         createdAt: goal.createdAt.toISOString(),
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create goal error:", error)
-    return NextResponse.json(
-      { error: "Failed to create goal" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create goal" }, { status: 500 })
   }
 }

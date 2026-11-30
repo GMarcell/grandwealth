@@ -116,10 +116,7 @@ const FEASIBILITY_LABEL: Record<GoalFeasibility, string> = {
   UNREALISTIC: "Unrealistic",
 }
 
-const FEASIBILITY_VARIANT: Record<
-  GoalFeasibility,
-  "profit" | "secondary" | "loss"
-> = {
+const FEASIBILITY_VARIANT: Record<GoalFeasibility, "profit" | "secondary" | "loss"> = {
   ON_TRACK: "profit",
   TIGHT: "secondary",
   UNREALISTIC: "loss",
@@ -142,8 +139,7 @@ export default function GoalsPage() {
   const { data: session } = useSession()
   // The Groq AI goal planner is a Pro+ feature (admins always have access).
   // The API is the authoritative gate — this is only the UI hint.
-  const canUseAiPlanner =
-    session?.user?.role === "ADMIN" || session?.user?.plan === "PRO_PLUS"
+  const canUseAiPlanner = session?.user?.role === "ADMIN" || session?.user?.plan === "PRO_PLUS"
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Goal | null>(null)
   const [contributing, setContributing] = useState<Goal | null>(null)
@@ -199,7 +195,7 @@ export default function GoalsPage() {
           ? "Saved offline — will sync when you reconnect"
           : editing
             ? "Goal updated"
-            : "Goal created"
+            : "Goal created",
       )
       resetForm()
     },
@@ -215,7 +211,7 @@ export default function GoalsPage() {
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
-          : "Contribution added"
+          : "Contribution added",
       )
       setContributing(null)
       setContributeAmount("")
@@ -224,15 +220,12 @@ export default function GoalsPage() {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) =>
-      apiMutate(`/api/goals/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => apiMutate(`/api/goals/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["goals"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
-        isQueuedResult(result)
-          ? "Deleted offline — will sync when you reconnect"
-          : "Goal deleted"
+        isQueuedResult(result) ? "Deleted offline — will sync when you reconnect" : "Goal deleted",
       )
     },
     onError: () => toast.error("Failed to delete goal"),
@@ -240,7 +233,19 @@ export default function GoalsPage() {
 
   // Admin-only: ask Groq for a plan to reach the goal by the chosen deadline.
   const planMutation = useMutation({
-    mutationFn: async ({ goalId, deadline, includeOptions }: { goalId: string; deadline: string; includeOptions?: { includeSavings?: boolean; includeGold?: boolean; includeSellStocks?: boolean } }) => {
+    mutationFn: async ({
+      goalId,
+      deadline,
+      includeOptions,
+    }: {
+      goalId: string
+      deadline: string
+      includeOptions?: {
+        includeSavings?: boolean
+        includeGold?: boolean
+        includeSellStocks?: boolean
+      }
+    }) => {
       const res = await fetch("/api/goals/ai-plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -254,18 +259,12 @@ export default function GoalsPage() {
     },
     onSuccess: (generated) => setAiPlan(generated),
     onError: (err) =>
-      toast.error(
-        err instanceof Error ? err.message : "Failed to generate goal plan",
-      ),
+      toast.error(err instanceof Error ? err.message : "Failed to generate goal plan"),
   })
 
   function openPlan(goal: Goal) {
     setPlanGoal(goal)
-    setPlanDeadline(
-      goal.targetDate
-        ? new Date(goal.targetDate).toISOString().split("T")[0]
-        : "",
-    )
+    setPlanDeadline(goal.targetDate ? new Date(goal.targetDate).toISOString().split("T")[0] : "")
     setPlanIncludeOptions({
       includeSavings: true,
       includeGold: true,
@@ -281,7 +280,11 @@ export default function GoalsPage() {
       toast.error("Pick a deadline for this goal")
       return
     }
-    planMutation.mutate({ goalId: planGoal.id, deadline: planDeadline, includeOptions: planIncludeOptions })
+    planMutation.mutate({
+      goalId: planGoal.id,
+      deadline: planDeadline,
+      includeOptions: planIncludeOptions,
+    })
   }
 
   function resetForm() {
@@ -394,11 +397,7 @@ export default function GoalsPage() {
                 <Label htmlFor="targetDate">
                   Target date <span className="text-xs text-muted-foreground">(optional)</span>
                 </Label>
-                <Input
-                  id="targetDate"
-                  type="date"
-                  {...register("targetDate")}
-                />
+                <Input id="targetDate" type="date" {...register("targetDate")} />
               </div>
 
               <div className="space-y-2">
@@ -419,11 +418,7 @@ export default function GoalsPage() {
                 </div>
               </div>
 
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={saveMutation.isPending}
-              >
+              <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
                 {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                 {editing ? "Save Changes" : "Create Goal"}
               </Button>
@@ -516,13 +511,17 @@ export default function GoalsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {(goals ?? []).map((goal) => {
-            const percent = goal.targetAmount > 0
-              ? Math.min(100, (goal.savedAmount / goal.targetAmount) * 100)
-              : 0
+            const percent =
+              goal.targetAmount > 0
+                ? Math.min(100, (goal.savedAmount / goal.targetAmount) * 100)
+                : 0
             const completed = goal.savedAmount >= goal.targetAmount
 
             return (
-              <Card key={goal.id} className="overflow-hidden group hover:shadow-md transition-shadow">
+              <Card
+                key={goal.id}
+                className="overflow-hidden group hover:shadow-md transition-shadow"
+              >
                 <div className="h-1.5 w-full" style={{ backgroundColor: goal.color }} />
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
@@ -644,9 +643,7 @@ export default function GoalsPage() {
       <Dialog open={contributing != null} onOpenChange={(o) => !o && setContributing(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              Add to &ldquo;{contributing?.name}&rdquo;
-            </DialogTitle>
+            <DialogTitle>Add to &ldquo;{contributing?.name}&rdquo;</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -694,11 +691,7 @@ export default function GoalsPage() {
                 <TrendingUp className="h-4 w-4 mr-1" />
                 Fill to target
               </Button>
-              <Button
-                type="submit"
-                className="flex-1"
-                disabled={contributeMutation.isPending}
-              >
+              <Button type="submit" className="flex-1" disabled={contributeMutation.isPending}>
                 {contributeMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                 Add
               </Button>
@@ -717,9 +710,8 @@ export default function GoalsPage() {
             </DialogTitle>
           </DialogHeader>
           <DialogDescription>
-            Pick a deadline and AI will build a step-by-step plan from your last
-            completed month of income and spending. This is a preview — it does
-            not change any data.
+            Pick a deadline and AI will build a step-by-step plan from your last completed month of
+            income and spending. This is a preview — it does not change any data.
           </DialogDescription>
 
           <div className="space-y-4">
@@ -731,41 +723,60 @@ export default function GoalsPage() {
                   <input
                     type="checkbox"
                     checked={planIncludeOptions.includeSavings}
-                    onChange={(e) => setPlanIncludeOptions(prev => ({ ...prev, includeSavings: e.target.checked }))}
+                    onChange={(e) =>
+                      setPlanIncludeOptions((prev) => ({
+                        ...prev,
+                        includeSavings: e.target.checked,
+                      }))
+                    }
                     className="h-4 w-4 rounded border-muted-foreground accent-emerald-500"
                   />
                   <div>
                     <div className="text-sm font-medium">💰 Tabungan / Deposito</div>
-                    <div className="text-xs text-muted-foreground">Reduce spending to save toward the goal</div>
+                    <div className="text-xs text-muted-foreground">
+                      Reduce spending to save toward the goal
+                    </div>
                   </div>
                 </label>
                 <label className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-muted/50 transition-colors">
                   <input
                     type="checkbox"
                     checked={planIncludeOptions.includeGold}
-                    onChange={(e) => setPlanIncludeOptions(prev => ({ ...prev, includeGold: e.target.checked }))}
+                    onChange={(e) =>
+                      setPlanIncludeOptions((prev) => ({ ...prev, includeGold: e.target.checked }))
+                    }
                     className="h-4 w-4 rounded border-muted-foreground accent-emerald-500"
                   />
                   <div>
                     <div className="text-sm font-medium">🥇 Emas (Gold)</div>
-                    <div className="text-xs text-muted-foreground">Sell gold to fund the goal if you have any</div>
+                    <div className="text-xs text-muted-foreground">
+                      Sell gold to fund the goal if you have any
+                    </div>
                   </div>
                 </label>
                 <label className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-muted/50 transition-colors">
                   <input
                     type="checkbox"
                     checked={planIncludeOptions.includeSellStocks}
-                    onChange={(e) => setPlanIncludeOptions(prev => ({ ...prev, includeSellStocks: e.target.checked }))}
+                    onChange={(e) =>
+                      setPlanIncludeOptions((prev) => ({
+                        ...prev,
+                        includeSellStocks: e.target.checked,
+                      }))
+                    }
                     className="h-4 w-4 rounded border-muted-foreground accent-emerald-500"
                   />
                   <div>
                     <div className="text-sm font-medium">📈 Stocks</div>
-                    <div className="text-xs text-muted-foreground">Sell profitable stocks to fund the goal</div>
+                    <div className="text-xs text-muted-foreground">
+                      Sell profitable stocks to fund the goal
+                    </div>
                   </div>
                 </label>
               </div>
               <p className="text-xs text-muted-foreground">
-                Choose the options you want the plan to consider. AI will show the pros and cons of each.
+                Choose the options you want the plan to consider. AI will show the pros and cons of
+                each.
               </p>
             </div>
 
@@ -779,15 +790,12 @@ export default function GoalsPage() {
                   onChange={(e) => setPlanDeadline(e.target.value)}
                 />
                 <Button onClick={generatePlan} disabled={planMutation.isPending}>
-                  {planMutation.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  )}
+                  {planMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
                   {aiPlan ? "Regenerate" : "Generate plan"}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                The plan is built from your last completed month of income and
-                spending.
+                The plan is built from your last completed month of income and spending.
               </p>
             </div>
 
@@ -826,8 +834,7 @@ export default function GoalsPage() {
                   </Badge>
                   <span className="text-xs text-muted-foreground">
                     {aiPlan.monthsRemaining} month
-                    {aiPlan.monthsRemaining === 1 ? "" : "s"} to{" "}
-                    {formatDate(aiPlan.goal.deadline)}
+                    {aiPlan.monthsRemaining === 1 ? "" : "s"} to {formatDate(aiPlan.goal.deadline)}
                   </span>
                 </div>
 
@@ -837,20 +844,12 @@ export default function GoalsPage() {
 
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div className="rounded-lg border p-3">
-                    <div className="text-xs text-muted-foreground">
-                      Needed / month
-                    </div>
-                    <div className="font-semibold">
-                      {formatIDR(aiPlan.requiredMonthlySaving)}
-                    </div>
+                    <div className="text-xs text-muted-foreground">Needed / month</div>
+                    <div className="font-semibold">{formatIDR(aiPlan.requiredMonthlySaving)}</div>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <div className="text-xs text-muted-foreground">
-                      Projected / month
-                    </div>
-                    <div className="font-semibold">
-                      {formatIDR(aiPlan.projectedMonthlySaving)}
-                    </div>
+                    <div className="text-xs text-muted-foreground">Projected / month</div>
+                    <div className="font-semibold">{formatIDR(aiPlan.projectedMonthlySaving)}</div>
                     <div className="text-[11px] text-muted-foreground">
                       Net {formatCompactIDR(aiPlan.lastMonth.netSaving)} + cuts
                     </div>
@@ -859,16 +858,13 @@ export default function GoalsPage() {
 
                 {aiPlan.shortfall > 0 && (
                   <p className="text-xs text-amber-600 dark:text-amber-400">
-                    Still {formatIDR(aiPlan.shortfall)} short each month after the
-                    suggested cuts.
+                    Still {formatIDR(aiPlan.shortfall)} short each month after the suggested cuts.
                   </p>
                 )}
 
                 {aiPlan.actions.length > 0 && (
                   <div className="space-y-1.5">
-                    <div className="text-xs font-medium text-muted-foreground">
-                      Action steps
-                    </div>
+                    <div className="text-xs font-medium text-muted-foreground">Action steps</div>
                     <ol className="space-y-1 text-sm list-decimal list-inside">
                       {aiPlan.actions.map((action, i) => (
                         <li key={i}>{action}</li>
@@ -879,9 +875,7 @@ export default function GoalsPage() {
 
                 {aiPlan.categoryCuts.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-xs font-medium text-muted-foreground">
-                      Suggested cuts
-                    </div>
+                    <div className="text-xs font-medium text-muted-foreground">Suggested cuts</div>
                     <div className="divide-y rounded-lg border">
                       {aiPlan.categoryCuts.map((cut) => (
                         <div
@@ -893,9 +887,7 @@ export default function GoalsPage() {
                               {cut.category.replace("_", " ")}
                             </div>
                             {cut.reason && (
-                              <div className="text-xs text-muted-foreground">
-                                {cut.reason}
-                              </div>
+                              <div className="text-xs text-muted-foreground">{cut.reason}</div>
                             )}
                           </div>
                           <div className="whitespace-nowrap text-sm font-semibold text-emerald-600 dark:text-emerald-400">
@@ -918,12 +910,20 @@ export default function GoalsPage() {
                         <div className="flex items-start justify-between gap-2 mb-3">
                           <div>
                             <div className="flex items-center gap-2">
-                              {option.type === "SAVINGS" && <Coins className="h-4 w-4 text-emerald-500" />}
-                              {option.type === "GOLD" && <CircleDot className="h-4 w-4 text-amber-500" />}
-                              {option.type === "SELL_STOCKS" && <TrendingUp className="h-4 w-4 text-blue-500" />}
+                              {option.type === "SAVINGS" && (
+                                <Coins className="h-4 w-4 text-emerald-500" />
+                              )}
+                              {option.type === "GOLD" && (
+                                <CircleDot className="h-4 w-4 text-amber-500" />
+                              )}
+                              {option.type === "SELL_STOCKS" && (
+                                <TrendingUp className="h-4 w-4 text-blue-500" />
+                              )}
                               <span className="font-medium">{option.title}</span>
                             </div>
-                            <p className="text-sm text-muted-foreground mt-1">{option.description}</p>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {option.description}
+                            </p>
                           </div>
                         </div>
 
@@ -962,9 +962,11 @@ export default function GoalsPage() {
                             <div className="grid grid-cols-2 gap-2">
                               {Object.entries(option.relevantData).map(([key, value]) => (
                                 <div key={key} className="flex justify-between">
-                                  <span className="capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}:</span>
+                                  <span className="capitalize">
+                                    {key.replace(/([A-Z])/g, " $1").trim()}:
+                                  </span>
                                   <span className="font-medium text-right">
-                                    {typeof value === 'number' ? formatCompactIDR(value) : value}
+                                    {typeof value === "number" ? formatCompactIDR(value) : value}
                                   </span>
                                 </div>
                               ))}

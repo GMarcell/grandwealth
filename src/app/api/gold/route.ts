@@ -11,7 +11,6 @@ import type { Prisma } from "@prisma/client"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`gold-get:${getRateLimitKey(req, userId)}`, {
     limit: 60,
     windowMs: 60_000,
@@ -26,12 +25,8 @@ async function GET_handler(userId: string, req: Request) {
 
   const where: Prisma.GoldDepositWhereInput = {
     userId: userId,
-    ...(searchQuery
-      ? { notes: { contains: searchQuery, mode: "insensitive" } }
-      : {}),
-    ...(typeFilter && (typeFilter === "BUY" || typeFilter === "SELL")
-      ? { type: typeFilter }
-      : {}),
+    ...(searchQuery ? { notes: { contains: searchQuery, mode: "insensitive" } } : {}),
+    ...(typeFilter && (typeFilter === "BUY" || typeFilter === "SELL") ? { type: typeFilter } : {}),
   }
 
   const pagination = parsePagination(req.url, 25)
@@ -50,8 +45,9 @@ async function GET_handler(userId: string, req: Request) {
         pricePerGram: d.pricePerGram,
         totalAmount: d.totalAmount,
         date: d.date.toISOString(),
+        alreadyOwned: d.alreadyOwned,
         notes: d.notes,
-      }))
+      })),
     )
   }
 
@@ -83,6 +79,7 @@ async function GET_handler(userId: string, req: Request) {
     pricePerGram: d.pricePerGram,
     totalAmount: d.totalAmount,
     date: d.date.toISOString(),
+    alreadyOwned: d.alreadyOwned,
     notes: d.notes,
   }))
 
@@ -98,7 +95,6 @@ async function GET_handler(userId: string, req: Request) {
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`gold:${userId}`, {
     limit: 20,
     windowMs: 60_000,
@@ -115,7 +111,7 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createGoldSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, weightGram, pricePerGram, totalAmount, date, notes } = parsed.data
+    const { type, weightGram, pricePerGram, totalAmount, date, alreadyOwned, notes } = parsed.data
 
     // Reject sells that would exceed the gold the user currently holds.
     if (type === "SELL") {
@@ -132,7 +128,7 @@ async function POST_handler(userId: string, req: Request) {
           {
             error: `Cannot sell ${weightGram} g: you only hold ${validation.heldWeight} g of gold`,
           },
-          { status: 400 }
+          { status: 400 },
         )
       }
     }
@@ -144,6 +140,7 @@ async function POST_handler(userId: string, req: Request) {
         pricePerGram,
         totalAmount: totalAmount ?? weightGram * pricePerGram,
         date: date ? new Date(date) : new Date(),
+        alreadyOwned: alreadyOwned ?? false,
         notes: notes ?? null,
         userId: userId,
       },
@@ -159,15 +156,13 @@ async function POST_handler(userId: string, req: Request) {
         pricePerGram: deposit.pricePerGram,
         totalAmount: deposit.totalAmount,
         date: deposit.date.toISOString(),
+        alreadyOwned: deposit.alreadyOwned,
         notes: deposit.notes,
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create gold deposit error:", error)
-    return NextResponse.json(
-      { error: "Failed to create gold record" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create gold record" }, { status: 500 })
   }
 }

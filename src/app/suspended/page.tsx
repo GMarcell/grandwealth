@@ -17,8 +17,8 @@ export default function SuspendedPage() {
           </div>
           <CardTitle className="text-2xl font-bold">Account suspended</CardTitle>
           <CardDescription>
-            Your account has been suspended. If you believe this is a mistake,
-            please contact your account administrator.
+            Your account has been suspended. If you believe this is a mistake, please contact your
+            account administrator.
           </CardDescription>
         </CardHeader>
       </Card>

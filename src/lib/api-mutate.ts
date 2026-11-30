@@ -8,11 +8,7 @@ export interface QueuedResult {
 }
 
 export function isQueuedResult(value: unknown): value is QueuedResult {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    (value as QueuedResult).queued === true
-  )
+  return typeof value === "object" && value !== null && (value as QueuedResult).queued === true
 }
 
 export interface ApiMutateInit {
@@ -82,9 +78,7 @@ export async function apiMutate<T = unknown>(
   }
 
   if (!res.ok) {
-    const err = await res
-      .json()
-      .catch(() => ({ error: "Request failed" }))
+    const err = await res.json().catch(() => ({ error: "Request failed" }))
     throw new Error(err.error || "Request failed")
   }
 

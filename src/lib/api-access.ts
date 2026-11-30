@@ -10,9 +10,7 @@ import { getAccessRecord } from "@/lib/account-access"
  * @returns The user id when access is allowed, otherwise a `NextResponse`
  *          (401 Unauthorized / 403 Forbidden) that the caller should return.
  */
-export async function requireProAccess(
-  sessionUserId: string
-): Promise<string | NextResponse> {
+export async function requireProAccess(sessionUserId: string): Promise<string | NextResponse> {
   const user = await getAccessRecord(sessionUserId)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -21,10 +19,7 @@ export async function requireProAccess(
     return NextResponse.json({ error: "Account suspended" }, { status: 403 })
   }
   if (!isProUser(user)) {
-    return NextResponse.json(
-      { error: "Pro subscription required" },
-      { status: 403 }
-    )
+    return NextResponse.json({ error: "Pro subscription required" }, { status: 403 })
   }
   return sessionUserId
 }
@@ -66,7 +61,7 @@ export async function requireProUser(): Promise<string | NextResponse> {
  *          (401 Unauthorized / 403 Forbidden) that the caller should return.
  */
 export async function requireAdminOrProPlusAccess(
-  sessionUserId: string
+  sessionUserId: string,
 ): Promise<string | NextResponse> {
   const user = await getAccessRecord(sessionUserId)
   if (!user) {
@@ -78,10 +73,7 @@ export async function requireAdminOrProPlusAccess(
   if (isAdminUser(user) || isProPlusUser(user)) {
     return sessionUserId
   }
-  return NextResponse.json(
-    { error: "Pro+ subscription required" },
-    { status: 403 }
-  )
+  return NextResponse.json({ error: "Pro+ subscription required" }, { status: 403 })
 }
 
 /**
@@ -109,18 +101,13 @@ export async function requireAdminUser(): Promise<string | NextResponse> {
   return requireAdminAccess(userId)
 }
 
-export async function requireAdminAccess(
-  sessionUserId: string
-): Promise<string | NextResponse> {
+export async function requireAdminAccess(sessionUserId: string): Promise<string | NextResponse> {
   const user = await getAccessRecord(sessionUserId)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
   if (user.suspended || !isAdminUser(user)) {
-    return NextResponse.json(
-      { error: "Admin access required" },
-      { status: 403 }
-    )
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 })
   }
   return sessionUserId
 }

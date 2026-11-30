@@ -108,14 +108,10 @@ export function trimChatHistory(
 const idr = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`
 
 /** Render the snapshot as a compact prompt block (pure, unit-testable). */
-export function formatFinancialSnapshot(
-  snapshot: ChatFinancialSnapshot,
-): string {
+export function formatFinancialSnapshot(snapshot: ChatFinancialSnapshot): string {
   const top =
     snapshot.topExpenseCategories.length > 0
-      ? snapshot.topExpenseCategories
-          .map((c) => `- ${c.category}: ${idr(c.total)}`)
-          .join("\n")
+      ? snapshot.topExpenseCategories.map((c) => `- ${c.category}: ${idr(c.total)}`).join("\n")
       : "- No expenses recorded this month."
 
   return `Current budget month: ${snapshot.monthLabel}
@@ -135,9 +131,7 @@ Stock portfolio value: ${idr(snapshot.stockValue)}`
  * and debt balances. Deliberately small: a handful of indexed queries, no
  * carry-over chain or price fetching on the chat hot path.
  */
-export async function loadChatFinancialSnapshot(
-  userId: string,
-): Promise<ChatFinancialSnapshot> {
+export async function loadChatFinancialSnapshot(userId: string): Promise<ChatFinancialSnapshot> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { budgetStartDay: true },
@@ -146,37 +140,36 @@ export async function loadChatFinancialSnapshot(
   const monthKey = getCurrentBudgetMonthKey(startDay)
   const { start, end } = getBudgetMonthRangeInclusive(monthKey, startDay)
 
-  const [transactions, bankSavings, loans, stocks, goldDeposits] =
-    await Promise.all([
-      prisma.transaction.findMany({
-        where: { userId, date: { gte: start, lte: end } },
-        select: { type: true, category: true, amount: true },
-      }),
-      prisma.bankSaving.findMany({
-        where: { userId },
-        select: { type: true, amount: true },
-      }),
-      prisma.loan.findMany({
-        where: { userId },
-        select: { remainingBalance: true },
-      }),
-      prisma.stock.findMany({
-        where: { userId },
-        select: {
-          quantity: true,
-          buyPrice: true,
-          currentPrice: true,
-        },
-      }),
-      prisma.goldDeposit.findMany({
-        where: { userId },
-        select: {
-          type: true,
-          weightGram: true,
-          totalAmount: true,
-        },
-      }),
-    ])
+  const [transactions, bankSavings, loans, stocks, goldDeposits] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { userId, date: { gte: start, lte: end } },
+      select: { type: true, category: true, amount: true },
+    }),
+    prisma.bankSaving.findMany({
+      where: { userId },
+      select: { type: true, amount: true },
+    }),
+    prisma.loan.findMany({
+      where: { userId },
+      select: { remainingBalance: true },
+    }),
+    prisma.stock.findMany({
+      where: { userId },
+      select: {
+        quantity: true,
+        buyPrice: true,
+        currentPrice: true,
+      },
+    }),
+    prisma.goldDeposit.findMany({
+      where: { userId },
+      select: {
+        type: true,
+        weightGram: true,
+        totalAmount: true,
+      },
+    }),
+  ])
 
   const income = transactions
     .filter((t) => t.type === "INCOME")
@@ -199,15 +192,10 @@ export async function loadChatFinancialSnapshot(
     (sum, s) => sum + (s.type === "DEPOSIT" ? s.amount : -s.amount),
     0,
   )
-  const debtBalance = loans.reduce(
-    (sum, loan) => sum + loan.remainingBalance,
-    0,
-  )
+  const debtBalance = loans.reduce((sum, loan) => sum + loan.remainingBalance, 0)
   const stockValue = stocks.reduce((sum, stock) => {
     const pricePerLot =
-      stock.currentPrice != null
-        ? stock.currentPrice * SHARES_PER_LOT
-        : stock.buyPrice
+      stock.currentPrice != null ? stock.currentPrice * SHARES_PER_LOT : stock.buyPrice
     return sum + pricePerLot * stock.quantity
   }, 0)
   const { totalInvested: goldValue } = computeGoldPortfolio(goldDeposits)
@@ -266,9 +254,7 @@ export async function generateGroqChatReply({
   })
 
   const attempt = async (maxCompletionTokens: number) => {
-    const completion = await groq.chat.completions.create(
-      buildRequest(maxCompletionTokens),
-    )
+    const completion = await groq.chat.completions.create(buildRequest(maxCompletionTokens))
     return {
       content: completion.choices[0]?.message?.content?.trim() ?? "",
       truncated: completion.choices[0]?.finish_reason === "length",

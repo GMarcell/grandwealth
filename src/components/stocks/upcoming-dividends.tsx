@@ -107,9 +107,7 @@ export function UpcomingDividends({
   const projections = data?.data ?? []
   const totals = data?.totals
   const calendar = data?.calendar
-  const maxMonthTotal = calendar
-    ? Math.max(0, ...calendar.months.map((m) => m.total))
-    : 0
+  const maxMonthTotal = calendar ? Math.max(0, ...calendar.months.map((m) => m.total)) : 0
 
   return (
     <div className="rounded-lg border bg-muted/30 p-3 sm:p-4">
@@ -222,9 +220,7 @@ export function UpcomingDividends({
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Next 12 months
                 </p>
-                <p className="text-xs font-medium">
-                  ≈ {formatIDR(calendar.total)}
-                </p>
+                <p className="text-xs font-medium">≈ {formatIDR(calendar.total)}</p>
               </div>
 
               <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -236,7 +232,10 @@ export function UpcomingDividends({
                   const tooltip =
                     m.payments.length > 0
                       ? m.payments
-                          .map((p) => `${p.symbol} ≈ ${formatIDR(p.amount)} (${formatDate(p.estimatedPayDate)})`)
+                          .map(
+                            (p) =>
+                              `${p.symbol} ≈ ${formatIDR(p.amount)} (${formatDate(p.estimatedPayDate)})`,
+                          )
                           .join("\n")
                       : "No payouts expected"
 
@@ -248,9 +247,7 @@ export function UpcomingDividends({
                         index === 0 ? "ring-1 ring-primary/40" : ""
                       }`}
                     >
-                      <p className="text-[10px] text-muted-foreground">
-                        {monthLabel(m.month)}
-                      </p>
+                      <p className="text-[10px] text-muted-foreground">{monthLabel(m.month)}</p>
                       <div className="mt-1 flex h-10 items-end justify-center">
                         <div
                           className="w-full rounded-sm bg-emerald-500/70"

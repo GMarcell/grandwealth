@@ -17,17 +17,14 @@ export const POST = withProUser(POST_handler)
 async function POST_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const limiter = await rateLimit(`recurring-skip:${userId}`, {
     limit: 30,
     windowMs: 60_000,
   })
   if (!limiter.allowed) {
-    return NextResponse.json(
-      { error: "Too many requests. Please slow down." },
-      { status: 429 }
-    )
+    return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429 })
   }
 
   try {
@@ -46,7 +43,7 @@ async function POST_handler(
     if (!existing.active) {
       return NextResponse.json(
         { error: "Only active recurring transactions can be skipped" },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -81,9 +78,6 @@ async function POST_handler(
     })
   } catch (error) {
     console.error("Skip recurring error:", error)
-    return NextResponse.json(
-      { error: "Failed to skip recurring transaction" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to skip recurring transaction" }, { status: 500 })
   }
 }

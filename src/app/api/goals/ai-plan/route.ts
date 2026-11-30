@@ -28,16 +28,12 @@ import {
 export const POST = withAdminOrProPlusUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`goal-ai-plan:${userId}`, {
     limit: 5,
     windowMs: 60_000,
   })
   if (!limiter.allowed) {
-    return NextResponse.json(
-      { error: "Too many requests. Please slow down." },
-      { status: 429 },
-    )
+    return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429 })
   }
 
   // Monthly Groq AI usage quota. Pro accounts are capped at
@@ -48,17 +44,13 @@ async function POST_handler(userId: string, req: Request) {
     return NextResponse.json(
       {
         error: `You have reached your monthly Groq AI limit. You can generate ${PRO_GROQ_MONTHLY_LIMIT} AI plans per month on the Pro plan. Your quota resets at the start of the next month.`,
-        retryAfter: Math.ceil(
-          (new Date(quota.resetAt).getTime() - Date.now()) / 1000,
-        ),
+        retryAfter: Math.ceil((new Date(quota.resetAt).getTime() - Date.now()) / 1000),
         resetAt: quota.resetAt,
       },
       {
         status: 429,
         headers: {
-          "Retry-After": String(Math.ceil(
-            (new Date(quota.resetAt).getTime() - Date.now()) / 1000,
-          )),
+          "Retry-After": String(Math.ceil((new Date(quota.resetAt).getTime() - Date.now()) / 1000)),
           "X-GroqQuota-Limit": String(quota.limit),
           "X-GroqQuota-Remaining": String(quota.remaining),
           "X-GroqQuota-Reset": quota.resetAt,
@@ -72,23 +64,26 @@ async function POST_handler(userId: string, req: Request) {
     if ("error" in parsed) return parsed.error
 
     const { goalId, deadline, includeSavings, includeGold, includeSellStocks } = parsed.data
-    const plan = await generateAiGoalPlanForUser(
-      userId,
-      goalId,
-      deadline ?? null,
-      { includeSavings, includeGold, includeSellStocks },
-    )
+    const plan = await generateAiGoalPlanForUser(userId, goalId, deadline ?? null, {
+      includeSavings,
+      includeGold,
+      includeSellStocks,
+    })
 
     const remaining = await consumeGroqQuota(userId)
-    return NextResponse.json({ plan, quota: { remaining: serializeQuotaRemaining(remaining), resetAt: new Date(quota.resetAt).toISOString(), limit: quota.limit } })
+    return NextResponse.json({
+      plan,
+      quota: {
+        remaining: serializeQuotaRemaining(remaining),
+        resetAt: new Date(quota.resetAt).toISOString(),
+        limit: quota.limit,
+      },
+    })
   } catch (error) {
     if (error instanceof GoalAiError) {
       return NextResponse.json({ error: error.message }, { status: error.status })
     }
     console.error("AI goal plan error:", error)
-    return NextResponse.json(
-      { error: "Failed to generate AI goal plan" },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: "Failed to generate AI goal plan" }, { status: 500 })
   }
 }

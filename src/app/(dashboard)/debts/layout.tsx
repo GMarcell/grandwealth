@@ -7,11 +7,7 @@ export const metadata: Metadata = {
     "Track loans and installments so your net wealth always reflects your true liabilities.",
 }
 
-export default async function DebtsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function DebtsLayout({ children }: { children: React.ReactNode }) {
   await requirePro()
   return children
 }

@@ -10,7 +10,6 @@ import { expireLapsedTrials } from "@/lib/trial"
 export const GET = withAdminUser(GET_handler)
 
 async function GET_handler() {
-
   try {
     // End lapsed trials first so counts & MRR don't include them.
     await expireLapsedTrials()
@@ -77,9 +76,6 @@ async function GET_handler() {
     })
   } catch (error) {
     console.error("Admin overview error:", error)
-    return NextResponse.json(
-      { error: "Failed to load admin overview" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load admin overview" }, { status: 500 })
   }
 }

@@ -10,7 +10,7 @@ test.describe("Budgets Page — Form Validation", () => {
     // Use h1 locator to avoid matching sidebar/nav elements
     await expect(page.locator("h1").filter({ hasText: "Budgets" })).toBeVisible()
     await expect(
-      page.getByText("Set monthly spending limits for each expense category")
+      page.getByText("Set monthly spending limits for each expense category"),
     ).toBeVisible()
 
     // The Add Budget button is the only button with + icon before "Add Budget"
@@ -45,9 +45,11 @@ test.describe("Budgets Page — Form Validation", () => {
     await expect(dialog).toBeVisible()
 
     // Submit the form directly (bypasses Radix UI event handling)
-    await page.locator('[role="dialog"] form').evaluate(form =>
-      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
-    )
+    await page
+      .locator('[role="dialog"] form')
+      .evaluate((form) =>
+        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })),
+      )
 
     // Validation errors should appear
     // Empty amount field triggers .min(1) which shows "Amount is required"
@@ -65,9 +67,11 @@ test.describe("Budgets Page — Form Validation", () => {
 
     // Submit the form directly
     const submitForm = () =>
-      page.locator('[role="dialog"] form').evaluate(form =>
-        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
-      )
+      page
+        .locator('[role="dialog"] form')
+        .evaluate((form) =>
+          form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })),
+        )
     await submitForm()
 
     // Verify both errors appear
@@ -106,9 +110,11 @@ test.describe("Budgets Page — Form Validation", () => {
     await amountInput.fill("0")
 
     // Submit the form directly
-    await page.locator('[role="dialog"] form').evaluate(form =>
-      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
-    )
+    await page
+      .locator('[role="dialog"] form')
+      .evaluate((form) =>
+        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })),
+      )
 
     // Zero is a valid budget, so it should save without a validation error
     await expect(page.getByText("Budget saved")).toBeVisible({ timeout: 10000 })
@@ -154,9 +160,11 @@ test.describe("Budgets Page — Form Validation", () => {
     await amountInput.fill("500000")
 
     // Submit the form directly
-    await page.locator('[role="dialog"] form').evaluate(form =>
-      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
-    )
+    await page
+      .locator('[role="dialog"] form')
+      .evaluate((form) =>
+        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })),
+      )
 
     // Should show success toast
     await expect(page.getByText("Budget saved")).toBeVisible({ timeout: 10000 })

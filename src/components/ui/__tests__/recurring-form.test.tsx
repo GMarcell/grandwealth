@@ -17,11 +17,21 @@ type RecurringFormData = {
 }
 
 function RecurringForm({ onSubmit = vi.fn() }: { onSubmit?: (data: RecurringFormData) => void }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<RecurringFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RecurringFormData>({
     resolver: zodResolver(recurringFormSchema),
     defaultValues: {
-      type: "EXPENSE", category: "", amount: "", description: "",
-      frequency: "MONTHLY", startDate: "2026-07-01", endDate: "", nextDate: "2026-07-15",
+      type: "EXPENSE",
+      category: "",
+      amount: "",
+      description: "",
+      frequency: "MONTHLY",
+      startDate: "2026-07-01",
+      endDate: "",
+      nextDate: "2026-07-15",
     },
   })
 

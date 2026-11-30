@@ -14,7 +14,6 @@ import type { Prisma } from "@prisma/client"
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`transactions-get:${getRateLimitKey(req, userId)}`, {
     limit: 60,
     windowMs: 60_000,
@@ -28,14 +27,11 @@ async function GET_handler(userId: string, req: Request) {
   const typeFilter = url.searchParams.get("type")?.trim()
   const monthFilter = url.searchParams.get("month")?.trim()
   const ruleFilter = url.searchParams.get("rule")?.trim()
-  const wantsCategorySummary =
-    url.searchParams.get("summaryByCategory") === "1"
+  const wantsCategorySummary = url.searchParams.get("summaryByCategory") === "1"
 
   const where: Prisma.TransactionWhereInput = {
     userId: userId,
-    ...(searchQuery
-      ? { description: { contains: searchQuery, mode: "insensitive" } }
-      : {}),
+    ...(searchQuery ? { description: { contains: searchQuery, mode: "insensitive" } } : {}),
     ...(typeFilter && (typeFilter === "INCOME" || typeFilter === "EXPENSE")
       ? { type: typeFilter }
       : {}),
@@ -67,17 +63,13 @@ async function GET_handler(userId: string, req: Request) {
       where: { userId: userId },
       select: { name: true, ruleType: true },
     })
-    const classifiedNames = categories
-      .filter((c) => isValidRuleType(c.ruleType))
-      .map((c) => c.name)
+    const classifiedNames = categories.filter((c) => isValidRuleType(c.ruleType)).map((c) => c.name)
 
     if (ruleFilter === "OTHER") {
       where.category = { notIn: classifiedNames }
     } else if (isValidRuleType(ruleFilter)) {
       where.category = {
-        in: categories
-          .filter((c) => c.ruleType === ruleFilter)
-          .map((c) => c.name),
+        in: categories.filter((c) => c.ruleType === ruleFilter).map((c) => c.name),
       }
     }
   }
@@ -109,9 +101,7 @@ async function GET_handler(userId: string, req: Request) {
           where,
           _sum: { amount: true },
         })
-      : Promise.resolve(
-          [] as Array<{ category: string; _sum: { amount: number | null } }>,
-        ),
+      : Promise.resolve([] as Array<{ category: string; _sum: { amount: number | null } }>),
   ])
 
   const mapped = transactions.map((tx) => ({
@@ -125,10 +115,8 @@ async function GET_handler(userId: string, req: Request) {
   }))
 
   const summary = {
-    totalIncome:
-      summaryRows.find((row) => row.type === "INCOME")?._sum.amount ?? 0,
-    totalExpenses:
-      summaryRows.find((row) => row.type === "EXPENSE")?._sum.amount ?? 0,
+    totalIncome: summaryRows.find((row) => row.type === "INCOME")?._sum.amount ?? 0,
+    totalExpenses: summaryRows.find((row) => row.type === "EXPENSE")?._sum.amount ?? 0,
     ...(wantsCategorySummary
       ? {
           byCategory: Object.fromEntries(
@@ -190,7 +178,6 @@ async function GET_handler(userId: string, req: Request) {
 export const POST = withUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   // Rate limit: 30 transactions per minute per user
   const limiter = await rateLimit(`transactions:${userId}`, {
     limit: 30,
@@ -232,13 +219,10 @@ async function POST_handler(userId: string, req: Request) {
         description: transaction.description,
         date: transaction.date.toISOString(),
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create transaction error:", error)
-    return NextResponse.json(
-      { error: "Failed to create transaction" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create transaction" }, { status: 500 })
   }
 }

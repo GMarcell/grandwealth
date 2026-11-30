@@ -11,7 +11,6 @@ import {
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const { searchParams } = new URL(req.url)
   const monthsParam = searchParams.get("months")
   const monthsBack = Math.min(Math.max(parseInt(monthsParam || "12"), 1), 24)
@@ -47,7 +46,7 @@ async function GET_handler(userId: string, req: Request) {
     const currentMonthEnd = getBudgetMonthRangeInclusive(currentMonthKey, startDay).end
 
     const currentExpenses = transactions.filter(
-      (tx) => tx.type === "EXPENSE" && tx.date >= currentMonthStart && tx.date <= currentMonthEnd
+      (tx) => tx.type === "EXPENSE" && tx.date >= currentMonthStart && tx.date <= currentMonthEnd,
     )
 
     const spendingByCategory = new Map<string, number>()
@@ -57,10 +56,7 @@ async function GET_handler(userId: string, req: Request) {
     }
 
     // Monthly breakdown
-    const monthlyMap = new Map<
-      string,
-      { income: number; expenses: number; count: number }
-    >()
+    const monthlyMap = new Map<string, { income: number; expenses: number; count: number }>()
 
     for (const tx of transactions) {
       // Bucket by budget month so a payout dated 10 Aug (with a 15th start day)
@@ -142,16 +138,16 @@ async function GET_handler(userId: string, req: Request) {
       categoryBreakdown,
       currentMonth: {
         incomeTotal: transactions
-          .filter((tx) => tx.type === "INCOME" && tx.date >= currentMonthStart && tx.date <= currentMonthEnd)
+          .filter(
+            (tx) =>
+              tx.type === "INCOME" && tx.date >= currentMonthStart && tx.date <= currentMonthEnd,
+          )
           .reduce((sum, tx) => sum + tx.amount, 0),
         expenseTotal: currentExpenses.reduce((sum, tx) => sum + tx.amount, 0),
       },
     })
   } catch (error) {
     console.error("Reports error:", error)
-    return NextResponse.json(
-      { error: "Failed to load reports" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load reports" }, { status: 500 })
   }
 }

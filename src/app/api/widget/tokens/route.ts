@@ -7,7 +7,6 @@ import { createWidgetToken } from "@/lib/widget-token"
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   const tokens = await prisma.widgetToken.findMany({
     where: { userId: userId },
     orderBy: { createdAt: "desc" },
@@ -27,12 +26,9 @@ async function GET_handler(userId: string) {
 export const POST = withUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const body = await req.json().catch(() => ({}))
   const label =
-    typeof body?.label === "string" && body.label.trim()
-      ? body.label.trim().slice(0, 40)
-      : "Widget"
+    typeof body?.label === "string" && body.label.trim() ? body.label.trim().slice(0, 40) : "Widget"
 
   const { token, id, prefix } = await createWidgetToken(userId, label)
 
@@ -43,7 +39,6 @@ async function POST_handler(userId: string, req: Request) {
 export const DELETE = withUser(DELETE_handler)
 
 async function DELETE_handler(userId: string, req: Request) {
-
   const { searchParams } = new URL(req.url)
   const id = searchParams.get("id")
   if (!id) {

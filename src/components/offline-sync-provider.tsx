@@ -11,12 +11,7 @@ import {
 } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import {
-  dequeue,
-  getQueue,
-  subscribe,
-  type QueuedRequest,
-} from "@/lib/offline-queue"
+import { dequeue, getQueue, subscribe, type QueuedRequest } from "@/lib/offline-queue"
 import { replayQueued } from "@/lib/api-mutate"
 import { useOnlineStatus } from "@/hooks/use-online-status"
 
@@ -110,9 +105,7 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
         queryClient.invalidateQueries({ queryKey: [key] })
       }
       toast.success(
-        succeeded === 1
-          ? "Synced 1 offline change"
-          : `Synced ${succeeded} offline changes`,
+        succeeded === 1 ? "Synced 1 offline change" : `Synced ${succeeded} offline changes`,
       )
     }
 

@@ -10,9 +10,8 @@ export const PATCH = withProUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -27,13 +26,14 @@ async function PATCH_handler(
     const parsed = await safeParseBody(req, updateGoldSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, weightGram, pricePerGram, totalAmount, date, notes } = parsed.data
+    const { type, weightGram, pricePerGram, totalAmount, date, alreadyOwned, notes } = parsed.data
     const data: Record<string, unknown> = {}
     if (type !== undefined) data.type = type
     if (weightGram !== undefined) data.weightGram = weightGram
     if (pricePerGram !== undefined) data.pricePerGram = pricePerGram
     if (totalAmount !== undefined) data.totalAmount = totalAmount
     if (date !== undefined) data.date = new Date(date)
+    if (alreadyOwned !== undefined) data.alreadyOwned = alreadyOwned
     if (notes !== undefined) data.notes = notes
 
     // When the type or weight changes, reject the edit if it would sell more
@@ -53,16 +53,13 @@ async function PATCH_handler(
         weightGram: weightGram ?? existing.weightGram,
         totalAmount: existing.totalAmount,
       }
-      const validation = validateGoldChange(
-        [...others, existingEntry],
-        [...others, effectiveEntry],
-      )
+      const validation = validateGoldChange([...others, existingEntry], [...others, effectiveEntry])
       if (!validation.allowed) {
         return NextResponse.json(
           {
             error: `Cannot sell more gold than you hold (you hold ${validation.heldWeight} g of gold)`,
           },
-          { status: 400 }
+          { status: 400 },
         )
       }
     }
@@ -81,14 +78,12 @@ async function PATCH_handler(
       pricePerGram: updated.pricePerGram,
       totalAmount: updated.totalAmount,
       date: updated.date.toISOString(),
+      alreadyOwned: updated.alreadyOwned,
       notes: updated.notes,
     })
   } catch (error) {
     console.error("Update gold deposit error:", error)
-    return NextResponse.json(
-      { error: "Failed to update gold record" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update gold record" }, { status: 500 })
   }
 }
 
@@ -97,9 +92,8 @@ export const DELETE = withProUser(DELETE_handler)
 async function DELETE_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -116,9 +110,6 @@ async function DELETE_handler(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Delete gold deposit error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete gold record" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete gold record" }, { status: 500 })
   }
 }

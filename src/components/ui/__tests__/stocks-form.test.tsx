@@ -15,9 +15,20 @@ type StockFormData = {
 }
 
 function StockForm({ onSubmit = vi.fn() }: { onSubmit?: (data: StockFormData) => void }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<StockFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<StockFormData>({
     resolver: zodResolver(stockFormSchema),
-    defaultValues: { symbol: "", name: "", quantity: "", buyPrice: "", date: "2026-07-15", notes: "" },
+    defaultValues: {
+      symbol: "",
+      name: "",
+      quantity: "",
+      buyPrice: "",
+      date: "2026-07-15",
+      notes: "",
+    },
   })
 
   return (
@@ -75,7 +86,9 @@ describe("Stocks form validation", () => {
     fireEvent.change(screen.getByLabelText(/buy price/i), { target: { value: "10000" } })
     fireEvent.submit(screen.getByRole("form"))
 
-    await waitFor(() => expect(screen.getByText("Quantity must be a positive integer")).toBeDefined())
+    await waitFor(() =>
+      expect(screen.getByText("Quantity must be a positive integer")).toBeDefined(),
+    )
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -89,7 +102,9 @@ describe("Stocks form validation", () => {
     fireEvent.change(screen.getByLabelText(/buy price/i), { target: { value: "10000" } })
     fireEvent.submit(screen.getByRole("form"))
 
-    await waitFor(() => expect(screen.getByText("Quantity must be a positive integer")).toBeDefined())
+    await waitFor(() =>
+      expect(screen.getByText("Quantity must be a positive integer")).toBeDefined(),
+    )
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -103,7 +118,9 @@ describe("Stocks form validation", () => {
     fireEvent.change(screen.getByLabelText(/buy price/i), { target: { value: "-500" } })
     fireEvent.submit(screen.getByRole("form"))
 
-    await waitFor(() => expect(screen.getByText("Buy price must be a positive number")).toBeDefined())
+    await waitFor(() =>
+      expect(screen.getByText("Buy price must be a positive number")).toBeDefined(),
+    )
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -119,7 +136,10 @@ describe("Stocks form validation", () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      symbol: "BBCA", name: "Bank BCA", quantity: "1", buyPrice: "10000",
+      symbol: "BBCA",
+      name: "Bank BCA",
+      quantity: "1",
+      buyPrice: "10000",
     })
   })
 })

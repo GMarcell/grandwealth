@@ -41,6 +41,7 @@ The application is designed for individuals in Indonesia who want a comprehensiv
 ### 2.1 Problem Statement
 
 Most personal finance tools in Indonesia are either:
+
 - Fragmented (separate apps for budgeting, stock tracking, gold tracking)
 - Too simplistic (lack investment tracking)
 - Too complex (enterprise-grade, overwhelming for individuals)
@@ -145,137 +146,137 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
 
 ### 4.1 Authentication & User Management
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Email/Password Registration | P0 | Register with name, email, password |
-| Email/Password Login | P0 | Login with credentials via NextAuth |
-| JWT Session Management | P0 | Stateless sessions with JWT tokens |
-| Protected Routes | P0 | Middleware guarding all dashboard routes |
-| Budget Cycle Setting | P1 | Configurable budget month start day (1-28) |
+| Feature                     | Priority | Description                                |
+| --------------------------- | -------- | ------------------------------------------ |
+| Email/Password Registration | P0       | Register with name, email, password        |
+| Email/Password Login        | P0       | Login with credentials via NextAuth        |
+| JWT Session Management      | P0       | Stateless sessions with JWT tokens         |
+| Protected Routes            | P0       | Middleware guarding all dashboard routes   |
+| Budget Cycle Setting        | P1       | Configurable budget month start day (1-28) |
 
 ### 4.2 Dashboard (Overview)
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Total Net Wealth | P0 | Combined view of cash, gold, and stocks in IDR |
-| Income & Expenses Summary | P0 | Monthly income/expense with surplus/deficit badge |
-| Gold & Stocks Snapshot | P0 | Total gold weight/value, stock count |
-| Monthly Cash Flow Chart | P0 | Line chart showing income vs expenses over time (Recharts) |
-| Wealth Breakdown Pie Chart | P0 | Donut chart for cash/gold/stocks allocation |
-| Budget Summary Card | P0 | Overall budget progress with alerts |
-| Recent Transactions | P0 | Last 5 transactions displayed inline |
-| Quick Actions | P1 | One-click links to add data |
-| Auto-refresh (60s) | P1 | Dashboard auto-refreshes every 60 seconds |
+| Feature                    | Priority | Description                                                |
+| -------------------------- | -------- | ---------------------------------------------------------- |
+| Total Net Wealth           | P0       | Combined view of cash, gold, and stocks in IDR             |
+| Income & Expenses Summary  | P0       | Monthly income/expense with surplus/deficit badge          |
+| Gold & Stocks Snapshot     | P0       | Total gold weight/value, stock count                       |
+| Monthly Cash Flow Chart    | P0       | Line chart showing income vs expenses over time (Recharts) |
+| Wealth Breakdown Pie Chart | P0       | Donut chart for cash/gold/stocks allocation                |
+| Budget Summary Card        | P0       | Overall budget progress with alerts                        |
+| Recent Transactions        | P0       | Last 5 transactions displayed inline                       |
+| Quick Actions              | P1       | One-click links to add data                                |
+| Auto-refresh (60s)         | P1       | Dashboard auto-refreshes every 60 seconds                  |
 
 ### 4.3 Transactions (CRUD)
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Create Transaction | P0 | Add income/expense with type, category, amount, description, date |
-| Read Transactions | P0 | Paginated list (50/page), descending by date |
-| Update Transaction | P0 | Edit any transaction field |
-| Delete Transaction | P0 | Remove transaction with confirmation |
-| Type Toggle | P0 | Switch between INCOME and EXPENSE |
-| Dynamic Categories | P0 | Predefined + custom user categories |
-| Search | P0 | Search by description with 300ms debounce |
-| Type Filter | P0 | Filter by All/Income/Expense |
-| Budget Alerts | P1 | Toast notifications when near/over budget |
-| CSV Export | P2 | Export transactions as CSV |
-| CSV Import | P2 | Import transactions from CSV |
+| Feature            | Priority | Description                                                       |
+| ------------------ | -------- | ----------------------------------------------------------------- |
+| Create Transaction | P0       | Add income/expense with type, category, amount, description, date |
+| Read Transactions  | P0       | Paginated list (50/page), descending by date                      |
+| Update Transaction | P0       | Edit any transaction field                                        |
+| Delete Transaction | P0       | Remove transaction with confirmation                              |
+| Type Toggle        | P0       | Switch between INCOME and EXPENSE                                 |
+| Dynamic Categories | P0       | Predefined + custom user categories                               |
+| Search             | P0       | Search by description with 300ms debounce                         |
+| Type Filter        | P0       | Filter by All/Income/Expense                                      |
+| Budget Alerts      | P1       | Toast notifications when near/over budget                         |
+| CSV Export         | P2       | Export transactions as CSV                                        |
+| CSV Import         | P2       | Import transactions from CSV                                      |
 
 ### 4.4 Gold Investment Tracking
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Buy/Sell Recording | P0 | Record gold purchases and sales |
-| Weight & Price | P0 | Track weight in grams and price per gram |
-| Total Calculation | P0 | Auto-calculate total amount |
-| Live Market Price | P0 | Fetch real-time gold price from Yahoo Finance |
-| Portfolio Value & P&L | P0 | Market value and unrealized profit/loss |
-| Summary Stats | P1 | Total weight, total invested, avg price, current price |
-| Transaction History | P0 | Chronological list with type badges |
-| Price Auto-refresh | P1 | Auto-refresh gold price every 5 minutes |
+| Feature               | Priority | Description                                            |
+| --------------------- | -------- | ------------------------------------------------------ |
+| Buy/Sell Recording    | P0       | Record gold purchases and sales                        |
+| Weight & Price        | P0       | Track weight in grams and price per gram               |
+| Total Calculation     | P0       | Auto-calculate total amount                            |
+| Live Market Price     | P0       | Fetch real-time gold price from Yahoo Finance          |
+| Portfolio Value & P&L | P0       | Market value and unrealized profit/loss                |
+| Summary Stats         | P1       | Total weight, total invested, avg price, current price |
+| Transaction History   | P0       | Chronological list with type badges                    |
+| Price Auto-refresh    | P1       | Auto-refresh gold price every 5 minutes                |
 
 ### 4.5 Stock Portfolio Tracking
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Add Stock | P0 | Symbol, company name, quantity, buy price |
-| Update Stock | P0 | Edit stock holdings |
-| Delete Stock | P0 | Remove from portfolio |
-| Live Prices | P0 | Fetch current prices from Yahoo Finance (IDX support) |
-| Market Value & P&L | P0 | Total value, unrealized P&L, percentage change |
-| Refresh Prices | P1 | One-click update all stock prices |
-| Price Persistence | P1 | Store current prices in database |
-| Auto-Update via Cron | P2 | Scheduled price updates (market open/close) |
-| Summary Stats | P1 | Total stocks, shares, invested, market value |
-| Search | P1 | Filter by symbol or company name |
+| Feature              | Priority | Description                                           |
+| -------------------- | -------- | ----------------------------------------------------- |
+| Add Stock            | P0       | Symbol, company name, quantity, buy price             |
+| Update Stock         | P0       | Edit stock holdings                                   |
+| Delete Stock         | P0       | Remove from portfolio                                 |
+| Live Prices          | P0       | Fetch current prices from Yahoo Finance (IDX support) |
+| Market Value & P&L   | P0       | Total value, unrealized P&L, percentage change        |
+| Refresh Prices       | P1       | One-click update all stock prices                     |
+| Price Persistence    | P1       | Store current prices in database                      |
+| Auto-Update via Cron | P2       | Scheduled price updates (market open/close)           |
+| Summary Stats        | P1       | Total stocks, shares, invested, market value          |
+| Search               | P1       | Filter by symbol or company name                      |
 
 ### 4.6 Budget Management
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Monthly Budgets | P0 | Set spending limits per expense category |
-| Custom Budget Cycle | P0 | Configurable start day (1-28) |
-| Rollover | P0 | Unused budget carries to next month |
-| Rollover Cap | P1 | Maximum cap on rollover amount |
-| Effective Amount | P0 | Original budget + rollover = spending limit |
-| Progress Bars | P0 | Visual indicators with color coding (green/amber/red) |
-| Over-budget & Near-limit | P0 | Badge alerts for exceeded/approaching budgets |
-| Budget Allocation Chart | P1 | Pie chart showing budget distribution |
-| Rollover History | P1 | Month-over-month rollover data table |
-| Month Selector | P0 | View/edit budgets for any of last 12 months |
+| Feature                  | Priority | Description                                           |
+| ------------------------ | -------- | ----------------------------------------------------- |
+| Monthly Budgets          | P0       | Set spending limits per expense category              |
+| Custom Budget Cycle      | P0       | Configurable start day (1-28)                         |
+| Rollover                 | P0       | Unused budget carries to next month                   |
+| Rollover Cap             | P1       | Maximum cap on rollover amount                        |
+| Effective Amount         | P0       | Original budget + rollover = spending limit           |
+| Progress Bars            | P0       | Visual indicators with color coding (green/amber/red) |
+| Over-budget & Near-limit | P0       | Badge alerts for exceeded/approaching budgets         |
+| Budget Allocation Chart  | P1       | Pie chart showing budget distribution                 |
+| Rollover History         | P1       | Month-over-month rollover data table                  |
+| Month Selector           | P0       | View/edit budgets for any of last 12 months           |
 
 ### 4.7 Bank Savings Tracking
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Deposit/Withdrawal Recording | P0 | Track savings account activity |
-| Account Name | P0 | Support multiple savings accounts |
-| Amount & Date | P0 | Record amounts with dates |
-| Notes | P1 | Optional notes per entry |
-| Summary Stats | P1 | Total saved across accounts |
-| Transaction History | P0 | Chronological list with type badges |
+| Feature                      | Priority | Description                         |
+| ---------------------------- | -------- | ----------------------------------- |
+| Deposit/Withdrawal Recording | P0       | Track savings account activity      |
+| Account Name                 | P0       | Support multiple savings accounts   |
+| Amount & Date                | P0       | Record amounts with dates           |
+| Notes                        | P1       | Optional notes per entry            |
+| Summary Stats                | P1       | Total saved across accounts         |
+| Transaction History          | P0       | Chronological list with type badges |
 
 ### 4.8 Recurring Transactions
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Create Recurring | P0 | Set up weekly/monthly/yearly transactions |
-| Frequency Types | P0 | WEEKLY, MONTHLY, YEARLY |
-| Active/Inactive Toggle | P1 | Enable/disable recurring transactions |
-| Start/End Dates | P1 | Optional end date for recurring items |
-| Next Date Tracking | P1 | Track when next occurrence is due |
+| Feature                | Priority | Description                               |
+| ---------------------- | -------- | ----------------------------------------- |
+| Create Recurring       | P0       | Set up weekly/monthly/yearly transactions |
+| Frequency Types        | P0       | WEEKLY, MONTHLY, YEARLY                   |
+| Active/Inactive Toggle | P1       | Enable/disable recurring transactions     |
+| Start/End Dates        | P1       | Optional end date for recurring items     |
+| Next Date Tracking     | P1       | Track when next occurrence is due         |
 
 ### 4.9 Financial Reports
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Monthly Bar Chart | P0 | Income vs expenses by month |
-| Category Pie Chart | P0 | Spending breakdown by category |
-| Date Range Filter | P1 | Custom date range selection |
-| Summary Stats | P0 | Total income, expenses, savings for period |
+| Feature            | Priority | Description                                |
+| ------------------ | -------- | ------------------------------------------ |
+| Monthly Bar Chart  | P0       | Income vs expenses by month                |
+| Category Pie Chart | P0       | Spending breakdown by category             |
+| Date Range Filter  | P1       | Custom date range selection                |
+| Summary Stats      | P0       | Total income, expenses, savings for period |
 
 ### 4.10 AI Monthly Analysis
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Groq AI Integration | P1 | AI-generated monthly financial analysis |
-| 50/30/20 Rule Analysis | P1 | Needs/Wants/Savings breakdown |
-| Monthly Summary | P1 | Generated Markdown analysis text |
-| Key Metrics | P1 | Income, expenses, savings rate, top categories |
-| Historical Comparison | P2 | Compare with previous months |
+| Feature                | Priority | Description                                    |
+| ---------------------- | -------- | ---------------------------------------------- |
+| Groq AI Integration    | P1       | AI-generated monthly financial analysis        |
+| 50/30/20 Rule Analysis | P1       | Needs/Wants/Savings breakdown                  |
+| Monthly Summary        | P1       | Generated Markdown analysis text               |
+| Key Metrics            | P1       | Income, expenses, savings rate, top categories |
+| Historical Comparison  | P2       | Compare with previous months                   |
 
 ### 4.11 Settings
 
-| Feature | Priority | Description |
-|---------|----------|-------------|
-| Account Info | P0 | Display user name and email |
-| Budget Cycle | P1 | Configure budget start day (1-28) |
-| Theme Toggle | P0 | Light/Dark/System mode |
-| Custom Categories | P0 | Create, view, delete custom categories |
-| Color Picker | P1 | Assign colors to custom categories |
-| 50/30/20 Rule Type | P1 | Classify categories as Need/Want/Savings |
+| Feature            | Priority | Description                              |
+| ------------------ | -------- | ---------------------------------------- |
+| Account Info       | P0       | Display user name and email              |
+| Budget Cycle       | P1       | Configure budget start day (1-28)        |
+| Theme Toggle       | P0       | Light/Dark/System mode                   |
+| Custom Categories  | P0       | Create, view, delete custom categories   |
+| Color Picker       | P1       | Assign colors to custom categories       |
+| 50/30/20 Rule Type | P1       | Classify categories as Need/Want/Savings |
 
 ---
 
@@ -283,56 +284,56 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
 
 ### 5.1 Performance
 
-| Requirement | Target |
-|-------------|--------|
-| Page Load (initial) | < 3 seconds to interactive |
-| Page Load (subsequent) | < 1 second (React Query caching) |
-| API Response Time | < 500ms for CRUD operations |
-| Chart Rendering | < 200ms |
-| Search Response | < 1 second (debounced 300ms) |
-| Price Refresh (Gold) | < 3 seconds |
-| Price Refresh (Stocks, batch) | < 5 seconds for 10+ symbols |
+| Requirement                   | Target                           |
+| ----------------------------- | -------------------------------- |
+| Page Load (initial)           | < 3 seconds to interactive       |
+| Page Load (subsequent)        | < 1 second (React Query caching) |
+| API Response Time             | < 500ms for CRUD operations      |
+| Chart Rendering               | < 200ms                          |
+| Search Response               | < 1 second (debounced 300ms)     |
+| Price Refresh (Gold)          | < 3 seconds                      |
+| Price Refresh (Stocks, batch) | < 5 seconds for 10+ symbols      |
 
 ### 5.2 Scalability
 
-| Requirement | Target |
-|-------------|--------|
-| Concurrent Users | 100+ (single PostgreSQL instance) |
+| Requirement         | Target                                   |
+| ------------------- | ---------------------------------------- |
+| Concurrent Users    | 100+ (single PostgreSQL instance)        |
 | Transaction Storage | 100,000+ transactions per user (indexed) |
-| Budget Months | Unlimited (stored as YYYY-MM keys) |
-| Stock Symbols | Unlimited per user |
+| Budget Months       | Unlimited (stored as YYYY-MM keys)       |
+| Stock Symbols       | Unlimited per user                       |
 
 ### 5.3 Security
 
-| Requirement | Implementation |
-|-------------|----------------|
-| Authentication | NextAuth v5 with Credentials provider |
-| Password Hashing | bcryptjs (12 salt rounds) |
-| Session Management | JWT strategy (stateless) |
-| API Authorization | Session validation on every request (401 if unauthorized) |
-| HTTP Security Headers | CSP, X-Frame-Options, X-Content-Type-Options, etc. |
-| Input Validation | Zod schemas on all API inputs |
-| Cron Security | CRON_SECRET header validation |
-| Database Security | Parameterized queries via Prisma |
+| Requirement           | Implementation                                            |
+| --------------------- | --------------------------------------------------------- |
+| Authentication        | NextAuth v5 with Credentials provider                     |
+| Password Hashing      | bcryptjs (12 salt rounds)                                 |
+| Session Management    | JWT strategy (stateless)                                  |
+| API Authorization     | Session validation on every request (401 if unauthorized) |
+| HTTP Security Headers | CSP, X-Frame-Options, X-Content-Type-Options, etc.        |
+| Input Validation      | Zod schemas on all API inputs                             |
+| Cron Security         | CRON_SECRET header validation                             |
+| Database Security     | Parameterized queries via Prisma                          |
 
 ### 5.4 Availability
 
-| Requirement | Target |
-|-------------|--------|
-| Uptime | 99.9% (hosted on Vercel) |
-| Data Backup | PostgreSQL automatic backups (Neon) |
-| Error Recovery | Graceful error boundaries on all pages |
+| Requirement    | Target                                            |
+| -------------- | ------------------------------------------------- |
+| Uptime         | 99.9% (hosted on Vercel)                          |
+| Data Backup    | PostgreSQL automatic backups (Neon)               |
+| Error Recovery | Graceful error boundaries on all pages            |
 | Loading States | Skeleton loading on all data-dependent components |
 
 ### 5.5 Browser Support
 
-| Browser | Support |
-|---------|---------|
-| Chrome (latest 2 versions) | Full |
-| Firefox (latest 2 versions) | Full |
-| Safari (latest 2 versions) | Full |
-| Edge (latest 2 versions) | Full |
-| Mobile Chrome/Safari | Responsive design, collapsible sidebar |
+| Browser                     | Support                                |
+| --------------------------- | -------------------------------------- |
+| Chrome (latest 2 versions)  | Full                                   |
+| Firefox (latest 2 versions) | Full                                   |
+| Safari (latest 2 versions)  | Full                                   |
+| Edge (latest 2 versions)    | Full                                   |
+| Mobile Chrome/Safari        | Responsive design, collapsible sidebar |
 
 ---
 
@@ -340,28 +341,28 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
 
 ### 6.1 Tech Stack
 
-| Category | Technology | Version |
-|----------|------------|---------|
-| **Framework** | Next.js (App Router) | 16.2.9 |
-| **Language** | TypeScript | ^5 |
-| **UI Library** | React | 19.2.4 |
-| **Styling** | Tailwind CSS | ^4 |
-| **Animations** | tw-animate-css | ^1.4.0 |
-| **Icons** | Lucide React | ^1.18.0 |
-| **Charts** | Recharts | ^3.8.1 |
-| **Auth** | NextAuth.js | v5 beta 31 |
-| **Database** | PostgreSQL (Neon) | N/A |
-| **ORM** | Prisma | ^5.22.0 |
-| **Forms** | React Hook Form | ^7.78.0 |
-| **Validation** | Zod | ^4.4.3 |
-| **State Mgmt** | TanStack React Query | ^5.101.0 |
-| **Theme** | next-themes | ^0.4.6 |
-| **Toasts** | sonner | ^2.0.7 |
-| **Password** | bcryptjs | ^3.0.3 |
-| **Dates** | date-fns | ^4.4.0 |
-| **Market Data** | yahoo-finance2 | ^3.15.3 |
-| **AI** | Groq SDK | ^1.3.0 |
-| **Testing** | Vitest + Playwright | Latest |
+| Category        | Technology           | Version    |
+| --------------- | -------------------- | ---------- |
+| **Framework**   | Next.js (App Router) | 16.2.9     |
+| **Language**    | TypeScript           | ^5         |
+| **UI Library**  | React                | 19.2.4     |
+| **Styling**     | Tailwind CSS         | ^4         |
+| **Animations**  | tw-animate-css       | ^1.4.0     |
+| **Icons**       | Lucide React         | ^1.18.0    |
+| **Charts**      | Recharts             | ^3.8.1     |
+| **Auth**        | NextAuth.js          | v5 beta 31 |
+| **Database**    | PostgreSQL (Neon)    | N/A        |
+| **ORM**         | Prisma               | ^5.22.0    |
+| **Forms**       | React Hook Form      | ^7.78.0    |
+| **Validation**  | Zod                  | ^4.4.3     |
+| **State Mgmt**  | TanStack React Query | ^5.101.0   |
+| **Theme**       | next-themes          | ^0.4.6     |
+| **Toasts**      | sonner               | ^2.0.7     |
+| **Password**    | bcryptjs             | ^3.0.3     |
+| **Dates**       | date-fns             | ^4.4.0     |
+| **Market Data** | yahoo-finance2       | ^3.15.3    |
+| **AI**          | Groq SDK             | ^1.3.0     |
+| **Testing**     | Vitest + Playwright  | Latest     |
 
 ### 6.2 Project Structure
 
@@ -439,71 +440,80 @@ Next.js Server (RSC + API Routes)
 ## 7. API Endpoints
 
 ### 7.1 Authentication
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| POST | `/api/auth/register` | Register new user | No |
+
+| Method   | Endpoint                  | Description                       | Auth   |
+| -------- | ------------------------- | --------------------------------- | ------ |
+| POST     | `/api/auth/register`      | Register new user                 | No     |
 | GET/POST | `/api/auth/[...nextauth]` | NextAuth handler (login, session) | Varies |
 
 ### 7.2 Dashboard
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/dashboard` | Aggregated wealth overview | Yes |
+
+| Method | Endpoint         | Description                | Auth |
+| ------ | ---------------- | -------------------------- | ---- |
+| GET    | `/api/dashboard` | Aggregated wealth overview | Yes  |
 
 ### 7.3 Transactions
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/transactions` | List (paginated, searchable, filterable) | Yes |
-| POST | `/api/transactions` | Create | Yes |
-| PATCH | `/api/transactions/[id]` | Update | Yes |
-| DELETE | `/api/transactions/[id]` | Delete | Yes |
-| GET | `/api/transactions/export` | CSV export | Yes |
-| POST | `/api/transactions/import` | CSV import | Yes |
+
+| Method | Endpoint                   | Description                              | Auth |
+| ------ | -------------------------- | ---------------------------------------- | ---- |
+| GET    | `/api/transactions`        | List (paginated, searchable, filterable) | Yes  |
+| POST   | `/api/transactions`        | Create                                   | Yes  |
+| PATCH  | `/api/transactions/[id]`   | Update                                   | Yes  |
+| DELETE | `/api/transactions/[id]`   | Delete                                   | Yes  |
+| GET    | `/api/transactions/export` | CSV export                               | Yes  |
+| POST   | `/api/transactions/import` | CSV import                               | Yes  |
 
 ### 7.4 Gold
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/gold` | List deposits | Yes |
-| POST | `/api/gold` | Create deposit | Yes |
-| PATCH | `/api/gold/[id]` | Update | Yes |
-| DELETE | `/api/gold/[id]` | Delete | Yes |
-| GET | `/api/gold/price` | Live gold price | Yes |
+
+| Method | Endpoint          | Description     | Auth |
+| ------ | ----------------- | --------------- | ---- |
+| GET    | `/api/gold`       | List deposits   | Yes  |
+| POST   | `/api/gold`       | Create deposit  | Yes  |
+| PATCH  | `/api/gold/[id]`  | Update          | Yes  |
+| DELETE | `/api/gold/[id]`  | Delete          | Yes  |
+| GET    | `/api/gold/price` | Live gold price | Yes  |
 
 ### 7.5 Stocks
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/stocks` | List holdings | Yes |
-| POST | `/api/stocks` | Add stock | Yes |
-| PATCH | `/api/stocks/[id]` | Update | Yes |
-| DELETE | `/api/stocks/[id]` | Delete | Yes |
-| POST | `/api/stocks/update-prices` | Refresh prices | Yes |
+
+| Method | Endpoint                    | Description    | Auth |
+| ------ | --------------------------- | -------------- | ---- |
+| GET    | `/api/stocks`               | List holdings  | Yes  |
+| POST   | `/api/stocks`               | Add stock      | Yes  |
+| PATCH  | `/api/stocks/[id]`          | Update         | Yes  |
+| DELETE | `/api/stocks/[id]`          | Delete         | Yes  |
+| POST   | `/api/stocks/update-prices` | Refresh prices | Yes  |
 
 ### 7.6 Categories
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/categories` | List custom categories | Yes |
-| POST | `/api/categories` | Create custom category | Yes |
-| PATCH | `/api/categories/[id]` | Update | Yes |
-| DELETE | `/api/categories/[id]` | Delete | Yes |
+
+| Method | Endpoint               | Description            | Auth |
+| ------ | ---------------------- | ---------------------- | ---- |
+| GET    | `/api/categories`      | List custom categories | Yes  |
+| POST   | `/api/categories`      | Create custom category | Yes  |
+| PATCH  | `/api/categories/[id]` | Update                 | Yes  |
+| DELETE | `/api/categories/[id]` | Delete                 | Yes  |
 
 ### 7.7 Budgets
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/budgets` | List budgets | Yes |
-| POST | `/api/budgets` | Create/update (upsert) | Yes |
-| PATCH | `/api/budgets/[id]` | Update | Yes |
-| DELETE | `/api/budgets/[id]` | Delete | Yes |
-| GET | `/api/budgets/rollover-history` | Rollover data | Yes |
+
+| Method | Endpoint                        | Description            | Auth |
+| ------ | ------------------------------- | ---------------------- | ---- |
+| GET    | `/api/budgets`                  | List budgets           | Yes  |
+| POST   | `/api/budgets`                  | Create/update (upsert) | Yes  |
+| PATCH  | `/api/budgets/[id]`             | Update                 | Yes  |
+| DELETE | `/api/budgets/[id]`             | Delete                 | Yes  |
+| GET    | `/api/budgets/rollover-history` | Rollover data          | Yes  |
 
 ### 7.8 User Settings
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/user/budget-settings` | Get budget start day | Yes |
-| PATCH | `/api/user/budget-settings` | Update budget start day | Yes |
+
+| Method | Endpoint                    | Description             | Auth |
+| ------ | --------------------------- | ----------------------- | ---- |
+| GET    | `/api/user/budget-settings` | Get budget start day    | Yes  |
+| PATCH  | `/api/user/budget-settings` | Update budget start day | Yes  |
 
 ### 7.9 Cron Jobs
-| Method | Endpoint | Description | Auth |
-|--------|----------|-------------|------|
-| GET | `/api/cron/update-prices` | Update stock prices (all users) | CRON_SECRET |
+
+| Method | Endpoint                  | Description                     | Auth        |
+| ------ | ------------------------- | ------------------------------- | ----------- |
+| GET    | `/api/cron/update-prices` | Update stock prices (all users) | CRON_SECRET |
 
 ---
 
@@ -527,87 +537,94 @@ User (1) ──── (N) Session (NextAuth)
 ### 8.2 Core Models
 
 **User**
-| Field | Type | Notes |
-|-------|------|-------|
-| id | String (cuid) | PK |
-| name | String? | Display name |
-| email | String (unique) | Login identifier |
-| password | String? | bcrypt hashed |
-| budgetStartDay | Int (default: 1) | 1-28 |
+
+| Field            | Type                    | Notes                                                                                         |
+| ---------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| id               | String (cuid)           | PK                                                                                            |
+| name             | String?                 | Display name                                                                                  |
+| email            | String (unique)         | Login identifier                                                                              |
+| password         | String?                 | bcrypt hashed                                                                                 |
+| budgetStartDay   | Int (default: 1)        | 1-28                                                                                          |
 | carryOverEnabled | Boolean (default: true) | Global switch: roll unused budget into the next month (budget-only; never affects net wealth) |
 
 **Transaction**
-| Field | Type | Notes |
-|-------|------|-------|
-| id | String (cuid) | PK |
-| type | Enum (INCOME/EXPENSE) | |
-| category | String | Predefined or custom |
-| amount | Float | In IDR |
-| description | String | User-provided |
-| date | DateTime | Transaction date |
-| userId | String | FK → User |
+
+| Field       | Type                  | Notes                |
+| ----------- | --------------------- | -------------------- |
+| id          | String (cuid)         | PK                   |
+| type        | Enum (INCOME/EXPENSE) |                      |
+| category    | String                | Predefined or custom |
+| amount      | Float                 | In IDR               |
+| description | String                | User-provided        |
+| date        | DateTime              | Transaction date     |
+| userId      | String                | FK → User            |
 
 **GoldDeposit**
-| Field | Type | Notes |
-|-------|------|-------|
-| id | String (cuid) | PK |
-| type | Enum (BUY/SELL) | |
-| weightGram | Float | Gold weight |
-| pricePerGram | Float | Price per gram |
-| totalAmount | Float | weightGram × pricePerGram |
-| date | DateTime | |
-| notes | String? | Optional |
-| userId | String | FK → User |
+
+| Field        | Type            | Notes                     |
+| ------------ | --------------- | ------------------------- |
+| id           | String (cuid)   | PK                        |
+| type         | Enum (BUY/SELL) |                           |
+| weightGram   | Float           | Gold weight               |
+| pricePerGram | Float           | Price per gram            |
+| totalAmount  | Float           | weightGram × pricePerGram |
+| date         | DateTime        |                           |
+| notes        | String?         | Optional                  |
+| userId       | String          | FK → User                 |
 
 **Stock**
-| Field | Type | Notes |
-|-------|------|-------|
-| id | String (cuid) | PK |
-| symbol | String | e.g., BBCA, ANTM |
-| name | String | Company name |
-| quantity | Int | Number of shares |
-| buyPrice | Float | Purchase price per share |
-| currentPrice | Float? | Latest market price (cached) |
-| lastPriceUpdated | DateTime? | When price was last fetched |
-| date | DateTime | Purchase date |
-| notes | String? | Optional |
-| userId | String | FK → User |
+
+| Field            | Type          | Notes                        |
+| ---------------- | ------------- | ---------------------------- |
+| id               | String (cuid) | PK                           |
+| symbol           | String        | e.g., BBCA, ANTM             |
+| name             | String        | Company name                 |
+| quantity         | Int           | Number of shares             |
+| buyPrice         | Float         | Purchase price per share     |
+| currentPrice     | Float?        | Latest market price (cached) |
+| lastPriceUpdated | DateTime?     | When price was last fetched  |
+| date             | DateTime      | Purchase date                |
+| notes            | String?       | Optional                     |
+| userId           | String        | FK → User                    |
 
 **Budget**
-| Field | Type | Notes |
-|-------|------|-------|
-| id | String (cuid) | PK |
-| categoryName | String | Expense category |
-| amount | Float | Budget limit |
-| month | String | Format: "YYYY-MM" |
-| rolloverCap | Float? | Optional maximum carry-over |
-| userId | String | FK → User |
+
+| Field        | Type          | Notes                       |
+| ------------ | ------------- | --------------------------- |
+| id           | String (cuid) | PK                          |
+| categoryName | String        | Expense category            |
+| amount       | Float         | Budget limit                |
+| month        | String        | Format: "YYYY-MM"           |
+| rolloverCap  | Float?        | Optional maximum carry-over |
+| userId       | String        | FK → User                   |
 
 **MonthlyAnalysis**
-| Field | Type | Notes |
-|-------|------|-------|
-| id | String (cuid) | PK |
-| month | String | "YYYY-MM" |
-| summary | String | AI-generated Markdown |
-| totalIncome | Float | |
-| totalExpenses | Float | |
-| netSavings | Float | |
-| savingsRate | Float | Percentage |
-| topCategory | String? | Top spending category |
-| stockValue | Float? | End-of-month portfolio value |
-| goldValue | Float? | End-of-month gold value |
-| rawData | String | JSON snapshot of underlying data |
-| userId | String | FK → User |
+
+| Field         | Type          | Notes                            |
+| ------------- | ------------- | -------------------------------- |
+| id            | String (cuid) | PK                               |
+| month         | String        | "YYYY-MM"                        |
+| summary       | String        | AI-generated Markdown            |
+| totalIncome   | Float         |                                  |
+| totalExpenses | Float         |                                  |
+| netSavings    | Float         |                                  |
+| savingsRate   | Float         | Percentage                       |
+| topCategory   | String?       | Top spending category            |
+| stockValue    | Float?        | End-of-month portfolio value     |
+| goldValue     | Float?        | End-of-month gold value          |
+| rawData       | String        | JSON snapshot of underlying data |
+| userId        | String        | FK → User                        |
 
 **Category**
-| Field | Type | Notes |
-|-------|------|-------|
-| id | String (cuid) | PK |
-| name | String | Category name |
-| type | String | "INCOME" or "EXPENSE" |
-| color | String (default: "#6366f1") | Hex color |
-| ruleType | Enum? | NEED/WANT/SAVINGS |
-| userId | String | FK → User |
+
+| Field    | Type                        | Notes                 |
+| -------- | --------------------------- | --------------------- |
+| id       | String (cuid)               | PK                    |
+| name     | String                      | Category name         |
+| type     | String                      | "INCOME" or "EXPENSE" |
+| color    | String (default: "#6366f1") | Hex color             |
+| ruleType | Enum?                       | NEED/WANT/SAVINGS     |
+| userId   | String                      | FK → User             |
 
 ---
 
@@ -645,22 +662,23 @@ User (1) ──── (N) Session (NextAuth)
 
 ### 9.3 Navigation Structure
 
-| Nav Item | Icon | Route |
-|----------|------|-------|
-| Dashboard | LayoutDashboard | /dashboard |
-| Transactions | ArrowLeftRight | /transactions |
-| Gold | CircleDollarSign | /gold |
-| Stocks | TrendingUp | /stocks |
-| Budgets | PiggyBank | /budgets |
-| Savings | Wallet | /savings |
-| Reports | BarChart3 | /reports |
-| Analysis | Sparkles | /analysis |
-| Recurring | Repeat | /recurring |
-| Settings | Settings | /settings |
+| Nav Item     | Icon             | Route         |
+| ------------ | ---------------- | ------------- |
+| Dashboard    | LayoutDashboard  | /dashboard    |
+| Transactions | ArrowLeftRight   | /transactions |
+| Gold         | CircleDollarSign | /gold         |
+| Stocks       | TrendingUp       | /stocks       |
+| Budgets      | PiggyBank        | /budgets      |
+| Savings      | Wallet           | /savings      |
+| Reports      | BarChart3        | /reports      |
+| Analysis     | Sparkles         | /analysis     |
+| Recurring    | Repeat           | /recurring    |
+| Settings     | Settings         | /settings     |
 
 ### 9.4 Component States
 
 Every data-driven component supports these states:
+
 - **Loading:** Skeleton placeholders matching final layout
 - **Empty:** Informational message with CTA to add data
 - **Error:** Error boundary with retry option
@@ -669,11 +687,11 @@ Every data-driven component supports these states:
 
 ### 9.5 Responsive Breakpoints
 
-| Breakpoint | Target | Layout |
-|------------|--------|--------|
-| < 768px | Mobile | Hamburger menu, stacked cards, full-width |
-| 768-1024px | Tablet | Collapsed sidebar, 2-column grid |
-| 1024px+ | Desktop | Expanded sidebar, 3-column grid |
+| Breakpoint | Target  | Layout                                    |
+| ---------- | ------- | ----------------------------------------- |
+| < 768px    | Mobile  | Hamburger menu, stacked cards, full-width |
+| 768-1024px | Tablet  | Collapsed sidebar, 2-column grid          |
+| 1024px+    | Desktop | Expanded sidebar, 3-column grid           |
 
 ---
 
@@ -713,6 +731,7 @@ Every data-driven component supports these states:
 ## 11. Future Roadmap
 
 ### Phase 2 (Short-term)
+
 - [ ] **Bank Account Reconciliation** — Link bank accounts via Plaid/connect
 - [ ] **Goal Tracking** — Set savings goals with progress tracking
 - [ ] **Multi-currency Support** — Track expenses in different currencies
@@ -721,6 +740,7 @@ Every data-driven component supports these states:
 - [ ] **Push Notifications** — Budget alerts, price drops, bill reminders
 
 ### Phase 3 (Medium-term)
+
 - [ ] **Investment Analytics** — Portfolio performance, risk metrics, dividend tracking
 - [ ] **Tax Reporting** — Generate tax reports (PPh, capital gains)
 - [ ] **Collaborative Budgeting** — Family/shared budgets
@@ -729,6 +749,7 @@ Every data-driven component supports these states:
 - [ ] **OAuth Integration** — Google/GitHub sign-in
 
 ### Phase 4 (Long-term)
+
 - [ ] **AI Financial Advisor** — Personalized recommendations based on spending patterns
 - [ ] **Market Alerts** — Price targets, portfolio rebalancing notifications
 - [ ] **Bill Pay Integration** — Automated bill payments
@@ -739,20 +760,24 @@ Every data-driven component supports these states:
 
 ## 12. Screenshots
 
-> *Note: Screenshots are to be captured from the running application. Below are descriptions of each page for the PRD review. When running the app locally, navigate to each page and capture full-page screenshots.*
+> _Note: Screenshots are to be captured from the running application. Below are descriptions of each page for the PRD review. When running the app locally, navigate to each page and capture full-page screenshots._
 
 ### 12.1 Login Page (`/login`)
+
 **Description:** Clean, centered login form with email and password fields. "Sign in to your account" heading with link to registration page. Brand name "GrandWealth" displayed prominently. Light/dark themed background.
 
 **To capture:** Navigate to `http://localhost:3001/login`, take full-page screenshot.
 
 ### 12.2 Registration Page (`/register`)
+
 **Description:** Registration form with name, email, and password fields. Links to login for existing users. Same aesthetic as login page.
 
 **To capture:** Navigate to `http://localhost:3001/register`, take full-page screenshot.
 
 ### 12.3 Dashboard (`/dashboard`)
+
 **Description:** Main wealth overview showing:
+
 - **Top row:** Total Net Wealth card, Income/Expense summary, Gold snapshot, Stocks snapshot
 - **Middle:** Monthly Cash Flow line chart (left), Wealth Breakdown pie chart (right)
 - **Bottom:** Budget Summary card, Recent Transactions list, Quick Actions buttons
@@ -760,7 +785,9 @@ Every data-driven component supports these states:
 **To capture:** Log in, navigate to `/dashboard`, take full-page screenshot.
 
 ### 12.4 Transactions (`/transactions`)
+
 **Description:** Transaction list page with:
+
 - Search bar and type filter (All/Income/Expense)
 - Paginated list of transactions with type badges, categories, amounts, and dates
 - Add Transaction button opens dialog form
@@ -769,7 +796,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/transactions`, take full-page screenshot.
 
 ### 12.5 Gold (`/gold`)
+
 **Description:** Gold investment page with:
+
 - Summary cards: Total weight (g), Total invested, Avg price/gram, Current market price
 - Portfolio value and P&L display
 - Add Buy/Sell button opens dialog form
@@ -778,7 +807,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/gold`, take full-page screenshot.
 
 ### 12.6 Stocks (`/stocks`)
+
 **Description:** Stock portfolio with:
+
 - Summary cards: Total stocks, Total shares, Total invested, Market value
 - Portfolio value and P&L with percentage change
 - Refresh Prices button
@@ -788,7 +819,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/stocks`, take full-page screenshot.
 
 ### 12.7 Budgets (`/budgets`)
+
 **Description:** Budget management page with:
+
 - Month selector (dropdown with last 12 months)
 - Budget allocation pie chart
 - Budget list with progress bars (green/amber/red)
@@ -800,7 +833,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/budgets`, take full-page screenshot.
 
 ### 12.8 Savings (`/savings`)
+
 **Description:** Bank savings tracking page with:
+
 - Total saved summary card
 - Deposit/Withdrawal list with account names
 - Add Deposit/Withdrawal dialog
@@ -808,7 +843,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/savings`, take full-page screenshot.
 
 ### 12.9 Reports (`/reports`)
+
 **Description:** Financial reports page with:
+
 - Monthly Bar Chart (income vs expenses)
 - Category Pie Chart (spending breakdown)
 - Date range filter
@@ -817,7 +854,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/reports`, take full-page screenshot.
 
 ### 12.10 Analysis (`/analysis`)
+
 **Description:** AI-powered monthly analysis page with:
+
 - Month selector
 - AI-generated Markdown summary (from Groq)
 - Key metrics: Income, Expenses, Savings Rate, Top Category
@@ -826,7 +865,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/analysis`, take full-page screenshot.
 
 ### 12.11 Recurring (`/recurring`)
+
 **Description:** Recurring transactions page with:
+
 - List of recurring transactions with frequency badges
 - Active/inactive toggle
 - Add Recurring dialog with WEEKLY/MONTHLY/YEARLY options
@@ -834,7 +875,9 @@ Every data-driven component supports these states:
 **To capture:** Navigate to `/recurring`, take full-page screenshot.
 
 ### 12.12 Settings (`/settings`)
+
 **Description:** User settings page with:
+
 - Account Info card (name, email)
 - Budget Cycle card (start day selector 1-28)
 - Theme Toggle (Light/Dark/System)
@@ -864,18 +907,18 @@ GROQ_API_KEY="gsk_..."                     # Groq AI API key
 
 ### C. Package Scripts
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start dev server |
-| `npm run build` | Build for production |
-| `npm run test` | Run unit tests (Vitest) |
-| `npm run test:e2e` | Run E2E tests (Playwright) |
-| `npm run lint` | Lint code (ESLint) |
-| `npm run prisma:generate` | Generate Prisma client |
-| `npm run prisma:migrate` | Run database migrations |
-| `npm run prisma:seed` | Seed sample data |
+| Script                    | Description                |
+| ------------------------- | -------------------------- |
+| `npm run dev`             | Start dev server           |
+| `npm run build`           | Build for production       |
+| `npm run test`            | Run unit tests (Vitest)    |
+| `npm run test:e2e`        | Run E2E tests (Playwright) |
+| `npm run lint`            | Lint code (ESLint)         |
+| `npm run prisma:generate` | Generate Prisma client     |
+| `npm run prisma:migrate`  | Run database migrations    |
+| `npm run prisma:seed`     | Seed sample data           |
 
 ---
 
-*Document prepared by Buffy AI | Freebuff*  
-*Generated based on comprehensive codebase analysis of GrandWealth v0.1.0*
+_Document prepared by Buffy AI | Freebuff_  
+_Generated based on comprehensive codebase analysis of GrandWealth v0.1.0_

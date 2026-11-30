@@ -144,9 +144,7 @@ describe("POST /api/budgets/ai-plan (Pro+/admin only)", () => {
   })
 
   it("surfaces a BudgetAiError with its HTTP status", async () => {
-    mocks.generate.mockRejectedValue(
-      new mocks.BudgetAiError("No expenses found in Aug 2026", 400),
-    )
+    mocks.generate.mockRejectedValue(new mocks.BudgetAiError("No expenses found in Aug 2026", 400))
 
     const res = await POST(post({ month: "2026-09" }))
     const body = await res.json()

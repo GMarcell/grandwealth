@@ -6,7 +6,6 @@ import { fetchStockPrices } from "@/lib/prices"
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string) {
-
   try {
     const stocks = await prisma.stock.findMany({
       where: { userId: userId },
@@ -48,14 +47,15 @@ async function POST_handler(userId: string) {
           count: 0,
           total: stocks.length,
         },
-        { status: 502 }
+        { status: 502 },
       )
     }
 
     const response: Record<string, unknown> = {
-      message: updatedCount === stocks.length
-        ? "Stock prices updated"
-        : `Partially updated: ${updatedCount}/${stocks.length} stocks`,
+      message:
+        updatedCount === stocks.length
+          ? "Stock prices updated"
+          : `Partially updated: ${updatedCount}/${stocks.length} stocks`,
       count: updatedCount,
       total: stocks.length,
       updatedAt: now.toISOString(),
@@ -68,9 +68,6 @@ async function POST_handler(userId: string) {
     return NextResponse.json(response)
   } catch (error) {
     console.error("Update stock prices error:", error)
-    return NextResponse.json(
-      { error: "Failed to update stock prices" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update stock prices" }, { status: 500 })
   }
 }

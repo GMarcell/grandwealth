@@ -2,13 +2,7 @@
 
 import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  Loader2,
-  HandCoins,
-} from "lucide-react"
+import { Plus, Pencil, Trash2, Loader2, HandCoins } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { confirmDialog } from "@/components/ui/confirm-dialog"
@@ -137,10 +131,10 @@ export function DividendsPanel() {
         date: new Date(form.date).toISOString(),
         notes: form.notes || undefined,
       }
-      return apiMutate(
-        editing ? `/api/dividends/${editing.id}` : "/api/dividends",
-        { method: editing ? "PATCH" : "POST", body: payload },
-      )
+      return apiMutate(editing ? `/api/dividends/${editing.id}` : "/api/dividends", {
+        method: editing ? "PATCH" : "POST",
+        body: payload,
+      })
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["dividends"] })
@@ -153,12 +147,12 @@ export function DividendsPanel() {
       )
       resetForm()
     },
-    onError: (err) => setSubmitError(err instanceof Error ? err.message : "Failed to save dividend"),
+    onError: (err) =>
+      setSubmitError(err instanceof Error ? err.message : "Failed to save dividend"),
   })
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) =>
-      apiMutate(`/api/dividends/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => apiMutate(`/api/dividends/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["dividends"] })
       toast[isQueuedResult(result) ? "info" : "success"](
@@ -187,7 +181,12 @@ export function DividendsPanel() {
           </div>
           <Dialog open={isOpen} onOpenChange={(o) => !o && resetForm()}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" onClick={resetForm} disabled={stocks.length === 0}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={resetForm}
+                disabled={stocks.length === 0}
+              >
                 <Plus className="h-4 w-4 mr-1" />
                 Add Dividend
               </Button>
@@ -298,7 +297,9 @@ export function DividendsPanel() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">
                         {d.symbol}
-                        {d.notes && <span className="text-muted-foreground font-normal"> · {d.notes}</span>}
+                        {d.notes && (
+                          <span className="text-muted-foreground font-normal"> · {d.notes}</span>
+                        )}
                       </p>
                       <p className="text-xs text-muted-foreground">{formatDate(d.date)}</p>
                     </div>
@@ -307,7 +308,13 @@ export function DividendsPanel() {
                     <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mr-1">
                       +{formatIDR(d.amount)}
                     </span>
-                    <Button variant="ghost" size="icon-sm" onClick={() => openEdit(d)} className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity" aria-label="Edit dividend">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => openEdit(d)}
+                      className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+                      aria-label="Edit dividend"
+                    >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button

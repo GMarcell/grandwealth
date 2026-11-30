@@ -31,10 +31,7 @@ export interface IdempotencyOutcome {
  *
  * Call `recordIdempotencyKey` once the write has actually succeeded.
  */
-export async function checkIdempotency(
-  req: Request,
-  userId: string,
-): Promise<IdempotencyOutcome> {
+export async function checkIdempotency(req: Request, userId: string): Promise<IdempotencyOutcome> {
   const key = req.headers.get(IDEMPOTENCY_HEADER)?.trim()
   if (!key) return { duplicate: false }
 
@@ -70,10 +67,7 @@ export async function checkIdempotency(
  * skipped. Tolerates the unique-constraint race where the key was inserted
  * concurrently by another replay.
  */
-export async function recordIdempotencyKey(
-  req: Request,
-  userId: string,
-): Promise<void> {
+export async function recordIdempotencyKey(req: Request, userId: string): Promise<void> {
   const key = req.headers.get(IDEMPOTENCY_HEADER)?.trim()
   if (!key) return
 

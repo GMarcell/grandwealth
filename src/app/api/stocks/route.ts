@@ -11,7 +11,6 @@ import type { Prisma } from "@prisma/client"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`stocks-get:${getRateLimitKey(req, userId)}`, {
     limit: 60,
     windowMs: 60_000,
@@ -53,8 +52,9 @@ async function GET_handler(userId: string, req: Request) {
         currentPrice: s.currentPrice,
         lastPriceUpdated: s.lastPriceUpdated?.toISOString() ?? null,
         date: s.date.toISOString(),
+        alreadyOwned: s.alreadyOwned,
         notes: s.notes,
-      }))
+      })),
     )
   }
 
@@ -77,6 +77,7 @@ async function GET_handler(userId: string, req: Request) {
     currentPrice: s.currentPrice,
     lastPriceUpdated: s.lastPriceUpdated?.toISOString() ?? null,
     date: s.date.toISOString(),
+    alreadyOwned: s.alreadyOwned,
     notes: s.notes,
   }))
 
@@ -86,7 +87,6 @@ async function GET_handler(userId: string, req: Request) {
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`stocks:${userId}`, {
     limit: 20,
     windowMs: 60_000,
@@ -103,7 +103,7 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createStockSchema)
     if ("error" in parsed) return parsed.error
 
-    const { name, quantity, buyPrice, date, notes } = parsed.data
+    const { name, quantity, buyPrice, date, alreadyOwned, notes } = parsed.data
     // Normalize symbol: strip .JK suffix if present (e.g., "ANTM.JK" → "ANTM")
     const symbol = parsed.data.symbol.toUpperCase().replace(/\.JK$/, "")
 
@@ -115,6 +115,7 @@ async function POST_handler(userId: string, req: Request) {
         quantity,
         buyPrice,
         date: date ? new Date(date) : new Date(),
+        alreadyOwned: alreadyOwned ?? false,
         notes: notes ?? null,
         userId: userId,
       },
@@ -154,16 +155,13 @@ async function POST_handler(userId: string, req: Request) {
         currentPrice,
         lastPriceUpdated: lastPriceUpdated?.toISOString() ?? null,
         date: stock.date.toISOString(),
+        alreadyOwned: stock.alreadyOwned,
         notes: stock.notes,
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create stock error:", error)
-    return NextResponse.json(
-      { error: "Failed to create stock" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create stock" }, { status: 500 })
   }
 }
-

@@ -44,10 +44,7 @@ describe("computeMonthlyBalanceChain", () => {
   })
 
   it("starts from the opening balance", () => {
-    const chain = computeMonthlyBalanceChain(
-      [month("Jul 2026", 100_000, 20_000)],
-      -30_000,
-    )
+    const chain = computeMonthlyBalanceChain([month("Jul 2026", 100_000, 20_000)], -30_000)
 
     expect(chain[0].carryIn).toBe(-30_000)
     expect(chain[0].balance).toBe(50_000)

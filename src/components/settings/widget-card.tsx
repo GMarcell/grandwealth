@@ -3,13 +3,7 @@
 import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { Smartphone, Copy, Check, Trash2, Plus, Loader2 } from "lucide-react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { confirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
@@ -98,8 +92,7 @@ export function WidgetCard() {
     }
   }
 
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : ""
+  const origin = typeof window !== "undefined" ? window.location.origin : ""
 
   return (
     <Card>
@@ -109,9 +102,8 @@ export function WidgetCard() {
           Phone Widget
         </CardTitle>
         <CardDescription>
-          Add a home-screen widget showing your net cash flow, remaining budget,
-          and net worth. Generate a read-only token and paste it into your widget
-          app.
+          Add a home-screen widget showing your net cash flow, remaining budget, and net worth.
+          Generate a read-only token and paste it into your widget app.
         </CardDescription>
         {!subscription?.isPro && (
           <Badge variant="secondary" className="w-fit">
@@ -135,11 +127,7 @@ export function WidgetCard() {
                 onClick={copyToken}
                 aria-label="Copy widget token"
               >
-                {copied ? (
-                  <Check className="h-4 w-4" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
           </div>
@@ -172,30 +160,21 @@ export function WidgetCard() {
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading tokens…</p>
         ) : (data?.tokens?.length ?? 0) === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No widget tokens yet.
-          </p>
+          <p className="text-sm text-muted-foreground">No widget tokens yet.</p>
         ) : (
           <div className="space-y-2">
             {data!.tokens.map((t) => (
-              <div
-                key={t.id}
-                className="flex items-center justify-between rounded-lg border p-3"
-              >
+              <div key={t.id} className="flex items-center justify-between rounded-lg border p-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">
-                      {t.label}
-                    </span>
+                    <span className="truncate text-sm font-medium">{t.label}</span>
                     <Badge variant="outline" className="font-mono text-[10px]">
                       {t.prefix}…
                     </Badge>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Created {formatDate(t.createdAt)}
-                    {t.lastUsedAt
-                      ? ` · Last used ${formatDate(t.lastUsedAt)}`
-                      : " · Never used"}
+                    {t.lastUsedAt ? ` · Last used ${formatDate(t.lastUsedAt)}` : " · Never used"}
                   </p>
                 </div>
                 <Button
@@ -205,8 +184,7 @@ export function WidgetCard() {
                     if (
                       await confirmDialog({
                         title: `Revoke "${t.label}"?`,
-                        description:
-                          "The widget using this token stops working immediately.",
+                        description: "The widget using this token stops working immediately.",
                         confirmLabel: "Revoke",
                       })
                     ) {
@@ -223,9 +201,7 @@ export function WidgetCard() {
         )}
 
         <details className="rounded-lg border p-3 text-sm">
-          <summary className="cursor-pointer font-medium">
-            How to set up the widget
-          </summary>
+          <summary className="cursor-pointer font-medium">How to set up the widget</summary>
           <div className="mt-3 space-y-3 text-muted-foreground">
             <div>
               <p className="font-medium text-foreground">iOS (Scriptable)</p>
@@ -242,9 +218,7 @@ export function WidgetCard() {
               </p>
             </div>
             <div>
-              <p className="font-medium text-foreground">
-                Android (KWGT / Tasker)
-              </p>
+              <p className="font-medium text-foreground">Android (KWGT / Tasker)</p>
               <p className="mt-1">
                 Use an HTTP request action to the same URL with the{" "}
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">

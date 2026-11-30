@@ -43,9 +43,7 @@ const MonthlyBarChart = dynamic(
   () => import("@/components/charts/reports-charts").then((m) => m.MonthlyBarChart),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-80 bg-muted/30 rounded-lg animate-pulse" />
-    ),
+    loading: () => <div className="h-80 bg-muted/30 rounded-lg animate-pulse" />,
   },
 )
 
@@ -53,9 +51,7 @@ const CategoryPieChart = dynamic(
   () => import("@/components/charts/reports-charts").then((m) => m.CategoryPieChart),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-64 bg-muted/30 rounded-lg animate-pulse" />
-    ),
+    loading: () => <div className="h-64 bg-muted/30 rounded-lg animate-pulse" />,
   },
 )
 
@@ -89,8 +85,6 @@ interface ReportData {
     expenseTotal: number
   }
 }
-
-
 
 function ReportSkeleton() {
   return (
@@ -164,7 +158,12 @@ export default function ReportsPage() {
               <SelectItem value="24">Last 24 months</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={() => refetch()} className="w-full sm:w-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            className="w-full sm:w-auto"
+          >
             <Loader2 className="h-4 w-4 mr-1" />
             Refresh
           </Button>
@@ -233,11 +232,13 @@ export default function ReportsPage() {
             <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${
-              (data?.summary.netCashflow ?? 0) >= 0
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-red-600 dark:text-red-400"
-            }`}>
+            <div
+              className={`text-2xl font-bold ${
+                (data?.summary.netCashflow ?? 0) >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-red-600 dark:text-red-400"
+              }`}
+            >
               {formatCompactIDR(data?.summary.netCashflow ?? 0)}
             </div>
             <Badge
@@ -255,16 +256,16 @@ export default function ReportsPage() {
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${
-              (data?.summary.avgMonthlyNet ?? 0) >= 0
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-red-600 dark:text-red-400"
-            }`}>
+            <div
+              className={`text-2xl font-bold ${
+                (data?.summary.avgMonthlyNet ?? 0) >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-red-600 dark:text-red-400"
+              }`}
+            >
               {formatCompactIDR(data?.summary.avgMonthlyNet ?? 0)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Average per month
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">Average per month</p>
           </CardContent>
         </Card>
       </div>
@@ -300,18 +301,14 @@ export default function ReportsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left font-medium text-muted-foreground py-2 pr-4">
-                      Month
-                    </th>
+                    <th className="text-left font-medium text-muted-foreground py-2 pr-4">Month</th>
                     <th className="text-right font-medium text-muted-foreground py-2 px-2">
                       Income
                     </th>
                     <th className="text-right font-medium text-muted-foreground py-2 px-2">
                       Expenses
                     </th>
-                    <th className="text-right font-medium text-muted-foreground py-2 px-2">
-                      Net
-                    </th>
+                    <th className="text-right font-medium text-muted-foreground py-2 px-2">Net</th>
                     <th className="text-right font-medium text-muted-foreground py-2 pl-2">
                       Transactions
                     </th>
@@ -327,12 +324,15 @@ export default function ReportsPage() {
                       <td className="py-2.5 px-2 text-right text-red-600 dark:text-red-400">
                         {formatIDR(m.expenses)}
                       </td>
-                      <td className={`py-2.5 px-2 text-right font-medium ${
-                        m.net >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-red-600 dark:text-red-400"
-                      }`}>
-                        {m.net >= 0 ? "+" : ""}{formatIDR(m.net)}
+                      <td
+                        className={`py-2.5 px-2 text-right font-medium ${
+                          m.net >= 0
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-red-600 dark:text-red-400"
+                        }`}
+                      >
+                        {m.net >= 0 ? "+" : ""}
+                        {formatIDR(m.net)}
                       </td>
                       <td className="py-2.5 pl-2 text-right text-muted-foreground">
                         {m.transactionCount}

@@ -15,7 +15,6 @@ const BATCH_SIZE = 1_000
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   const encoder = new TextEncoder()
 
   const stream = new ReadableStream<Uint8Array>({

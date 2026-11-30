@@ -78,15 +78,9 @@ export async function exportReportExcel(data: ReportExportData): Promise<void> {
       Expenses: m.expenses,
       Net: m.net,
       Transactions: m.transactionCount,
-    }))
+    })),
   )
-  wsMonthly["!cols"] = [
-    { wch: 16 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 14 },
-  ]
+  wsMonthly["!cols"] = [{ wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 14 }]
   XLSX.utils.book_append_sheet(wb, wsMonthly, "Monthly Breakdown")
 
   // Category breakdown sheets
@@ -94,7 +88,7 @@ export async function exportReportExcel(data: ReportExportData): Promise<void> {
     data.categoryBreakdown.expense.map((c) => ({
       Category: c.category.replace("_", " "),
       Amount: c.total,
-    }))
+    })),
   )
   wsExpense["!cols"] = [{ wch: 24 }, { wch: 18 }]
   XLSX.utils.book_append_sheet(wb, wsExpense, "Expenses by Category")
@@ -103,7 +97,7 @@ export async function exportReportExcel(data: ReportExportData): Promise<void> {
     data.categoryBreakdown.income.map((c) => ({
       Category: c.category.replace("_", " "),
       Amount: c.total,
-    }))
+    })),
   )
   wsIncome["!cols"] = [{ wch: 24 }, { wch: 18 }]
   XLSX.utils.book_append_sheet(wb, wsIncome, "Income by Category")
@@ -113,7 +107,7 @@ export async function exportReportExcel(data: ReportExportData): Promise<void> {
     new Blob([out], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     }),
-    `grandwealth-report-${fileStamp()}.xlsx`
+    `grandwealth-report-${fileStamp()}.xlsx`,
   )
 }
 
@@ -146,26 +140,31 @@ export async function exportReportPdf(data: ReportExportData): Promise<void> {
     color: INDIGO,
   })
   y -= 26
-  page.drawText(`Generated ${new Date().toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}`, {
-    x: MARGIN,
-    y,
-    size: 10,
-    font,
-    color: GRAY,
-  })
+  page.drawText(
+    `Generated ${new Date().toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}`,
+    {
+      x: MARGIN,
+      y,
+      size: 10,
+      font,
+      color: GRAY,
+    },
+  )
   y -= 16
-  page.drawText(`Period: last ${data.summary.monthsInRange} months · ${data.summary.totalTransactions} transactions`, {
-    x: MARGIN,
-    y,
-    size: 10,
-    font,
-    color: GRAY,
-  })
+  page.drawText(
+    `Period: last ${data.summary.monthsInRange} months · ${data.summary.totalTransactions} transactions`,
+    {
+      x: MARGIN,
+      y,
+      size: 10,
+      font,
+      color: GRAY,
+    },
+  )
 
   y -= 40
 
-  const fmt = (v: number) =>
-    "Rp " + Math.round(v).toLocaleString("id-ID")
+  const fmt = (v: number) => "Rp " + Math.round(v).toLocaleString("id-ID")
 
   // Key stats
   const stats: Array<[string, string, typeof DARK]> = [
@@ -185,7 +184,7 @@ export async function exportReportPdf(data: ReportExportData): Promise<void> {
     page.drawText(value, { x, y: yy - 16, size: 13, font: bold, color })
   })
 
-  y -= stats.length / 2 * 52 + 24
+  y -= (stats.length / 2) * 52 + 24
 
   // Monthly breakdown table
   page.drawText("Monthly Breakdown", {
@@ -204,8 +203,7 @@ export async function exportReportPdf(data: ReportExportData): Promise<void> {
     { label: "Net", width: 130, align: "right" as const },
   ]
 
-  const colX = (i: number) =>
-    MARGIN + cols.slice(0, i).reduce((sum, c) => sum + c.width, 0)
+  const colX = (i: number) => MARGIN + cols.slice(0, i).reduce((sum, c) => sum + c.width, 0)
 
   // Header row
   cols.forEach((c, i) => {
@@ -241,14 +239,17 @@ export async function exportReportPdf(data: ReportExportData): Promise<void> {
   }
 
   y -= 28
-  page.drawText(
-    "Category breakdowns are available in the Excel export.",
-    { x: MARGIN, y, size: 9, font, color: GRAY }
-  )
+  page.drawText("Category breakdowns are available in the Excel export.", {
+    x: MARGIN,
+    y,
+    size: 9,
+    font,
+    color: GRAY,
+  })
 
   const bytes = await doc.save()
   downloadBlob(
     new Blob([bytes as unknown as ArrayBuffer], { type: "application/pdf" }),
-    `grandwealth-report-${fileStamp()}.pdf`
+    `grandwealth-report-${fileStamp()}.pdf`,
   )
 }

@@ -8,7 +8,6 @@ import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`recurring-get:${getRateLimitKey(req, userId)}`, {
     limit: 60,
     windowMs: 60_000,
@@ -37,14 +36,13 @@ async function GET_handler(userId: string, req: Request) {
       active: r.active,
       savingsGoalId: r.savingsGoalId,
       savingsGoalName: r.savingsGoal?.name ?? null,
-    }))
+    })),
   )
 }
 
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`recurring:${userId}`, {
     limit: 20,
     windowMs: 60_000,
@@ -60,7 +58,17 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createRecurringSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, category, amount, description, frequency, startDate, endDate, nextDate, savingsGoalId } = parsed.data
+    const {
+      type,
+      category,
+      amount,
+      description,
+      frequency,
+      startDate,
+      endDate,
+      nextDate,
+      savingsGoalId,
+    } = parsed.data
 
     // Verify the linked goal belongs to the user when one is provided.
     if (savingsGoalId) {
@@ -103,13 +111,10 @@ async function POST_handler(userId: string, req: Request) {
         savingsGoalId: recurring.savingsGoalId,
         savingsGoalName: recurring.savingsGoal?.name ?? null,
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error("Create recurring error:", error)
-    return NextResponse.json(
-      { error: "Failed to create recurring transaction" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create recurring transaction" }, { status: 500 })
   }
 }

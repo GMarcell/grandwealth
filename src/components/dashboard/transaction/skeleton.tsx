@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function TransactionSkeleton() {
   return (
@@ -12,5 +12,5 @@ export default function TransactionSkeleton() {
       </div>
       <Skeleton className="h-4 w-20" />
     </div>
-  );
+  )
 }

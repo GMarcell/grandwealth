@@ -72,9 +72,7 @@ describe("requireProUser", () => {
 
   it("returns the user id for an active Pro account", async () => {
     mockAuth.mockResolvedValue({ user: { id: "user-1" } })
-    mockFindUnique.mockResolvedValue(
-      access({ plan: "PRO", subscriptionStatus: "ACTIVE" }),
-    )
+    mockFindUnique.mockResolvedValue(access({ plan: "PRO", subscriptionStatus: "ACTIVE" }))
 
     expect(await requireProUser()).toBe("user-1")
   })
@@ -115,9 +113,7 @@ describe("requireAdminOrProPlusUser", () => {
 
   it("returns 403 for a regular Pro account (Pro is not enough)", async () => {
     mockAuth.mockResolvedValue({ user: { id: "user-1" } })
-    mockFindUnique.mockResolvedValue(
-      access({ plan: "PRO", subscriptionStatus: "ACTIVE" }),
-    )
+    mockFindUnique.mockResolvedValue(access({ plan: "PRO", subscriptionStatus: "ACTIVE" }))
 
     expect(statusOf(await requireAdminOrProPlusUser())).toBe(403)
   })
@@ -131,9 +127,7 @@ describe("requireAdminOrProPlusUser", () => {
 
   it("returns the user id for an active Pro+ account", async () => {
     mockAuth.mockResolvedValue({ user: { id: "user-1" } })
-    mockFindUnique.mockResolvedValue(
-      access({ plan: "PRO_PLUS", subscriptionStatus: "ACTIVE" }),
-    )
+    mockFindUnique.mockResolvedValue(access({ plan: "PRO_PLUS", subscriptionStatus: "ACTIVE" }))
 
     expect(await requireAdminOrProPlusUser()).toBe("user-1")
   })

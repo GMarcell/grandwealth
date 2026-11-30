@@ -14,9 +14,7 @@ describe("FormError", () => {
     const errors: FieldErrors = {
       name: { type: "required", message: "Name is required" },
     }
-    const { container } = render(
-      <FormError errors={errors} name="amount" />,
-    )
+    const { container } = render(<FormError errors={errors} name="amount" />)
     expect(container.firstChild).toBeNull()
   })
 
@@ -24,9 +22,7 @@ describe("FormError", () => {
     const errors: FieldErrors = {
       amount: { type: "required" },
     }
-    const { container } = render(
-      <FormError errors={errors} name="amount" />,
-    )
+    const { container } = render(<FormError errors={errors} name="amount" />)
     expect(container.firstChild).toBeNull()
   })
 
@@ -67,9 +63,7 @@ describe("FormError", () => {
     const errors: FieldErrors = {
       amount: { type: "required", message: "Amount is required" },
     }
-    render(
-      <FormError errors={errors} name="amount" className="custom-class" />,
-    )
+    render(<FormError errors={errors} name="amount" className="custom-class" />)
     const element = screen.getByRole("alert")
     expect(element.className).toContain("custom-class")
   })
@@ -89,9 +83,7 @@ describe("FormError", () => {
     const errors: FieldErrors = {
       amount: { type: "required", message: "" },
     }
-    const { container } = render(
-      <FormError errors={errors} name="amount" />,
-    )
+    const { container } = render(<FormError errors={errors} name="amount" />)
     expect(container.firstChild).toBeNull()
   })
 })

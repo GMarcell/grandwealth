@@ -21,7 +21,7 @@ function user(overrides: Partial<TrialRequestStateUser> = {}): TrialRequestState
 
 const request = (
   status: TrialRequestLike["status"],
-  extra: Partial<TrialRequestLike> = {}
+  extra: Partial<TrialRequestLike> = {},
 ): TrialRequestLike => ({
   status,
   createdAt: new Date("2026-09-01T00:00:00.000Z"),
@@ -48,9 +48,7 @@ describe("getTrialRequestState", () => {
 
     expect(state.status).toBe("PENDING")
     expect(state.canRequest).toBe(false)
-    expect(trialRequestBlockReason(state)).toBe(
-      "You already have a trial request awaiting review"
-    )
+    expect(trialRequestBlockReason(state)).toBe("You already have a trial request awaiting review")
   })
 
   it("allows re-requesting after a decline", () => {
@@ -66,9 +64,7 @@ describe("getTrialRequestState", () => {
 
     expect(state.hasUsedTrial).toBe(true)
     expect(state.canRequest).toBe(false)
-    expect(trialRequestBlockReason(state)).toBe(
-      "Your Pro trial has already been used"
-    )
+    expect(trialRequestBlockReason(state)).toBe("Your Pro trial has already been used")
   })
 
   it("reports a running trial and when it ends", () => {
@@ -80,16 +76,14 @@ describe("getTrialRequestState", () => {
         currentPeriodEnd: ends,
         isTrial: true,
       }),
-      [request("APPROVED")]
+      [request("APPROVED")],
     )
 
     expect(state.onTrial).toBe(true)
     expect(state.isPro).toBe(true)
     expect(state.trialEndsAt).toBe(ends.toISOString())
     expect(state.canRequest).toBe(false)
-    expect(trialRequestBlockReason(state)).toBe(
-      "Your account is already on the Pro plan"
-    )
+    expect(trialRequestBlockReason(state)).toBe("Your account is already on the Pro plan")
   })
 
   it("treats a lapsed trial as not entitled but still used", () => {
@@ -100,7 +94,7 @@ describe("getTrialRequestState", () => {
         currentPeriodEnd: new Date(Date.now() - 60 * 60 * 1000),
         isTrial: true,
       }),
-      [request("APPROVED")]
+      [request("APPROVED")],
     )
 
     expect(state.onTrial).toBe(false)
@@ -113,7 +107,7 @@ describe("getTrialRequestState", () => {
   it("keeps paying Pro users ineligible", () => {
     const state = getTrialRequestState(
       user({ plan: "PRO", subscriptionStatus: "ACTIVE", isTrial: false }),
-      []
+      [],
     )
 
     expect(state.onTrial).toBe(false)
@@ -154,10 +148,7 @@ describe("getTrialRequestState", () => {
   })
 
   it("gives admins Pro access without a trial", () => {
-    const state = getTrialRequestState(
-      user({ role: "ADMIN", plan: "FREE" }),
-      []
-    )
+    const state = getTrialRequestState(user({ role: "ADMIN", plan: "FREE" }), [])
 
     expect(state.isPro).toBe(true)
     expect(state.onTrial).toBe(false)

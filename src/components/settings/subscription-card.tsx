@@ -3,13 +3,7 @@
 import Link from "next/link"
 import { Crown, Gift, ShieldCheck } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/utils"
@@ -46,9 +40,7 @@ export function SubscriptionCard() {
           <Crown className="h-5 w-5" />
           Plan & Subscription
         </CardTitle>
-        <CardDescription>
-          Your current GrandWealth plan and billing status
-        </CardDescription>
+        <CardDescription>Your current GrandWealth plan and billing status</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -78,9 +70,7 @@ export function SubscriptionCard() {
           )}
 
           {!isLoading && data && data.plan !== "FREE" && data.subscriptionStatus && (
-            <Badge
-              variant={data.subscriptionStatus === "ACTIVE" ? "default" : "secondary"}
-            >
+            <Badge variant={data.subscriptionStatus === "ACTIVE" ? "default" : "secondary"}>
               {subscriptionStatusLabel(data.subscriptionStatus)}
             </Badge>
           )}
@@ -101,25 +91,22 @@ export function SubscriptionCard() {
           </div>
           <div className="rounded-lg bg-muted p-3">
             <dt className="text-xs text-muted-foreground">Role</dt>
-            <dd className="font-medium capitalize">
-              {data?.role.toLowerCase() ?? "—"}
-            </dd>
+            <dd className="font-medium capitalize">{data?.role.toLowerCase() ?? "—"}</dd>
           </div>
         </dl>
 
         {data?.isPro && data?.isTrial && (
           <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
             You&apos;re enjoying a free trial of Pro — it ends on{" "}
-            {data.currentPeriodEnd ? formatDate(data.currentPeriodEnd) : "the date above"}. To
-            keep Pro after the trial, ask your administrator to activate your
-            subscription.
+            {data.currentPeriodEnd ? formatDate(data.currentPeriodEnd) : "the date above"}. To keep
+            Pro after the trial, ask your administrator to activate your subscription.
           </p>
         )}
 
         {!isLoading && data && !data.isPro && data.plan !== "FREE" && data.isTrial && (
           <p className="rounded-lg bg-destructive/10 p-3 text-xs text-muted-foreground">
-            Your free trial has ended. To keep using the Pro modules, ask your
-            administrator to activate your subscription.
+            Your free trial has ended. To keep using the Pro modules, ask your administrator to
+            activate your subscription.
           </p>
         )}
 

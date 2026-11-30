@@ -23,10 +23,7 @@ export async function GET(request: Request) {
   // authorize a caller and the endpoint would run unauthenticated.
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    return NextResponse.json(
-      { error: "CRON_SECRET not configured" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 500 })
   }
 
   // Verify the caller's Bearer secret in constant time.
@@ -50,10 +47,7 @@ export async function GET(request: Request) {
           plan: { in: ["PRO", "PRO_PLUS"] },
           subscriptionStatus: "ACTIVE",
           suspended: false,
-          OR: [
-            { currentPeriodEnd: null },
-            { currentPeriodEnd: { gt: now } },
-          ],
+          OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
         },
       },
       select: { id: true, symbol: true },
@@ -90,9 +84,6 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error("Cron update prices error:", error)
-    return NextResponse.json(
-      { error: "Failed to update prices" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update prices" }, { status: 500 })
   }
 }

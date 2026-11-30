@@ -61,7 +61,6 @@ async function loadTrialState(userId: string) {
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
-
   try {
     const loaded = await loadTrialState(userId)
     if (!loaded) {
@@ -71,10 +70,7 @@ async function GET_handler(userId: string) {
     return NextResponse.json(loaded.state)
   } catch (error) {
     console.error("Fetch trial request error:", error)
-    return NextResponse.json(
-      { error: "Failed to load trial request" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to load trial request" }, { status: 500 })
   }
 }
 
@@ -88,7 +84,6 @@ async function GET_handler(userId: string) {
 export const POST = withUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   // Rate limit: 3 requests per hour per IP — each one emails every admin.
   const limiter = await rateLimit(`trial-request:${getRateLimitKey(req)}`, {
     limit: 3,
@@ -100,7 +95,7 @@ async function POST_handler(userId: string, req: Request) {
       {
         status: 429,
         headers: { "Retry-After": String(Math.ceil((limiter.resetTime - Date.now()) / 1000)) },
-      }
+      },
     )
   }
 
@@ -141,9 +136,6 @@ async function POST_handler(userId: string, req: Request) {
     return NextResponse.json(refreshed?.state ?? loaded.state, { status: 201 })
   } catch (error) {
     console.error("Create trial request error:", error)
-    return NextResponse.json(
-      { error: "Failed to submit trial request" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to submit trial request" }, { status: 500 })
   }
 }

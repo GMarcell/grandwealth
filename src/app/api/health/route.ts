@@ -48,6 +48,6 @@ export async function GET() {
       environment: process.env.NODE_ENV || "development",
       checks,
     },
-    { status: allHealthy ? 200 : 503 }
+    { status: allHealthy ? 200 : 503 },
   )
 }

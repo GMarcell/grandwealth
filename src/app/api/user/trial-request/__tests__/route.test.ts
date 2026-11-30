@@ -25,9 +25,7 @@ vi.mock("@/lib/rate-limit", () => ({
 }))
 
 vi.mock("@/lib/trial-request", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/trial-request")>(
-    "@/lib/trial-request"
-  )
+  const actual = await vi.importActual<typeof import("@/lib/trial-request")>("@/lib/trial-request")
   return { ...actual, notifyAdminsOfTrialRequest: mockNotifyAdmins }
 })
 
@@ -61,7 +59,7 @@ function post(body: unknown = {}) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    })
+    }),
   )
 }
 
@@ -182,9 +180,7 @@ describe("POST /api/user/trial-request", () => {
     const res = await post()
 
     expect(res.status).toBe(409)
-    expect((await res.json()).error).toBe(
-      "You already have a trial request awaiting review"
-    )
+    expect((await res.json()).error).toBe("You already have a trial request awaiting review")
     expect(mockCreateRequest).not.toHaveBeenCalled()
   })
 
@@ -196,9 +192,7 @@ describe("POST /api/user/trial-request", () => {
     const res = await post()
 
     expect(res.status).toBe(409)
-    expect((await res.json()).error).toBe(
-      "Your Pro trial has already been used"
-    )
+    expect((await res.json()).error).toBe("Your Pro trial has already been used")
     expect(mockCreateRequest).not.toHaveBeenCalled()
   })
 
@@ -208,9 +202,7 @@ describe("POST /api/user/trial-request", () => {
     const res = await post()
 
     expect(res.status).toBe(409)
-    expect((await res.json()).error).toBe(
-      "Your account is already on the Pro plan"
-    )
+    expect((await res.json()).error).toBe("Your account is already on the Pro plan")
     expect(mockCreateRequest).not.toHaveBeenCalled()
   })
 

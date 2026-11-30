@@ -7,11 +7,7 @@ export const metadata: Metadata = {
     "Track your savings goals and bank deposits. Monitor progress toward your financial targets.",
 }
 
-export default async function SavingsLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function SavingsLayout({ children }: { children: React.ReactNode }) {
   await requirePro()
   return children
 }

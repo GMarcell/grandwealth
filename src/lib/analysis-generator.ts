@@ -5,10 +5,7 @@ import {
   getBudgetMonthRangeInclusive,
   getPreviousBudgetMonthKey,
 } from "@/lib/budget-months"
-import {
-  buildSpentByMonthCategory,
-  computeCarryOverChain,
-} from "@/lib/budget-carry-over"
+import { buildSpentByMonthCategory, computeCarryOverChain } from "@/lib/budget-carry-over"
 import Groq from "groq-sdk"
 
 const groq = new Groq({
@@ -58,7 +55,7 @@ export interface AnalysisResult {
  */
 export async function generateAnalysisForUserAndMonth(
   userId: string,
-  monthKey: string
+  monthKey: string,
 ): Promise<AnalysisResult> {
   if (!process.env.GROQ_API_KEY) {
     throw new Error("GROQ_API_KEY not configured")
@@ -81,7 +78,7 @@ export async function generateAnalysisForUserAndMonth(
   // period are counted.
   const { start: monthStart, end: monthEnd } = getBudgetMonthRangeInclusive(
     monthKey,
-    user.budgetStartDay
+    user.budgetStartDay,
   )
 
   // Budget-month chain ending at the target month, oldest → newest. Required so
@@ -99,10 +96,7 @@ export async function generateAnalysisForUserAndMonth(
 
   // Fetch the whole carry-over window in one query, then slice the target month
   // out of it for the report itself.
-  const chainStart = getBudgetMonthRangeInclusive(
-    chainMonths[0],
-    user.budgetStartDay,
-  ).start
+  const chainStart = getBudgetMonthRangeInclusive(chainMonths[0], user.budgetStartDay).start
   const chainTransactions = await prisma.transaction.findMany({
     where: {
       userId,
@@ -157,10 +151,7 @@ export async function generateAnalysisForUserAndMonth(
   const carryOverChain = computeCarryOverChain({
     months: chainMonths,
     budgets: allBudgets,
-    spentByMonthCategory: buildSpentByMonthCategory(
-      chainTransactions,
-      user.budgetStartDay,
-    ),
+    spentByMonthCategory: buildSpentByMonthCategory(chainTransactions, user.budgetStartDay),
     carryOverEnabled: user.carryOverEnabled ?? true,
   })
   const effectiveEntries = carryOverChain.get(monthKey)
@@ -210,9 +201,7 @@ export async function generateAnalysisForUserAndMonth(
 
   for (const stock of stocks) {
     const pricePerLot =
-      stock.currentPrice != null
-        ? stock.currentPrice * SHARES_PER_LOT
-        : stock.buyPrice
+      stock.currentPrice != null ? stock.currentPrice * SHARES_PER_LOT : stock.buyPrice
     const value = pricePerLot * stock.quantity
     stockValue += value
     stockDetails.push({
@@ -267,7 +256,7 @@ Expenses by Category (largest to smallest):
 ${sortedSpending
   .map(
     (s) =>
-      `- ${s.category}: Rp ${s.total.toLocaleString("id-ID")} (${totalExpenses > 0 ? ((s.total / totalExpenses) * 100).toFixed(1) : 0}% of total)`
+      `- ${s.category}: Rp ${s.total.toLocaleString("id-ID")} (${totalExpenses > 0 ? ((s.total / totalExpenses) * 100).toFixed(1) : 0}% of total)`,
   )
   .join("\n")}
 
@@ -275,20 +264,24 @@ Income by Category:
 ${sortedIncome.map((s) => `- ${s.category}: Rp ${s.total.toLocaleString("id-ID")}`).join("\n")}
 
 Monthly Budgets (including rollover from previous month):
-${budgetDetails
-  .map(
-    (b) =>
-      `- ${b.category}: budget Rp ${b.budgeted.toLocaleString("id-ID")}${b.rollover > 0 ? ` + rollover Rp ${b.rollover.toLocaleString("id-ID")} = Rp ${b.effective.toLocaleString("id-ID")}` : ""}, spent Rp ${b.spent.toLocaleString("id-ID")}, remaining Rp ${b.remaining.toLocaleString("id-ID")}${b.remaining < 0 ? " (OVER BUDGET!)" : ""}`
-  )
-  .join("\n") || "No budgets set."}
+${
+  budgetDetails
+    .map(
+      (b) =>
+        `- ${b.category}: budget Rp ${b.budgeted.toLocaleString("id-ID")}${b.rollover > 0 ? ` + rollover Rp ${b.rollover.toLocaleString("id-ID")} = Rp ${b.effective.toLocaleString("id-ID")}` : ""}, spent Rp ${b.spent.toLocaleString("id-ID")}, remaining Rp ${b.remaining.toLocaleString("id-ID")}${b.remaining < 0 ? " (OVER BUDGET!)" : ""}`,
+    )
+    .join("\n") || "No budgets set."
+}
 
 Stock Portfolio:
-${stockDetails
-  .map(
-    (s) =>
-      `- ${s.symbol} (${s.name}): ${s.quantity} lots (${(s.quantity * SHARES_PER_LOT).toLocaleString("id-ID")} shares) @ Rp ${s.currentPrice?.toLocaleString("id-ID") ?? (s.buyPrice / SHARES_PER_LOT).toLocaleString("id-ID")}/share = Rp ${s.value.toLocaleString("id-ID")}`
-  )
-  .join("\n") || "No stock holdings."}
+${
+  stockDetails
+    .map(
+      (s) =>
+        `- ${s.symbol} (${s.name}): ${s.quantity} lots (${(s.quantity * SHARES_PER_LOT).toLocaleString("id-ID")} shares) @ Rp ${s.currentPrice?.toLocaleString("id-ID") ?? (s.buyPrice / SHARES_PER_LOT).toLocaleString("id-ID")}/share = Rp ${s.value.toLocaleString("id-ID")}`,
+    )
+    .join("\n") || "No stock holdings."
+}
 
 ${
   totalGoldWeight > 0

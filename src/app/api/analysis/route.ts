@@ -14,7 +14,6 @@ import {
 export const GET = withProUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const { searchParams } = new URL(req.url)
   const month = searchParams.get("month") // optional: filter by specific month
 
@@ -31,10 +30,7 @@ async function GET_handler(userId: string, req: Request) {
       })
 
       if (!analysis) {
-        return NextResponse.json(
-          { error: "Analysis not found for this month" },
-          { status: 404 }
-        )
+        return NextResponse.json({ error: "Analysis not found for this month" }, { status: 404 })
       }
 
       return NextResponse.json({
@@ -86,42 +82,32 @@ async function GET_handler(userId: string, req: Request) {
     })
   } catch (error) {
     console.error("Analysis fetch error:", error)
-    return NextResponse.json(
-      { error: "Failed to fetch analysis" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch analysis" }, { status: 500 })
   }
 }
 
 export const POST = withProUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   let month: string
 
   try {
     const body = await req.json()
     month = body.month
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON body" },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
   }
 
   if (!month || typeof month !== "string") {
     return NextResponse.json(
       { error: "Month parameter is required (format: YYYY-MM)" },
-      { status: 400 }
+      { status: 400 },
     )
   }
 
   // Validate month format: YYYY-MM
   if (!/^\d{4}-\d{2}$/.test(month)) {
-    return NextResponse.json(
-      { error: "Invalid month format. Use YYYY-MM" },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: "Invalid month format. Use YYYY-MM" }, { status: 400 })
   }
 
   // Reject a budget month that is still running. A report for an incomplete
@@ -132,16 +118,14 @@ async function POST_handler(userId: string, req: Request) {
     where: { id: userId },
     select: { budgetStartDay: true },
   })
-  const lastCompletedMonthKey = getLastCompletedBudgetMonthKey(
-    user?.budgetStartDay ?? 1
-  )
+  const lastCompletedMonthKey = getLastCompletedBudgetMonthKey(user?.budgetStartDay ?? 1)
   if (month > lastCompletedMonthKey) {
     return NextResponse.json(
       {
         error:
           "This budget month is not complete yet. Analysis is only available for completed budget months.",
       },
-      { status: 400 }
+      { status: 400 },
     )
   }
 
@@ -167,7 +151,7 @@ async function POST_handler(userId: string, req: Request) {
           "X-RateLimit-Remaining": String(0),
           "X-RateLimit-Reset": String(shortLimit.resetTime),
         },
-      }
+      },
     )
   }
 
@@ -179,17 +163,13 @@ async function POST_handler(userId: string, req: Request) {
     return NextResponse.json(
       {
         error: `You have reached your monthly Groq AI limit. You can generate ${PRO_GROQ_MONTHLY_LIMIT} AI analyses per month on the Pro plan. Your quota resets at the start of the next month.`,
-        retryAfter: Math.ceil(
-          (new Date(quota.resetAt).getTime() - Date.now()) / 1000,
-        ),
+        retryAfter: Math.ceil((new Date(quota.resetAt).getTime() - Date.now()) / 1000),
         resetAt: quota.resetAt,
       },
       {
         status: 429,
         headers: {
-          "Retry-After": String(Math.ceil(
-            (new Date(quota.resetAt).getTime() - Date.now()) / 1000,
-          )),
+          "Retry-After": String(Math.ceil((new Date(quota.resetAt).getTime() - Date.now()) / 1000)),
           "X-GroqQuota-Limit": String(quota.limit),
           "X-GroqQuota-Remaining": String(quota.remaining),
           "X-GroqQuota-Reset": quota.resetAt,
@@ -224,18 +204,15 @@ async function POST_handler(userId: string, req: Request) {
           "X-GroqQuota-Remaining": String(remaining),
           "X-GroqQuota-Reset": quota.resetAt,
         },
-      }
+      },
     )
   } catch (error) {
     console.error("Analysis regeneration error:", error)
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to regenerate analysis",
+        error: error instanceof Error ? error.message : "Failed to regenerate analysis",
       },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

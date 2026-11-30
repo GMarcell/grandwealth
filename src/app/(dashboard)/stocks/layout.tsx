@@ -7,11 +7,7 @@ export const metadata: Metadata = {
     "Track your stock portfolio with real-time prices. Monitor gains, losses, and dividend income from your investments.",
 }
 
-export default async function StocksLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default async function StocksLayout({ children }: { children: React.ReactNode }) {
   await requirePro()
   return children
 }

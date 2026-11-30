@@ -34,9 +34,7 @@ export interface RateLimitResult {
 
 // ─── Upstash backend (distributed) ────────────
 
-const useUpstash = !!(
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-)
+const useUpstash = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
 
 let redisClient: Redis | null = null
 const upstashRatelimiters = new Map<string, Ratelimit>()

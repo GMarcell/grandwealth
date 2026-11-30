@@ -18,9 +18,8 @@ export const PATCH = withAdminUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   const parsed = await safeParseBody(req, adminTrialRequestDecisionSchema)
@@ -39,17 +38,14 @@ async function PATCH_handler(
     })
 
     if (!request) {
-      return NextResponse.json(
-        { error: "Trial request not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Trial request not found" }, { status: 404 })
     }
 
     // Decided requests are immutable — avoids a double grant.
     if (request.status !== "PENDING") {
       return NextResponse.json(
         { error: `This request was already ${request.status.toLowerCase()}` },
-        { status: 409 }
+        { status: 409 },
       )
     }
 
@@ -102,9 +98,6 @@ async function PATCH_handler(
     })
   } catch (error) {
     console.error("Admin decide trial request error:", error)
-    return NextResponse.json(
-      { error: "Failed to update trial request" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update trial request" }, { status: 500 })
   }
 }

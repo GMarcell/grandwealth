@@ -34,7 +34,7 @@ export function Chatbot() {
       role: "assistant",
       kind: "help",
       content:
-        "Hi! I can help you find features in GrandWealth, explain your dashboard, or guide you on where to start. Try asking about budgets, gold, stocks, reports, or \"help\".",
+        'Hi! I can help you find features in GrandWealth, explain your dashboard, or guide you on where to start. Try asking about budgets, gold, stocks, reports, or "help".',
       suggestions: [
         "What features are available?",
         "How do I add a transaction?",
@@ -100,8 +100,7 @@ export function Chatbot() {
         ...next,
         {
           role: "assistant",
-          content:
-            error instanceof Error ? error.message : "I couldn't respond right now.",
+          content: error instanceof Error ? error.message : "I couldn't respond right now.",
         },
       ])
     } finally {
@@ -142,10 +141,7 @@ export function Chatbot() {
           </div>
 
           {/* Messages */}
-          <div
-            ref={scrollRef}
-            className="flex-1 space-y-3 overflow-y-auto p-3 scroll-smooth"
-          >
+          <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-3 scroll-smooth">
             {messages.map((message, index) => (
               <ChatMessage
                 key={`${message.role}-${index}`}
@@ -207,11 +203,7 @@ export function Chatbot() {
               aria-label="Chat message"
               className="text-sm"
             />
-            <Button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="shrink-0 h-[34px]"
-            >
+            <Button type="submit" disabled={loading || !input.trim()} className="shrink-0 h-[34px]">
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
@@ -229,11 +221,7 @@ export function Chatbot() {
         className="h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-shadow"
         aria-label={open ? "Close chatbot" : "Open chatbot"}
       >
-        {open ? (
-          <X className="h-5 w-5" />
-        ) : (
-          <Bot className="h-5 w-5" />
-        )}
+        {open ? <X className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
       </Button>
     </div>
   )
@@ -289,12 +277,12 @@ function ChatMessage({
             {message.field === "type"
               ? "Income or expense?"
               : message.field === "amount"
-              ? "Amount (e.g. 10000 or -5000)"
-              : message.field === "category"
-              ? "Category name"
-              : message.field === "notes"
-              ? "Note (optional)"
-              : ""}
+                ? "Amount (e.g. 10000 or -5000)"
+                : message.field === "category"
+                  ? "Category name"
+                  : message.field === "notes"
+                    ? "Note (optional)"
+                    : ""}
           </p>
           <div className="flex gap-1.5">
             <Input

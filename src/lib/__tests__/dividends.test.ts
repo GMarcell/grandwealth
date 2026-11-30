@@ -105,9 +105,7 @@ describe("parseDividendEvents", () => {
       },
     }
 
-    expect(parseDividendEvents(chart)).toEqual([
-      { date: "2026-01-01", amountPerShare: 100 },
-    ])
+    expect(parseDividendEvents(chart)).toEqual([{ date: "2026-01-01", amountPerShare: 100 }])
   })
 
   it("returns an empty list when Yahoo omits dividend events", () => {
@@ -129,38 +127,27 @@ describe("classifyFrequency", () => {
   })
 
   it("detects an annual payer", () => {
-    const result = classifyFrequency(
-      payments(["2026-06-22", 210], ["2025-06-23", 152])
-    )
+    const result = classifyFrequency(payments(["2026-06-22", 210], ["2025-06-23", 152]))
     expect(result.frequency).toBe("ANNUAL")
     expect(result.medianGapDays).toBe(364)
   })
 
   it("detects a quarterly payer", () => {
     const result = classifyFrequency(
-      payments(
-        ["2026-08-31", 25],
-        ["2026-06-17", 20],
-        ["2026-03-30", 281],
-        ["2025-12-03", 55]
-      )
+      payments(["2026-08-31", 25], ["2026-06-17", 20], ["2026-03-30", 281], ["2025-12-03", 55]),
     )
     expect(result.frequency).toBe("QUARTERLY")
     expect(result.medianGapDays).toBe(79)
   })
 
   it("detects a twice-a-year payer", () => {
-    const result = classifyFrequency(
-      payments(["2026-05-05", 292], ["2025-10-14", 98])
-    )
+    const result = classifyFrequency(payments(["2026-05-05", 292], ["2025-10-14", 98]))
     expect(result.frequency).toBe("SEMIANNUAL")
     expect(result.medianGapDays).toBe(203)
   })
 
   it("falls back to IRREGULAR when no cadence fits", () => {
-    const result = classifyFrequency(
-      payments(["2026-08-01", 10], ["2024-01-01", 10])
-    )
+    const result = classifyFrequency(payments(["2026-08-01", 10], ["2024-01-01", 10]))
     expect(result.frequency).toBe("IRREGULAR")
   })
 
@@ -174,8 +161,8 @@ describe("classifyFrequency", () => {
         ["2026-03-30", 281],
         ["2025-12-03", 55],
         ["2025-03-21", 250],
-        ["2024-11-21", 50]
-      )
+        ["2024-11-21", 50],
+      ),
     )
 
     expect(result.medianGapDays).toBe(79)
@@ -194,8 +181,7 @@ describe("estimateNextExDate", () => {
   })
 
   it("rolls forward when the naive projection lands in the past", () => {
-    const iso = (days: number) =>
-      new Date(now.getTime() - days * DAY).toISOString().slice(0, 10)
+    const iso = (days: number) => new Date(now.getTime() - days * DAY).toISOString().slice(0, 10)
 
     // Paid 45 days ago on a 30-day cadence: the next date is already due.
     const result = estimateNextExDate(iso(45), 30, now)
@@ -223,14 +209,9 @@ describe("sumTrailingDividend", () => {
 
   it("sums only the payments inside the trailing window", () => {
     const result = sumTrailingDividend(
-      payments(
-        ["2026-08-31", 25],
-        ["2026-06-17", 20],
-        ["2026-03-30", 281],
-        ["2024-11-21", 50]
-      ),
+      payments(["2026-08-31", 25], ["2026-06-17", 20], ["2026-03-30", 281], ["2024-11-21", 50]),
       12,
-      now
+      now,
     )
 
     expect(result).toBe(326)
@@ -254,10 +235,10 @@ describe("countTrailingDividends", () => {
         ["2026-06-17", 20],
         ["2026-03-30", 281],
         ["2025-12-03", 55],
-        ["2024-11-21", 50]
+        ["2024-11-21", 50],
       ),
       12,
-      now
+      now,
     )
 
     expect(result).toBe(4)
@@ -325,7 +306,7 @@ describe("buildDividendCalendar", () => {
     expect(
       (new Date(`${payment.estimatedPayDate}T00:00:00Z`).getTime() -
         new Date(`${payment.estimatedExDate}T00:00:00Z`).getTime()) /
-        (24 * 60 * 60 * 1000)
+        (24 * 60 * 60 * 1000),
     ).toBe(ESTIMATED_PAYMENT_LAG_DAYS)
     const november = result.months.find((m) => m.month === "2026-11")!
     expect(november.payments).toHaveLength(0)
@@ -334,7 +315,7 @@ describe("buildDividendCalendar", () => {
   it("merges several holdings landing in the same month", () => {
     const result = buildDividendCalendar(
       [projection(), projection({ symbol: "ANTM", amountPerPayment: 50, shares: 500 })],
-      now
+      now,
     )
     const december = result.months.find((m) => m.month === "2026-12")!
 
@@ -351,7 +332,7 @@ describe("buildDividendCalendar", () => {
         projection({ medianGapDays: null }),
         projection({ medianGapDays: 0 }),
       ],
-      now
+      now,
     )
 
     expect(result.paymentsCount).toBe(0)
@@ -368,7 +349,7 @@ describe("buildDividendCalendar", () => {
     // Ex-date is inside the window but the payout date is past its end.
     const result = buildDividendCalendar(
       [projection({ estimatedNextExDate: "2027-08-25", medianGapDays: 365 })],
-      now
+      now,
     )
 
     // 25 Aug 2027 + 21 days = 15 Sep 2027, past the 31 Aug 2027 window end.
@@ -398,7 +379,7 @@ describe("buildDividendInfo", () => {
       makeChart([
         { date: "2025-06-23", amount: 151.77 },
         { date: "2026-06-22", amount: 209.99 },
-      ])
+      ]),
     )
 
     expect(info).not.toBeNull()
@@ -417,7 +398,7 @@ describe("buildDividendInfo", () => {
         summaryDetail: { trailingAnnualDividendRate: 381 },
         defaultKeyStatistics: { lastDividendValue: 25, lastDividendDate: "2026-08-31" },
       },
-      { events: { dividends: {} } }
+      { events: { dividends: {} } },
     )
 
     expect(info!.lastDividendPerShare).toBe(25)
@@ -429,9 +410,11 @@ describe("buildDividendInfo", () => {
   })
 
   it("defaults the currency to IDR when Yahoo omits it", () => {
-    const info = buildDividendInfo("ANTM", { summaryDetail: {} }, makeChart([
-      { date: "2026-06-22", amount: 210 },
-    ]))
+    const info = buildDividendInfo(
+      "ANTM",
+      { summaryDetail: {} },
+      makeChart([{ date: "2026-06-22", amount: 210 }]),
+    )
 
     expect(info!.currency).toBe("IDR")
   })
@@ -451,14 +434,14 @@ describe("fetchStockDividendInfo", () => {
       makeChart([
         { date: isoDaysAgo(455), amount: 151.77 },
         { date: isoDaysAgo(90), amount: 209.99 },
-      ])
+      ]),
     )
 
     const info = await fetchStockDividendInfo("ANTM")
 
     expect(mockQuoteSummary).toHaveBeenCalledWith(
       "ANTM.JK",
-      expect.objectContaining({ modules: expect.any(Array) })
+      expect.objectContaining({ modules: expect.any(Array) }),
     )
     expect(info!.symbol).toBe("ANTM")
     expect(info!.lastDividendPerShare).toBe(209.99)

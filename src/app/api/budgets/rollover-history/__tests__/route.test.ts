@@ -137,10 +137,7 @@ describe("GET /api/budgets/rollover-history — window & labels", () => {
 
     setupMocks({
       carryOverEnabled: false,
-      budgets: [
-        budget("FOOD", 1_000_000, "2026-08"),
-        budget("FOOD", 1_000_000, "2026-09"),
-      ],
+      budgets: [budget("FOOD", 1_000_000, "2026-08"), budget("FOOD", 1_000_000, "2026-09")],
       // August under-spends by 800k.
       transactions: [expense("FOOD", 200_000, new Date(2026, 7, 10, 12, 0, 0))],
     })
@@ -148,9 +145,7 @@ describe("GET /api/budgets/rollover-history — window & labels", () => {
     const res = await GET()
     const body = await res.json()
 
-    const sep = body.categories[0].months.find(
-      (m: { month: string }) => m.month === "2026-09",
-    )
+    const sep = body.categories[0].months.find((m: { month: string }) => m.month === "2026-09")
     // The 800k unused from August must NOT roll into September.
     expect(sep.rolloverReceived).toBe(0)
     expect(sep.carryOverEnabled).toBe(false)

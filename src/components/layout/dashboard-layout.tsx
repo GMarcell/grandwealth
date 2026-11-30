@@ -1,27 +1,27 @@
-"use client";
+"use client"
 
-import { useState, useEffect } from "react";
-import { Sidebar } from "./sidebar";
-import { Menu, Search, Wallet } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Chatbot } from "@/components/chatbot/chatbot";
-import { CommandPalette } from "./command-palette";
+import { useState, useEffect } from "react"
+import { Sidebar } from "./sidebar"
+import { Menu, Search, Wallet } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Chatbot } from "@/components/chatbot/chatbot"
+import { CommandPalette } from "./command-palette"
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false)
 
   // Lock body scroll when mobile sidebar is open
   useEffect(() => {
     if (isMobileOpen) {
-      document.body.style.overflow = "hidden";
+      document.body.style.overflow = "hidden"
     } else {
-      document.body.style.overflow = "";
+      document.body.style.overflow = ""
     }
     return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isMobileOpen]);
+      document.body.style.overflow = ""
+    }
+  }, [isMobileOpen])
 
   return (
     <div className="flex min-h-screen">
@@ -66,5 +66,5 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </main>
       <Chatbot />
     </div>
-  );
+  )
 }

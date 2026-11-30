@@ -2,13 +2,7 @@
 
 import { useState } from "react"
 import { Download, Loader2 } from "lucide-react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 
@@ -26,15 +20,12 @@ export function BackupCard() {
     try {
       const res = await fetch("/api/user/export")
       if (!res.ok) {
-        const body = await res
-          .json()
-          .catch(() => ({ error: "Export failed" }))
+        const body = await res.json().catch(() => ({ error: "Export failed" }))
         throw new Error(body.error || "Export failed")
       }
 
       const disposition = res.headers.get("Content-Disposition") ?? ""
-      const filename =
-        disposition.match(/filename="([^"]+)"/)?.[1] ?? "grandwealth-backup.json"
+      const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? "grandwealth-backup.json"
 
       const url = URL.createObjectURL(await res.blob())
       const link = document.createElement("a")
@@ -60,22 +51,15 @@ export function BackupCard() {
           <Download className="h-5 w-5" />
           Data &amp; Backup
         </CardTitle>
-        <CardDescription>
-          Download a portable copy of your financial data
-        </CardDescription>
+        <CardDescription>Download a portable copy of your financial data</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          One JSON file with your transactions, budgets, gold and stock
-          holdings, savings, loans, goals, recurring schedules, and monthly
-          analyses. Passwords and widget tokens are never included.
+          One JSON file with your transactions, budgets, gold and stock holdings, savings, loans,
+          goals, recurring schedules, and monthly analyses. Passwords and widget tokens are never
+          included.
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleExport}
-          disabled={exporting}
-        >
+        <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting}>
           {exporting ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (

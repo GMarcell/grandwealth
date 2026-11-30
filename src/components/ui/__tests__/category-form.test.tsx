@@ -12,7 +12,11 @@ type CategoryFormData = {
 }
 
 function CategoryForm({ onSubmit = vi.fn() }: { onSubmit?: (data: CategoryFormData) => void }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<CategoryFormData>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CategoryFormData>({
     resolver: zodResolver(categoryFormSchema),
     defaultValues: { name: "", type: "EXPENSE", color: "#6366f1" },
   })

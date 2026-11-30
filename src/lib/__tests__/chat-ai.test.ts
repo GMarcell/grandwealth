@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest"
-import {
-  CHAT_MESSAGE_CHAR_LIMIT,
-  formatFinancialSnapshot,
-  trimChatHistory,
-} from "../chat-ai"
+import { CHAT_MESSAGE_CHAR_LIMIT, formatFinancialSnapshot, trimChatHistory } from "../chat-ai"
 
 describe("trimChatHistory", () => {
   it("keeps only user/assistant turns with content", () => {
@@ -27,11 +23,7 @@ describe("trimChatHistory", () => {
     }))
 
     const result = trimChatHistory(history, 3)
-    expect(result.map((m) => m.content)).toEqual([
-      "message 12",
-      "message 13",
-      "message 14",
-    ])
+    expect(result.map((m) => m.content)).toEqual(["message 12", "message 13", "message 14"])
   })
 
   it("caps very long messages", () => {

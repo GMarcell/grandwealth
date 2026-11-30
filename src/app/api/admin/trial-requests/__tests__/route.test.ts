@@ -98,7 +98,7 @@ describe("GET /api/admin/trial-requests", () => {
         orderBy: [{ status: "asc" }, { createdAt: "desc" }],
         skip: 0,
         take: 20,
-      })
+      }),
     )
   })
 
@@ -107,9 +107,7 @@ describe("GET /api/admin/trial-requests", () => {
 
     const body = await (await GET(request("?page=2&pageSize=10"))).json()
 
-    expect(mockFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 10, take: 10 })
-    )
+    expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 10, take: 10 }))
     expect(body.data[0]).toMatchObject({
       id: "req-1",
       status: "PENDING",
@@ -129,9 +127,7 @@ describe("GET /api/admin/trial-requests", () => {
   it("omits the status filter when none is given", async () => {
     await GET(request())
 
-    expect(mockFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: {} })
-    )
+    expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }))
   })
 
   it("rejects an unknown status", async () => {

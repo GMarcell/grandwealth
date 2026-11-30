@@ -39,7 +39,10 @@ export const updateTransactionSchema = createTransactionSchema.partial()
 export const createCategorySchema = z.object({
   name: z.string().min(1, "Name is required").max(50),
   type: z.enum(["INCOME", "EXPENSE"], { message: "Type must be INCOME or EXPENSE" }),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex color (e.g. #6366f1)").optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex color (e.g. #6366f1)")
+    .optional(),
   ruleType: z.enum(["NEED", "WANT", "SAVINGS"]).nullable().optional(),
 })
 
@@ -54,7 +57,9 @@ export const createBudgetSchema = z.object({
   canReduce: z.boolean().optional().default(true),
 })
 
-export const updateBudgetSchema = createBudgetSchema.partial().omit({ categoryName: true, month: true })
+export const updateBudgetSchema = createBudgetSchema
+  .partial()
+  .omit({ categoryName: true, month: true })
 
 // ─── Gold ────────────────────────────────────
 export const createGoldSchema = z.object({
@@ -63,6 +68,9 @@ export const createGoldSchema = z.object({
   pricePerGram: z.number().positive("Price must be positive").finite(),
   totalAmount: z.number().nonnegative().optional(),
   date: dateString.optional(),
+  // Bought before tracking began: hold it as an asset, but don't reduce the
+  // tracked cash balance.
+  alreadyOwned: z.boolean().optional(),
   notes: z.string().max(500).optional(),
 })
 
@@ -70,12 +78,18 @@ export const updateGoldSchema = createGoldSchema.partial()
 
 // ─── Stocks ──────────────────────────────────
 export const createStockSchema = z.object({
-  symbol: z.string().min(1, "Symbol is required").max(10)
+  symbol: z
+    .string()
+    .min(1, "Symbol is required")
+    .max(10)
     .transform((s) => s.toUpperCase()),
   name: z.string().min(1, "Name is required").max(200),
   quantity: z.number().int("Quantity must be an integer").positive("Quantity must be positive"),
   buyPrice: z.number().positive("Buy price must be positive").finite(),
   date: dateString.optional(),
+  // Bought before tracking began: hold it as an asset, but don't reduce the
+  // tracked cash balance.
+  alreadyOwned: z.boolean().optional(),
   notes: z.string().max(500).optional(),
 })
 
@@ -87,6 +101,9 @@ export const createBankSavingSchema = z.object({
   accountName: z.string().min(1, "Account name is required").max(100),
   amount: z.number().positive("Amount must be positive").finite(),
   date: dateString.optional(),
+  // Balance that existed before tracking began: count it as savings, but don't
+  // reduce the tracked cash balance.
+  alreadyOwned: z.boolean().optional(),
   notes: z.string().max(500).optional(),
 })
 
@@ -116,7 +133,10 @@ export const createGoalSchema = z.object({
   targetAmount: z.number().positive("Target amount must be positive").finite(),
   savedAmount: z.number().nonnegative("Saved amount must be >= 0").finite().optional(),
   targetDate: dateString.optional().nullable(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex color (e.g. #6366f1)").optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex color (e.g. #6366f1)")
+    .optional(),
 })
 
 export const updateGoalSchema = createGoalSchema.partial()
@@ -144,7 +164,12 @@ export const createLoanSchema = z.object({
   principal: z.number().positive("Principal must be positive").finite(),
   remainingBalance: z.number().nonnegative("Remaining balance must be >= 0").finite(),
   interestRate: z.number().nonnegative("Interest rate must be >= 0").finite().optional().nullable(),
-  monthlyPayment: z.number().positive("Monthly payment must be positive").finite().optional().nullable(),
+  monthlyPayment: z
+    .number()
+    .positive("Monthly payment must be positive")
+    .finite()
+    .optional()
+    .nullable(),
   startDate: dateString,
   notes: z.string().max(500).optional(),
 })
@@ -170,10 +195,7 @@ export const adminUpdateUserSchema = z
   .object({
     role: z.enum(["USER", "ADMIN"]).optional(),
     plan: z.enum(["FREE", "PRO", "PRO_PLUS"]).optional(),
-    subscriptionStatus: z
-      .enum(["ACTIVE", "PAST_DUE", "CANCELED", "EXPIRED"])
-      .nullable()
-      .optional(),
+    subscriptionStatus: z.enum(["ACTIVE", "PAST_DUE", "CANCELED", "EXPIRED"]).nullable().optional(),
     // Accept an ISO date string ("2026-10-31" or full datetime) or null/"".
     // Parsed (and rejected when unparseable) in the handler, which returns a
     // dedicated 400 for a bad value.
@@ -268,7 +290,8 @@ export const aiBudgetPlanSchema = z.object({
 
 export const budgetFormSchema = z.object({
   categoryName: z.string().min(1, "Category is required"),
-  amount: z.string()
+  amount: z
+    .string()
     .min(1, "Amount is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) >= 0, "Amount must be 0 or greater"),
   rolloverCap: z.string().optional(),
@@ -277,20 +300,24 @@ export const budgetFormSchema = z.object({
 
 export const goldFormSchema = z.object({
   type: z.enum(["BUY", "SELL"], { message: "Type must be BUY or SELL" }),
-  weight: z.string()
+  weight: z
+    .string()
     .min(1, "Weight is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Weight must be a positive number"),
-  price: z.string()
+  price: z
+    .string()
     .min(1, "Price is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Price must be a positive number"),
   date: z.string().min(1, "Date is required"),
+  alreadyOwned: z.boolean().optional(),
   notes: z.string().optional(),
 })
 
 export const recurringFormSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE"]),
   category: z.string().min(1, "Category is required"),
-  amount: z.string()
+  amount: z
+    .string()
     .min(1, "Amount is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be a positive number"),
   description: z.string().min(1, "Description is required").max(500),
@@ -304,51 +331,65 @@ export const recurringFormSchema = z.object({
 export const savingsFormSchema = z.object({
   type: z.enum(["DEPOSIT", "WITHDRAWAL"], { message: "Type must be DEPOSIT or WITHDRAWAL" }),
   accountName: z.string().min(1, "Account name is required").max(100),
-  amount: z.string().min(1, "Amount is required").refine(
-    (v) => !isNaN(Number(v)) && Number(v) > 0,
-    "Amount must be a positive number"
-  ),
+  amount: z
+    .string()
+    .min(1, "Amount is required")
+    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be a positive number"),
   date: z.string().min(1, "Date is required"),
+  alreadyOwned: z.boolean().optional(),
   notes: z.string().max(500).optional(),
 })
 
 export const categoryFormSchema = z.object({
   name: z.string().min(1, "Name is required").max(50),
   type: z.enum(["INCOME", "EXPENSE"], { message: "Type must be INCOME or EXPENSE" }),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex color").optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex color")
+    .optional(),
 })
 
 export const stockFormSchema = z.object({
   symbol: z.string().min(1, "Symbol is required"),
   name: z.string().min(1, "Name is required").max(200),
-  quantity: z.string().min(1, "Quantity is required").refine(
-    (v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) > 0,
-    "Quantity must be a positive integer"
-  ),
-  buyPrice: z.string().min(1, "Buy price is required").refine(
-    (v) => !isNaN(Number(v)) && Number(v) > 0,
-    "Buy price must be a positive number"
-  ),
+  quantity: z
+    .string()
+    .min(1, "Quantity is required")
+    .refine(
+      (v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) > 0,
+      "Quantity must be a positive integer",
+    ),
+  buyPrice: z
+    .string()
+    .min(1, "Buy price is required")
+    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Buy price must be a positive number"),
   date: z.string().min(1, "Date is required"),
+  alreadyOwned: z.boolean().optional(),
   notes: z.string().max(500).optional(),
 })
 
 export const goalFormSchema = z.object({
   name: z.string().min(1, "Goal name is required").max(100),
-  targetAmount: z.string()
+  targetAmount: z
+    .string()
     .min(1, "Target amount is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Target amount must be a positive number"),
   savedAmount: z.string().optional(),
   targetDate: z.string().optional(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex color").optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex color")
+    .optional(),
 })
 
 export const loanFormSchema = z.object({
   name: z.string().min(1, "Loan name is required").max(100),
-  principal: z.string()
+  principal: z
+    .string()
     .min(1, "Principal is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Principal must be a positive number"),
-  remainingBalance: z.string()
+  remainingBalance: z
+    .string()
     .min(1, "Remaining balance is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) >= 0, "Balance must be zero or positive"),
   interestRate: z.string().optional(),
@@ -359,7 +400,8 @@ export const loanFormSchema = z.object({
 
 export const dividendFormSchema = z.object({
   stockId: z.string().min(1, "Stock is required"),
-  amount: z.string()
+  amount: z
+    .string()
     .min(1, "Amount is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be a positive number"),
   date: z.string().min(1, "Date is required"),
@@ -369,10 +411,10 @@ export const dividendFormSchema = z.object({
 export const transactionFormSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE"], { message: "Type must be INCOME or EXPENSE" }),
   category: z.string().min(1, "Category is required"),
-  amount: z.string().min(1, "Amount is required").refine(
-    (v) => !isNaN(Number(v)) && Number(v) > 0,
-    "Amount must be a positive number"
-  ),
+  amount: z
+    .string()
+    .min(1, "Amount is required")
+    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be a positive number"),
   description: z.string().min(1, "Description is required").max(500),
   date: z.string().min(1, "Date is required"),
 })
@@ -383,7 +425,10 @@ export const transactionFormSchema = z.object({
  * Safely parse JSON from a request body.
  * Returns either the parsed JSON or a 400 Response.
  */
-export async function safeParseBody<T>(request: Request, schema: z.ZodType<T>): Promise<{ data: T } | { error: Response }> {
+export async function safeParseBody<T>(
+  request: Request,
+  schema: z.ZodType<T>,
+): Promise<{ data: T } | { error: Response }> {
   try {
     const body = await request.json()
     const result = schema.safeParse(body)
@@ -399,7 +444,7 @@ export async function safeParseBody<T>(request: Request, schema: z.ZodType<T>): 
               message: e.message,
             })),
           },
-          { status: 400 }
+          { status: 400 },
         ),
       }
     }
@@ -407,10 +452,7 @@ export async function safeParseBody<T>(request: Request, schema: z.ZodType<T>): 
     return { data: result.data }
   } catch {
     return {
-      error: Response.json(
-        { error: "Invalid JSON body" },
-        { status: 400 }
-      ),
+      error: Response.json({ error: "Invalid JSON body" }, { status: 400 }),
     }
   }
 }

@@ -81,7 +81,10 @@ export function getPreviousBudgetMonthKey(monthKey: string, startDay: number): s
  *   start = July 15, 2026
  *   end   = August 14, 2026 (inclusive)
  */
-export function getBudgetMonthRange(monthKey: string, startDay: number): { start: Date; end: Date } {
+export function getBudgetMonthRange(
+  monthKey: string,
+  startDay: number,
+): { start: Date; end: Date } {
   const [yearStr, monthStr] = monthKey.split("-")
   const year = parseInt(yearStr)
   const month = parseInt(monthStr) - 1 // 0-indexed
@@ -136,20 +139,33 @@ export function generateBudgetMonths(count: number, startDay: number): string[] 
  * that starts on the 28th of the previous month belongs to September. With the
  * default start day of 1 the period is the calendar month itself.
  */
-export function getBudgetMonthLabel(monthKey: string, startDay: number, showRange?: boolean): string {
+export function getBudgetMonthLabel(
+  monthKey: string,
+  startDay: number,
+  showRange?: boolean,
+): string {
   const [yearStr, monthStr] = monthKey.split("-")
   const year = parseInt(yearStr)
   const month = parseInt(monthStr) - 1 // 0-indexed month the period starts in
 
   const monthNames = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
   ]
 
   // The month the period ends in is the next calendar month when the cycle
   // starts mid-month, and the same calendar month otherwise.
-  const labelDate =
-    startDay > 1 ? new Date(year, month + 1, 1) : new Date(year, month, 1)
+  const labelDate = startDay > 1 ? new Date(year, month + 1, 1) : new Date(year, month, 1)
   const labelMonth = monthNames[labelDate.getMonth()]
   const labelYear = labelDate.getFullYear()
 

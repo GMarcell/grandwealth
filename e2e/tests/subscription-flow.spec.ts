@@ -56,10 +56,7 @@ interface CreateUserOverrides {
 }
 
 /** Create a user directly via Prisma (bypasses the register API rate limit). */
-async function createUser(
-  u: { name: string; email: string },
-  overrides: CreateUserOverrides = {}
-) {
+async function createUser(u: { name: string; email: string }, overrides: CreateUserOverrides = {}) {
   const hashedPassword = await hash(PASSWORD, 12)
   return prisma.user.create({
     data: { name: u.name, email: u.email, password: hashedPassword, ...overrides },
@@ -67,7 +64,10 @@ async function createUser(
 }
 
 /** Open a fresh (logged-out) context and sign in through the UI. */
-async function loginContext(browser: Browser, email: string): Promise<{ context: BrowserContext; page: Page }> {
+async function loginContext(
+  browser: Browser,
+  email: string,
+): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext()
   const page = await context.newPage()
   await page.goto("/login", { waitUntil: "networkidle" })
@@ -80,8 +80,7 @@ async function loginContext(browser: Browser, email: string): Promise<{ context:
   return { context, page }
 }
 
-const heading = (page: Page, label: string) =>
-  page.locator("h1").filter({ hasText: label })
+const heading = (page: Page, label: string) => page.locator("h1").filter({ hasText: label })
 
 test.describe("Registration → trial request → admin approval", () => {
   test.describe.serial(() => {
@@ -124,9 +123,7 @@ test.describe("Registration → trial request → admin approval", () => {
         await page.goto("/settings")
         await expect(page.getByText("Pro Trial")).toBeVisible({ timeout: 10_000 })
 
-        await page
-          .getByLabel(/Why would you like Pro\?/)
-          .fill("E2E: I want to try budgeting")
+        await page.getByLabel(/Why would you like Pro\?/).fill("E2E: I want to try budgeting")
         await page.getByRole("button", { name: "Request Pro Trial" }).click()
 
         // The card flips to the awaiting-review state.
@@ -143,7 +140,10 @@ test.describe("Registration → trial request → admin approval", () => {
         await expect(heading(page, "Admin")).toBeVisible({ timeout: 10_000 })
 
         // Approve the request (Trial requests card sits above the user table).
-        const request = page.locator("li").filter({ hasText: users.trial.email })
+        const request = page
+          .locator("li")
+          .filter({ hasText: users.trial.email })
+          .filter({ has: page.getByRole("button", { name: "Approve" }) })
         await expect(request).toBeVisible({ timeout: 10_000 })
         await request.getByRole("button", { name: "Approve" }).click()
         await expect(page.getByText(/Trial approved/)).toBeVisible({ timeout: 10_000 })

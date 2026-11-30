@@ -47,8 +47,8 @@ export function ForgotPasswordForm() {
         <CheckCircle2 className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
         <p className="text-sm font-medium">Check your inbox</p>
         <p className="text-xs text-muted-foreground mt-1">
-          If an account exists for that email, a password reset link is on its
-          way. The link expires in 1 hour.
+          If an account exists for that email, a password reset link is on its way. The link expires
+          in 1 hour.
         </p>
         <Button asChild variant="outline" size="sm" className="mt-4">
           <Link href="/login">Back to sign in</Link>
@@ -60,9 +60,7 @@ export function ForgotPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {error && (
-        <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </div>
+        <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
       )}
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>

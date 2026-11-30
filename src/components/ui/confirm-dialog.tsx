@@ -80,9 +80,7 @@ export function ConfirmDialogHost() {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>{options?.title}</DialogTitle>
-          {options?.description && (
-            <DialogDescription>{options.description}</DialogDescription>
-          )}
+          {options?.description && <DialogDescription>{options.description}</DialogDescription>}
         </DialogHeader>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => settle(false)}>

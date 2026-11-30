@@ -2,13 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { format } from "date-fns"
-import {
-  ArrowRight,
-  CalendarClock,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-} from "lucide-react"
+import { ArrowRight, CalendarClock, TrendingDown, TrendingUp, Wallet } from "lucide-react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -134,9 +128,7 @@ export function ForecastCard() {
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">
-                  In {data.windowDays} days
-                </p>
+                <p className="text-xs text-muted-foreground">In {data.windowDays} days</p>
                 <p
                   className={`text-sm font-semibold ${
                     data.endBalance >= 0
@@ -147,10 +139,7 @@ export function ForecastCard() {
                   {data.endBalance < 0 ? "−" : ""}
                   {formatCompactIDR(Math.abs(data.endBalance))}
                 </p>
-                <Badge
-                  variant={positive ? "profit" : "loss"}
-                  className="mt-1 text-[10px]"
-                >
+                <Badge variant={positive ? "profit" : "loss"} className="mt-1 text-[10px]">
                   {positive ? "+" : "−"}
                   {formatCompactIDR(Math.abs(data.netChange))} net
                 </Badge>
@@ -158,9 +147,7 @@ export function ForecastCard() {
             </div>
 
             <div className="space-y-1.5">
-              <h4 className="text-xs font-semibold text-muted-foreground">
-                Upcoming
-              </h4>
+              <h4 className="text-xs font-semibold text-muted-foreground">Upcoming</h4>
               {upcoming.map((event) => (
                 <div
                   key={event.id}
@@ -170,9 +157,7 @@ export function ForecastCard() {
                     <span className="text-xs text-muted-foreground w-12 shrink-0">
                       {format(new Date(event.date), "MMM d")}
                     </span>
-                    <span className="text-xs font-medium truncate">
-                      {event.description}
-                    </span>
+                    <span className="text-xs font-medium truncate">{event.description}</span>
                     <span className="text-[10px] text-muted-foreground hidden sm:inline truncate">
                       {event.category.replace("_", " ")}
                     </span>
@@ -191,16 +176,14 @@ export function ForecastCard() {
               ))}
               {remaining > 0 && (
                 <p className="text-[11px] text-muted-foreground">
-                  +{remaining} more recurring{" "}
-                  {remaining === 1 ? "item" : "items"} in the next{" "}
+                  +{remaining} more recurring {remaining === 1 ? "item" : "items"} in the next{" "}
                   {data.windowDays} days
                 </p>
               )}
             </div>
 
             <p className="text-[11px] text-muted-foreground">
-              Based on active recurring transactions. One-off planned spending
-              isn&apos;t included.
+              Based on active recurring transactions. One-off planned spending isn&apos;t included.
             </p>
           </>
         )}

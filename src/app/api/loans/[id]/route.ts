@@ -15,9 +15,8 @@ export const PATCH = withProUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -32,7 +31,8 @@ async function PATCH_handler(
     const parsed = await safeParseBody(req, updateLoanSchema)
     if ("error" in parsed) return parsed.error
 
-    const { name, principal, remainingBalance, interestRate, monthlyPayment, startDate, notes } = parsed.data
+    const { name, principal, remainingBalance, interestRate, monthlyPayment, startDate, notes } =
+      parsed.data
     const data: Record<string, unknown> = {}
     if (name !== undefined) data.name = name
     if (principal !== undefined) data.principal = principal
@@ -59,10 +59,7 @@ async function PATCH_handler(
     })
   } catch (error) {
     console.error("Update loan error:", error)
-    return NextResponse.json(
-      { error: "Failed to update loan" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update loan" }, { status: 500 })
   }
 }
 
@@ -71,9 +68,8 @@ export const DELETE = withProUser(DELETE_handler)
 async function DELETE_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -90,9 +86,6 @@ async function DELETE_handler(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Delete loan error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete loan" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete loan" }, { status: 500 })
   }
 }

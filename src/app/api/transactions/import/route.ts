@@ -12,7 +12,6 @@ const MAX_IMPORT_ROWS = 5_000
 export const POST = withUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   // Imports write to the database in bulk, so they get the same kind of
   // per-user throttle the other write routes use.
   const limiter = await rateLimit(`transactions-import:${userId}`, {
@@ -65,7 +64,10 @@ async function POST_handler(userId: string, req: Request) {
     }
 
     if (rows.length < 2) {
-      return NextResponse.json({ error: "CSV must have a header row and at least one data row" }, { status: 400 })
+      return NextResponse.json(
+        { error: "CSV must have a header row and at least one data row" },
+        { status: 400 },
+      )
     }
 
     // Parse header
@@ -77,9 +79,12 @@ async function POST_handler(userId: string, req: Request) {
     const dateIdx = header.indexOf("date")
 
     if (typeIdx === -1 || categoryIdx === -1 || amountIdx === -1 || descriptionIdx === -1) {
-      return NextResponse.json({
-        error: "CSV must have columns: type, category, amount, description (date optional)",
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: "CSV must have columns: type, category, amount, description (date optional)",
+        },
+        { status: 400 },
+      )
     }
 
     type CsvTransactionType = "INCOME" | "EXPENSE"
@@ -144,10 +149,13 @@ async function POST_handler(userId: string, req: Request) {
     }
 
     if (transactions.length === 0) {
-      return NextResponse.json({
-        error: "No valid transactions found in CSV",
-        importErrors: errors,
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: "No valid transactions found in CSV",
+          importErrors: errors,
+        },
+        { status: 400 },
+      )
     }
 
     // Save in batches
@@ -168,9 +176,6 @@ async function POST_handler(userId: string, req: Request) {
     })
   } catch (error) {
     console.error("CSV import error:", error)
-    return NextResponse.json(
-      { error: "Failed to import CSV" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to import CSV" }, { status: 500 })
   }
 }

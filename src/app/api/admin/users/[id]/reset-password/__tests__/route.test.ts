@@ -39,9 +39,12 @@ function setupAdminActingOn(target: { id: string } | null) {
 }
 
 function call(id: string) {
-  return POST(new Request(`http://localhost/api/admin/users/${id}/reset-password`, {
-    method: "POST",
-  }), { params: Promise.resolve({ id }) })
+  return POST(
+    new Request(`http://localhost/api/admin/users/${id}/reset-password`, {
+      method: "POST",
+    }),
+    { params: Promise.resolve({ id }) },
+  )
 }
 
 describe("POST /api/admin/users/[id]/reset-password", () => {

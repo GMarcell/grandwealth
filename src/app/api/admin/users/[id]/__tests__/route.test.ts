@@ -75,21 +75,19 @@ function makeRequest(id: string, body: unknown): Request {
 function setupAdminActingOn(target: UserRow) {
   mockAuth.mockResolvedValue({ user: { id: "admin-1" } })
   // First findUnique = guard lookup (select shape), second = target lookup.
-  mockFindUnique
-    .mockResolvedValueOnce(ADMIN_SELECT)
-    .mockResolvedValue(target)
+  mockFindUnique.mockResolvedValueOnce(ADMIN_SELECT).mockResolvedValue(target)
 }
 
-const updatedUser = (row: UserRow, data: Record<string, unknown>): UserRow =>
-  ({
-    ...row,
-    ...(data.plan !== undefined ? { plan: data.plan as UserRow["plan"] } : {}),
-    ...(data.role !== undefined ? { role: data.role as UserRow["role"] } : {}),
-    ...(data.suspended !== undefined ? { suspended: data.suspended as boolean } : {}),
-    ...(data.isTrial !== undefined ? { isTrial: data.isTrial as boolean } : {}),
-    subscriptionStatus: (data.subscriptionStatus as UserRow["subscriptionStatus"]) ?? row.subscriptionStatus,
-    currentPeriodEnd: (data.currentPeriodEnd as Date | null) ?? row.currentPeriodEnd,
-  })
+const updatedUser = (row: UserRow, data: Record<string, unknown>): UserRow => ({
+  ...row,
+  ...(data.plan !== undefined ? { plan: data.plan as UserRow["plan"] } : {}),
+  ...(data.role !== undefined ? { role: data.role as UserRow["role"] } : {}),
+  ...(data.suspended !== undefined ? { suspended: data.suspended as boolean } : {}),
+  ...(data.isTrial !== undefined ? { isTrial: data.isTrial as boolean } : {}),
+  subscriptionStatus:
+    (data.subscriptionStatus as UserRow["subscriptionStatus"]) ?? row.subscriptionStatus,
+  currentPeriodEnd: (data.currentPeriodEnd as Date | null) ?? row.currentPeriodEnd,
+})
 
 // ─── Tests ───────────────────────────────────
 
@@ -194,7 +192,7 @@ describe("PATCH /api/admin/users/[id] — plan transitions", () => {
     setupAdminActingOn(pro)
     mockUpdate.mockImplementation(
       async (args: { where: { id: string }; data: Record<string, unknown> }) =>
-        updatedUser(pro, args.data)
+        updatedUser(pro, args.data),
     )
 
     const res = await PATCH(makeRequest("user-2", { plan: "FREE" }), {
@@ -216,7 +214,7 @@ describe("PATCH /api/admin/users/[id] — plan transitions", () => {
     setupAdminActingOn(userRow())
     mockUpdate.mockImplementation(
       async (args: { where: { id: string }; data: Record<string, unknown> }) =>
-        updatedUser(userRow(), args.data)
+        updatedUser(userRow(), args.data),
     )
 
     const res = await PATCH(makeRequest("user-2", { plan: "PRO" }), {
@@ -232,7 +230,7 @@ describe("PATCH /api/admin/users/[id] — plan transitions", () => {
     setupAdminActingOn(userRow())
     mockUpdate.mockImplementation(
       async (args: { where: { id: string }; data: Record<string, unknown> }) =>
-        updatedUser(userRow(), args.data)
+        updatedUser(userRow(), args.data),
     )
 
     const res = await PATCH(makeRequest("user-2", { plan: "PRO_PLUS" }), {
@@ -249,7 +247,7 @@ describe("PATCH /api/admin/users/[id] — plan transitions", () => {
     setupAdminActingOn(plus)
     mockUpdate.mockImplementation(
       async (args: { where: { id: string }; data: Record<string, unknown> }) =>
-        updatedUser(plus, args.data)
+        updatedUser(plus, args.data),
     )
 
     const res = await PATCH(makeRequest("user-2", { plan: "FREE" }), {
@@ -276,7 +274,7 @@ describe("PATCH /api/admin/users/[id] — plan transitions", () => {
 
     const res = await PATCH(
       makeRequest("user-2", { plan: "PRO", currentPeriodEnd: "not-a-date" }),
-      { params: Promise.resolve({ id: "user-2" }) }
+      { params: Promise.resolve({ id: "user-2" }) },
     )
     const body = await res.json()
 

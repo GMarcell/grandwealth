@@ -9,9 +9,8 @@ export const PATCH = withProUser(PATCH_handler)
 async function PATCH_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -26,13 +25,14 @@ async function PATCH_handler(
     const parsed = await safeParseBody(req, updateStockSchema)
     if ("error" in parsed) return parsed.error
 
-    const { symbol, name, quantity, buyPrice, date, notes } = parsed.data
+    const { symbol, name, quantity, buyPrice, date, alreadyOwned, notes } = parsed.data
     const data: Record<string, unknown> = {}
     if (symbol !== undefined) data.symbol = symbol.toUpperCase().replace(/\.JK$/, "")
     if (name !== undefined) data.name = name
     if (quantity !== undefined) data.quantity = quantity
     if (buyPrice !== undefined) data.buyPrice = buyPrice
     if (date !== undefined) data.date = new Date(date)
+    if (alreadyOwned !== undefined) data.alreadyOwned = alreadyOwned
     if (notes !== undefined) data.notes = notes
 
     const updated = await prisma.stock.update({ where: { id }, data })
@@ -46,14 +46,12 @@ async function PATCH_handler(
       currentPrice: updated.currentPrice,
       lastPriceUpdated: updated.lastPriceUpdated?.toISOString() ?? null,
       date: updated.date.toISOString(),
+      alreadyOwned: updated.alreadyOwned,
       notes: updated.notes,
     })
   } catch (error) {
     console.error("Update stock error:", error)
-    return NextResponse.json(
-      { error: "Failed to update stock" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to update stock" }, { status: 500 })
   }
 }
 
@@ -62,9 +60,8 @@ export const DELETE = withProUser(DELETE_handler)
 async function DELETE_handler(
   userId: string,
   req: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
-
   const { id } = await params
 
   try {
@@ -81,9 +78,6 @@ async function DELETE_handler(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Delete stock error:", error)
-    return NextResponse.json(
-      { error: "Failed to delete stock" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to delete stock" }, { status: 500 })
   }
 }

@@ -136,6 +136,31 @@ describe("computeNetWorthHistory", () => {
     expect(history[2].gold).toBe(7_000_000) // Mar: unchanged
   })
 
+  it("counts already-owned gold as an asset without deducting cash", () => {
+    const history = computeNetWorthHistory({
+      transactions: [{ type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 2) }],
+      goldDeposits: [
+        {
+          type: "BUY",
+          weightGram: 5,
+          totalAmount: 7_500_000,
+          date: new Date(2026, 0, 5),
+          alreadyOwned: true,
+        },
+      ],
+      stocks: [],
+      bankSavings: [],
+      loans: [],
+      goldPricePerGram: 2_000_000,
+      months: 1,
+      endDate: new Date(2026, 0, 15),
+    })
+
+    expect(history[0].cash).toBe(10_000_000) // no cash left the balance
+    expect(history[0].gold).toBe(10_000_000) // 5g × 2jt, still an asset
+    expect(history[0].total).toBe(20_000_000)
+  })
+
   it("values stocks with current price per lot, falling back to buy price", () => {
     const history = computeNetWorthHistory({
       transactions: [],
@@ -181,9 +206,7 @@ describe("computeNetWorthHistory", () => {
   it("buckets by budget month when a start day is set", () => {
     const history = computeNetWorthHistory({
       // Aug 29 falls in the budget month that ends 27 Sep → "Sep 2026".
-      transactions: [
-        { type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29) },
-      ],
+      transactions: [{ type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29) }],
       goldDeposits: [],
       stocks: [],
       bankSavings: [],
@@ -206,7 +229,9 @@ describe("computeNetWorthHistory", () => {
   it("combines all components into a total", () => {
     const history = computeNetWorthHistory({
       transactions: [{ type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 10) }],
-      goldDeposits: [{ type: "BUY", weightGram: 1, totalAmount: 2_000_000, date: new Date(2026, 0, 5) }],
+      goldDeposits: [
+        { type: "BUY", weightGram: 1, totalAmount: 2_000_000, date: new Date(2026, 0, 5) },
+      ],
       stocks: [
         { quantity: 1, buyPrice: 1_000_000, currentPrice: null, date: new Date(2026, 0, 5) },
       ],
@@ -217,14 +242,18 @@ describe("computeNetWorthHistory", () => {
       endDate: new Date(2026, 0, 15),
     })
 
+    // Cash starts at 10jt and pays for the 2jt gold buy, the 1jt stock lot, and
+    // the 3jt savings deposit — internal transfers that raise the matching
+    // asset rather than counting as expenses. Total wealth is therefore 6jt:
+    // 4jt cash + 2jt gold + 1jt stock + 3jt savings − 4jt debt.
     expect(history[0]).toMatchObject({
-      cash: 10_000_000,
+      cash: 4_000_000,
       gold: 2_000_000,
       stocks: 1_000_000,
       savings: 3_000_000,
       debt: 4_000_000,
-      assets: 16_000_000,
-      total: 12_000_000,
+      assets: 10_000_000,
+      total: 6_000_000,
     })
   })
 })

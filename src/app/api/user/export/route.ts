@@ -27,11 +27,9 @@ async function GET_handler(userId: string) {
       {
         status: 429,
         headers: {
-          "Retry-After": String(
-            Math.ceil((limiter.resetTime - Date.now()) / 1000)
-          ),
+          "Retry-After": String(Math.ceil((limiter.resetTime - Date.now()) / 1000)),
         },
-      }
+      },
     )
   }
 
@@ -181,9 +179,6 @@ async function GET_handler(userId: string) {
     })
   } catch (error) {
     console.error("Export account data error:", error)
-    return NextResponse.json(
-      { error: "Failed to export account data" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to export account data" }, { status: 500 })
   }
 }

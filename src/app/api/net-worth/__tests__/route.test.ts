@@ -185,10 +185,7 @@ describe("GET /api/net-worth — gold valuation", () => {
 
   it("marks remaining holdings at live price after a sell", async () => {
     setupMocks({
-      goldDeposits: [
-        BUY(10, 10_000_000, daysAgo(3)),
-        SELL(4, 5_000_000, daysAgo(2)),
-      ],
+      goldDeposits: [BUY(10, 10_000_000, daysAgo(3)), SELL(4, 5_000_000, daysAgo(2))],
       goldPricePerGram: 1_500_000,
     })
 
@@ -199,10 +196,7 @@ describe("GET /api/net-worth — gold valuation", () => {
 
   it("does not fetch the live price when nothing is held (fully sold)", async () => {
     setupMocks({
-      goldDeposits: [
-        BUY(5, 5_000_000, daysAgo(3)),
-        SELL(5, 5_000_000, daysAgo(2)),
-      ],
+      goldDeposits: [BUY(5, 5_000_000, daysAgo(3)), SELL(5, 5_000_000, daysAgo(2))],
       goldPricePerGram: 1_500_000,
     })
 
@@ -226,9 +220,7 @@ describe("GET /api/net-worth — budget month boundaries", () => {
     setupMocks({
       budgetStartDay: 28,
       // Salary paid on Aug 29 belongs to the "Sep 2026" budget month.
-      transactions: [
-        { type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29, 12, 0, 0) },
-      ],
+      transactions: [{ type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29, 12, 0, 0) }],
     })
 
     // The route clamps `months` to a minimum of 3.
@@ -252,9 +244,7 @@ describe("GET /api/net-worth — budget month boundaries", () => {
 
     setupMocks({
       budgetStartDay: 1,
-      transactions: [
-        { type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29, 12, 0, 0) },
-      ],
+      transactions: [{ type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29, 12, 0, 0) }],
     })
 
     const body = await (await get("/api/net-worth?months=3")).json()

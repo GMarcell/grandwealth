@@ -77,36 +77,31 @@ describe("cron endpoints — CRON_SECRET fail-closed", () => {
       expect(mockApplyDue).not.toHaveBeenCalled()
       expect(mockGenerateAnalysis).not.toHaveBeenCalled()
       expect(mockSendDailyAlerts).not.toHaveBeenCalled()
-    }
+    },
   )
 
-  it.each(routes)(
-    "$name returns 401 for a wrong secret",
-    async ({ get }) => {
-      process.env.CRON_SECRET = SECRET
+  it.each(routes)("$name returns 401 for a wrong secret", async ({ get }) => {
+    process.env.CRON_SECRET = SECRET
 
-      const res = await get(makeRequest("wrong-secret"))
-      expect(res.status).toBe(401)
-      expect(mockStockFindMany).not.toHaveBeenCalled()
-      expect(mockUserFindMany).not.toHaveBeenCalled()
-      expect(mockApplyDue).not.toHaveBeenCalled()
-      expect(mockSendDailyAlerts).not.toHaveBeenCalled()
-    }
-  )
+    const res = await get(makeRequest("wrong-secret"))
+    expect(res.status).toBe(401)
+    expect(mockStockFindMany).not.toHaveBeenCalled()
+    expect(mockUserFindMany).not.toHaveBeenCalled()
+    expect(mockApplyDue).not.toHaveBeenCalled()
+    expect(mockSendDailyAlerts).not.toHaveBeenCalled()
+  })
 
   it.each(routes)(
     "$name rejects a secret passed as a query param (header only)",
     async ({ get }) => {
       process.env.CRON_SECRET = SECRET
 
-      const res = await get(
-        new Request(`http://localhost/api/cron/test?secret=${SECRET}`)
-      )
+      const res = await get(new Request(`http://localhost/api/cron/test?secret=${SECRET}`))
       expect(res.status).toBe(401)
       expect(mockStockFindMany).not.toHaveBeenCalled()
       expect(mockUserFindMany).not.toHaveBeenCalled()
       expect(mockApplyDue).not.toHaveBeenCalled()
-    }
+    },
   )
 
   it("update-prices proceeds with a valid secret", async () => {

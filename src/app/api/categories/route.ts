@@ -8,7 +8,6 @@ import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`categories-get:${getRateLimitKey(req, userId)}`, {
     limit: 60,
     windowMs: 60_000,
@@ -28,7 +27,6 @@ async function GET_handler(userId: string, req: Request) {
 export const POST = withUser(POST_handler)
 
 async function POST_handler(userId: string, req: Request) {
-
   const limiter = await rateLimit(`categories:${userId}`, {
     limit: 20,
     windowMs: 60_000,
@@ -53,7 +51,7 @@ async function POST_handler(userId: string, req: Request) {
     if (existing) {
       return NextResponse.json(
         { error: "You already have a category with that name" },
-        { status: 409 }
+        { status: 409 },
       )
     }
 
@@ -72,9 +70,6 @@ async function POST_handler(userId: string, req: Request) {
     return NextResponse.json(category, { status: 201 })
   } catch (error) {
     console.error("Create category error:", error)
-    return NextResponse.json(
-      { error: "Failed to create category" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to create category" }, { status: 500 })
   }
 }

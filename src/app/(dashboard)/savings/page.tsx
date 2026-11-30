@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
 import {
   Dialog,
   DialogContent,
@@ -33,11 +34,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Command,
   CommandEmpty,
@@ -60,6 +57,7 @@ interface BankSaving {
   amount: number
   date: string
   notes: string | null
+  alreadyOwned: boolean
 }
 
 type SavingsFormData = z.infer<typeof savingsFormSchema>
@@ -69,6 +67,7 @@ type SavingsPayload = {
   accountName: string
   amount: number
   date: string
+  alreadyOwned: boolean
   notes?: string
 }
 
@@ -139,6 +138,7 @@ export default function SavingsPage() {
       accountName: "",
       amount: "",
       date: new Date().toISOString().split("T")[0],
+      alreadyOwned: false,
       notes: "",
     },
   })
@@ -148,19 +148,26 @@ export default function SavingsPage() {
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), pageSize: "25" })
       if (debouncedSearch) params.set("search", debouncedSearch)
-      return apiGet<PaginatedResponse<BankSaving>>(`/api/savings?${params}`);
+      return apiGet<PaginatedResponse<BankSaving>>(`/api/savings?${params}`)
     },
   })
 
   const savings = useMemo(() => savingsData?.data ?? [], [savingsData])
   const pagination = savingsData?.pagination
-  const summary = savingsData?.summary as {
-    totalDeposits: number
-    totalWithdrawals: number
-    netSavings: number
-    uniqueAccounts: number
-    accountSummaries: Array<{ name: string; deposits: number; withdrawals: number; balance: number }>
-  } | undefined
+  const summary = savingsData?.summary as
+    | {
+        totalDeposits: number
+        totalWithdrawals: number
+        netSavings: number
+        uniqueAccounts: number
+        accountSummaries: Array<{
+          name: string
+          deposits: number
+          withdrawals: number
+          balance: number
+        }>
+      }
+    | undefined
 
   const createMutation = useMutation({
     mutationFn: async (data: SavingsPayload) =>
@@ -171,7 +178,7 @@ export default function SavingsPage() {
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
-          : "Savings record added"
+          : "Savings record added",
       )
       resetForm()
     },
@@ -187,7 +194,7 @@ export default function SavingsPage() {
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
-          : "Savings record updated"
+          : "Savings record updated",
       )
       resetForm()
     },
@@ -195,15 +202,14 @@ export default function SavingsPage() {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) =>
-      apiMutate(`/api/savings/${id}`, { method: "DELETE" }),
+    mutationFn: async (id: string) => apiMutate(`/api/savings/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["savings"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Deleted offline — will sync when you reconnect"
-          : "Savings record deleted"
+          : "Savings record deleted",
       )
     },
     onError: () => toast.error("Failed to delete record"),
@@ -216,6 +222,7 @@ export default function SavingsPage() {
       accountName: "",
       amount: "",
       date: new Date().toISOString().split("T")[0],
+      alreadyOwned: false,
       notes: "",
     })
     setComboboxQuery("")
@@ -229,6 +236,7 @@ export default function SavingsPage() {
       accountName: saving.accountName,
       amount: saving.amount.toString(),
       date: new Date(saving.date).toISOString().split("T")[0],
+      alreadyOwned: saving.alreadyOwned,
       notes: saving.notes ?? "",
     })
     setIsDialogOpen(true)
@@ -240,6 +248,7 @@ export default function SavingsPage() {
       accountName: data.accountName,
       amount: parseFloat(data.amount),
       date: new Date(data.date).toISOString(),
+      alreadyOwned: data.alreadyOwned ?? false,
       notes: data.notes || undefined,
     }
 
@@ -250,11 +259,9 @@ export default function SavingsPage() {
     }
   }
 
-  const sorted = useMemo(() =>
-    savings.sort(
-      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-    ),
-    [savings]
+  const sorted = useMemo(
+    () => savings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+    [savings],
   )
 
   const totalDeposits = summary?.totalDeposits ?? 0
@@ -270,7 +277,8 @@ export default function SavingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Bank Savings</h1>
           <p className="text-sm text-muted-foreground">
-            Track your savings accounts
+            Track your savings accounts. Deposits and withdrawals move money between cash and
+            savings — they are not income or expenses.
           </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -311,7 +319,8 @@ export default function SavingsPage() {
                           {t === "DEPOSIT" ? "Deposit" : "Withdraw"}
                         </Button>
                       ))}
-                    </div>                    )}
+                    </div>
+                  )}
                 />
                 <FormError errors={errors} name="type" />
               </div>
@@ -331,7 +340,7 @@ export default function SavingsPage() {
                           aria-expanded={comboboxOpen}
                           className={cn(
                             "w-full justify-between",
-                            !field.value && "text-muted-foreground"
+                            !field.value && "text-muted-foreground",
                           )}
                         >
                           <span className="truncate">
@@ -363,7 +372,10 @@ export default function SavingsPage() {
                           </span>
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                      <PopoverContent
+                        className="w-[var(--radix-popover-trigger-width)] p-0"
+                        align="start"
+                      >
                         <Command>
                           <CommandInput
                             placeholder="Search bank name..."
@@ -382,7 +394,7 @@ export default function SavingsPage() {
                               {POPULAR_BANKS.filter(
                                 (b) =>
                                   !comboboxQuery ||
-                                  b.toLowerCase().includes(comboboxQuery.toLowerCase())
+                                  b.toLowerCase().includes(comboboxQuery.toLowerCase()),
                               ).map((bank) => (
                                 <CommandItem
                                   key={bank}
@@ -396,9 +408,7 @@ export default function SavingsPage() {
                                   <Check
                                     className={cn(
                                       "mr-2 h-4 w-4",
-                                      field.value === bank
-                                        ? "opacity-100"
-                                        : "opacity-0"
+                                      field.value === bank ? "opacity-100" : "opacity-0",
                                     )}
                                   />
                                   {bank}
@@ -407,8 +417,7 @@ export default function SavingsPage() {
                             </CommandGroup>
                             {comboboxQuery &&
                               !POPULAR_BANKS.some(
-                                (b) =>
-                                  b.toLowerCase() === comboboxQuery.toLowerCase()
+                                (b) => b.toLowerCase() === comboboxQuery.toLowerCase(),
                               ) && (
                                 <CommandGroup heading="Custom">
                                   <CommandItem
@@ -469,6 +478,29 @@ export default function SavingsPage() {
                 />
               </div>
 
+              <Controller
+                name="alreadyOwned"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="alreadyOwned" className="text-sm font-medium">
+                        Existing balance
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Money already in this account before you started tracking. It is excluded
+                        from your cash balance.
+                      </p>
+                    </div>
+                    <Switch
+                      id="alreadyOwned"
+                      checked={field.value ?? false}
+                      onCheckedChange={field.onChange}
+                    />
+                  </div>
+                )}
+              />
+
               <Button
                 type="submit"
                 className="w-full"
@@ -520,10 +552,14 @@ export default function SavingsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Net Savings</CardTitle>
-            <Landmark className={`h-4 w-4 ${netSavings >= 0 ? "text-emerald-500" : "text-red-500"}`} />
+            <Landmark
+              className={`h-4 w-4 ${netSavings >= 0 ? "text-emerald-500" : "text-red-500"}`}
+            />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${netSavings >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+            <div
+              className={`text-2xl font-bold ${netSavings >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+            >
               {formatIDR(netSavings)}
             </div>
             <Badge variant={netSavings >= 0 ? "profit" : "loss"} className="mt-1">
@@ -558,7 +594,9 @@ export default function SavingsPage() {
                       </p>
                     </div>
                   </div>
-                  <div className={`text-xs sm:text-sm font-semibold shrink-0 ${acc.balance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                  <div
+                    className={`text-xs sm:text-sm font-semibold shrink-0 ${acc.balance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                  >
                     {formatIDR(acc.balance)}
                   </div>
                 </div>
@@ -588,9 +626,7 @@ export default function SavingsPage() {
         </CardHeader>
         <CardContent className="space-y-2">
           {isLoading ? (
-            Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
-            ))
+            Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)
           ) : sorted.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-sm text-muted-foreground">
@@ -606,11 +642,13 @@ export default function SavingsPage() {
                 className="flex items-start sm:items-center justify-between rounded-lg border p-3 sm:p-4 hover:bg-muted/50 transition-colors group gap-2"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full ${
-                    s.type === "DEPOSIT"
-                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "bg-red-500/10 text-red-600 dark:text-red-400"
-                  }`}>
+                  <div
+                    className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full ${
+                      s.type === "DEPOSIT"
+                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                        : "bg-red-500/10 text-red-600 dark:text-red-400"
+                    }`}
+                  >
                     {s.type === "DEPOSIT" ? (
                       <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
                     ) : (
@@ -634,16 +672,25 @@ export default function SavingsPage() {
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <div className="text-right shrink-0">
-                    <p className={`text-xs sm:text-sm font-semibold ${
-                      s.type === "DEPOSIT"
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-red-600 dark:text-red-400"
-                    }`}>
-                      {s.type === "DEPOSIT" ? "+" : "-"}{formatIDR(s.amount)}
+                    <p
+                      className={`text-xs sm:text-sm font-semibold ${
+                        s.type === "DEPOSIT"
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-red-600 dark:text-red-400"
+                      }`}
+                    >
+                      {s.type === "DEPOSIT" ? "+" : "-"}
+                      {formatIDR(s.amount)}
                     </p>
                   </div>
                   <div className="flex gap-0.5 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon-sm" onClick={() => openEdit(s)} className="min-w-9 min-h-9" aria-label="Edit savings record">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => openEdit(s)}
+                      className="min-w-9 min-h-9"
+                      aria-label="Edit savings record"
+                    >
                       <Edit2 className="h-3.5 w-3.5" />
                     </Button>
                     <Button
@@ -672,9 +719,7 @@ export default function SavingsPage() {
       </Card>
 
       {/* Pagination */}
-      {pagination && (
-        <Pagination pagination={pagination} page={page} onPageChange={setPage} />
-      )}
+      {pagination && <Pagination pagination={pagination} page={page} onPageChange={setPage} />}
     </div>
   )
 }
