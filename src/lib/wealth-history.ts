@@ -16,7 +16,12 @@
  *   - savings = cumulative bank deposits - withdrawals
  *   - debt    = sum of remaining loan balances for loans started by month end
  *
- *   net worth = cash + gold + stocks + savings - debt
+ *   net worth = gold + stocks + savings - debt
+ *
+ * Cash on hand is still computed and returned for reference, but it is NOT part
+ * of net worth: cash is reconstructed from recorded transactions alone (there is
+ * no opening balance), so a user who started tracking expenses before income
+ * would see an artificially negative wealth figure.
  */
 
 import { computeGoldPortfolio } from "./gold"
@@ -65,6 +70,7 @@ export type LoanLike = {
 export interface WealthPoint {
   month: string // "YYYY-MM"
   label: string // "Jan 2026"
+  /** Cash on hand (reference only — not included in `assets` or `total`). */
   cash: number
   gold: number
   stocks: number
@@ -162,7 +168,7 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
     const goldValue =
       input.goldPricePerGram != null ? goldWeight * input.goldPricePerGram : goldCost
 
-    const assets = cash + goldValue + stocksValue + savings
+    const assets = goldValue + stocksValue + savings
     const total = assets - debt
 
     return {

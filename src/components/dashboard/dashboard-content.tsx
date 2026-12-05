@@ -59,8 +59,6 @@ interface DashboardData {
   totalIncome: number
   totalExpenses: number
   netCashflow: number
-  /** Net cash flow minus money transferred into savings, gold, and stocks. */
-  cashBalance: number
   /** Running balance carried into the next month (all-time net cash flow). */
   carriedBalance: number
   totalGoldValue: number
@@ -182,19 +180,16 @@ export function DashboardContent() {
 
   const netPositive = useMemo(() => (data?.netCashflow ?? 0) >= 0, [data?.netCashflow])
 
-  const cashPositive = useMemo(() => (data?.cashBalance ?? 0) >= 0, [data?.cashBalance])
-
   const carriedPositive = useMemo(() => (data?.carriedBalance ?? 0) >= 0, [data?.carriedBalance])
 
   const pieData = useMemo(
     () =>
       [
-        { name: "Cash", value: Math.max(0, data?.cashBalance ?? 0) },
         { name: "Gold", value: data?.totalGoldValue ?? 0 },
         { name: "Stocks", value: data?.totalStockValue ?? 0 },
         { name: "Savings", value: Math.max(0, data?.totalSavings ?? 0) },
       ].filter((d) => d.value > 0),
-    [data?.cashBalance, data?.totalGoldValue, data?.totalStockValue, data?.totalSavings],
+    [data?.totalGoldValue, data?.totalStockValue, data?.totalSavings],
   )
 
   // Show a seeded skeleton while the dashboard first loads. The static header
@@ -216,8 +211,8 @@ export function DashboardContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, i) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => (
             <StatCardSkeleton key={i} />
           ))}
         </div>
@@ -305,7 +300,7 @@ export function DashboardContent() {
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 <p className="text-xs text-muted-foreground">
-                  Cash (income − expenses − asset purchases) + gold + stocks + savings
+                  Gold + stocks + savings − debt
                 </p>
                 {data && data.totalDebt > 0 && (
                   <Badge variant="loss" className="text-[10px]">
@@ -318,8 +313,8 @@ export function DashboardContent() {
         </CardContent>
       </Card>
 
-      {/* Stat Cards — 6 KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      {/* Stat Cards — 5 KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <Card className="hover:border-emerald-500/30 transition-colors">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-1.5">
@@ -369,32 +364,6 @@ export function DashboardContent() {
             <Badge variant={netPositive ? "profit" : "loss"} className="mt-1">
               {netPositive ? "Surplus" : "Deficit"}
             </Badge>
-          </CardContent>
-        </Card>
-
-        <Card
-          className={
-            cashPositive
-              ? "hover:border-emerald-500/30 transition-colors"
-              : "hover:border-red-500/30 transition-colors"
-          }
-        >
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-1.5">
-              <Wallet className="h-4 w-4 text-muted-foreground" />
-              Cash Balance
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div
-              className={`text-2xl font-bold ${cashPositive ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
-            >
-              {cashPositive ? "+" : ""}
-              {formatCompactIDR(data?.cashBalance ?? 0)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              After savings, gold &amp; stock purchases
-            </p>
           </CardContent>
         </Card>
 

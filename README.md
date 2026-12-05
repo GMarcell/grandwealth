@@ -58,17 +58,23 @@ _ends_ in.
 
 ### Net worth
 
-Net wealth = **cash** + **gold value** + **stock value** + **savings** − **debt**.
+Net wealth = **gold value** + **stock value** + **savings** − **debt**.
 
 - Gold is valued at the latest market price whenever it can be fetched;
   falls back to cost basis.
-- Cash is every transaction in history (not just the 13 months shown in the
-  charts) minus the net amount moved into savings, gold, and stocks. Those
-  movements are transfers between cash and assets — they are not income or
-  expenses, so they leave net wealth unchanged.
+- **Cash is not part of net wealth.** Cash on hand is every transaction in
+  history minus the net amount moved into savings, gold, and stocks. It is left
+  out of net wealth because it is reconstructed from recorded transactions only —
+  there is no opening balance — so untracked starting money or income would make
+  the total artificially negative.
+- The dashboard shows the Total Net Wealth hero plus five KPI cards: income,
+  expenses, net cash flow, carried balance, and total assets (gold + stocks +
+  savings, net of debt). There is no cash card.
+- Those savings/gold/stock movements are transfers between cash and assets —
+  they are not income or expenses.
 - Records marked **already owned** on the savings, gold, and stock forms are
-  counted as assets but are not deducted from cash. Use this for holdings you
-  had before you started tracking.
+  counted as assets as-is. Use this for holdings you had before you started
+  tracking.
 
 ### Carry-over
 

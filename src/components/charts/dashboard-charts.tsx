@@ -81,6 +81,7 @@ export function MonthlyCashFlowChart({ data }: { data: MonthlyData[] }) {
                 }}
                 formatter={(value) => [formatIDR(Number(value))]}
               />
+              <Legend wrapperStyle={{ fontSize: "12px" }} />
               <Line
                 type="monotone"
                 dataKey="income"
@@ -164,7 +165,7 @@ export function NetWorthChart({ data }: { data: NetWorthPoint[] }) {
       <CardHeader>
         <CardTitle>Net Wealth Trend</CardTitle>
         <p className="text-xs text-muted-foreground">
-          Cash flow + gold + stocks + savings &minus; debt, month by month
+          Gold + stocks + savings &minus; debt, month by month
         </p>
       </CardHeader>
       <CardContent>

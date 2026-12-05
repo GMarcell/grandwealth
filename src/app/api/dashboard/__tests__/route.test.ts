@@ -220,8 +220,9 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(body.allTimeNetCashflow).toBe(90_000_000) // full history
     // The carried balance ends at the all-time figure (window net + opening).
     expect(body.carriedBalance).toBe(90_000_000)
-    // No gold/stocks/savings/debt in this fixture → wealth = all-time cash.
-    expect(body.totalWealth).toBe(90_000_000)
+    // No gold/stocks/savings/debt in this fixture → wealth is 0: cash is not
+    // part of net wealth.
+    expect(body.totalWealth).toBe(0)
   })
 
   it("marks gold at the live market price when a price is available", async () => {
@@ -244,10 +245,9 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(mockFetchGoldPrice).toHaveBeenCalledTimes(1)
     expect(body.totalGoldWeight).toBe(10)
     expect(body.totalGoldValue).toBe(15_000_000) // 10g × 1.5jt — not cost basis
-    // The 10jt purchase is a transfer out of cash, not an expense, so it lowers
-    // the cash component without touching income/expenses.
-    expect(body.cashBalance).toBe(-10_000_000)
-    expect(body.totalWealth).toBe(5_000_000)
+    // Cash is not part of net wealth, so the buy does not produce a negative
+    // total: 10g × 1.5jt = 15jt.
+    expect(body.totalWealth).toBe(15_000_000)
   })
 
   it("falls back to the gold cost basis when the live price fetch fails", async () => {

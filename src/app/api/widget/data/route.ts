@@ -7,7 +7,6 @@ import {
   getBudgetMonthLabel,
 } from "@/lib/budget-months"
 import { computeGoldPortfolio } from "@/lib/gold"
-import { computeCashBalance } from "@/lib/cash-transfers"
 import { resolveWidgetToken, WIDGET_TOKEN_HEADER } from "@/lib/widget-token"
 import { isProUser } from "@/lib/subscription"
 
@@ -69,7 +68,6 @@ export async function GET(req: Request) {
 
     const [
       monthTx,
-      allTimeByType,
       goldDeposits,
       stocks,
       savings,
@@ -80,11 +78,6 @@ export async function GET(req: Request) {
       prisma.transaction.findMany({
         where: { userId, date: { gte: start, lte: end } },
         select: { type: true, amount: true, category: true },
-      }),
-      prisma.transaction.groupBy({
-        by: ["type"],
-        where: { userId },
-        _sum: { amount: true },
       }),
       prisma.goldDeposit.findMany({
         where: { userId },
@@ -132,11 +125,9 @@ export async function GET(req: Request) {
     const totalSpent = [...spentByCategory.values()].reduce((s, v) => s + v, 0)
     const remainingBudget = totalBudgeted - totalSpent
 
-    // Net worth: all-time cash + gold + stocks + savings − debt.
-    const incomeSum = allTimeByType.find((t) => t.type === "INCOME")?._sum.amount ?? 0
-    const expenseSum = allTimeByType.find((t) => t.type === "EXPENSE")?._sum.amount ?? 0
-    const allTimeCash = incomeSum - expenseSum
-
+    // Net worth: gold + stocks + savings − debt. Cash on hand is excluded —
+    // it is reconstructed from recorded transactions only (no opening balance),
+    // so including it would report an artificially negative figure.
     const { totalInvested: goldInvested } = computeGoldPortfolio(goldDeposits)
     const stockValue = stocks.reduce(
       (s, st) =>
@@ -149,16 +140,7 @@ export async function GET(req: Request) {
       savingsValue += s.type === "DEPOSIT" ? s.amount : -s.amount
     }
     const totalDebt = loans.reduce((s, l) => s + l.remainingBalance, 0)
-    // Savings/gold/stock purchases are transfers of cash into assets, not
-    // expenses, so cash on hand is net cash flow minus those transfers.
-    const cashBalance = computeCashBalance(allTimeCash, {
-      goldDeposits,
-      stocks,
-      bankSavings: savings,
-    })
-    const netWorth = hasProAccess
-      ? cashBalance + goldInvested + stockValue + savingsValue - totalDebt
-      : allTimeCash
+    const netWorth = goldInvested + stockValue + savingsValue - totalDebt
 
     return NextResponse.json({
       monthKey,

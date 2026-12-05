@@ -56,7 +56,7 @@ This PRD describes the **current feature set** as implemented in this repository
 
 ### 2. Dashboard (Overview)
 
-- **Total Net Wealth** hero: cash + gold value + stock value + savings − debt, where cash is all-time net cash flow minus the net money moved into savings, gold, and stocks (transfers, not income/expenses)
+- **Total Net Wealth** hero: gold value + stock value + savings − debt. Cash on hand (all-time net cash flow minus the money moved into savings, gold, and stocks) is shown as its own KPI but is excluded from net wealth, because it is reconstructed from recorded transactions and has no opening balance
 - **KPIs:** total income, total expenses, net cash flow, carried balance, total assets (gold + stocks + savings), debt
 - **Charts:**
   - Monthly cash flow line chart (income vs expenses over last 13 budget months)

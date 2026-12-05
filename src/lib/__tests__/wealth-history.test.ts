@@ -158,7 +158,8 @@ describe("computeNetWorthHistory", () => {
 
     expect(history[0].cash).toBe(10_000_000) // no cash left the balance
     expect(history[0].gold).toBe(10_000_000) // 5g × 2jt, still an asset
-    expect(history[0].total).toBe(20_000_000)
+    // Cash is reported but excluded from net worth.
+    expect(history[0].total).toBe(10_000_000)
   })
 
   it("values stocks with current price per lot, falling back to buy price", () => {
@@ -244,16 +245,16 @@ describe("computeNetWorthHistory", () => {
 
     // Cash starts at 10jt and pays for the 2jt gold buy, the 1jt stock lot, and
     // the 3jt savings deposit — internal transfers that raise the matching
-    // asset rather than counting as expenses. Total wealth is therefore 6jt:
-    // 4jt cash + 2jt gold + 1jt stock + 3jt savings − 4jt debt.
+    // asset rather than counting as expenses. Cash (4jt) is reported but not
+    // part of net worth: 2jt gold + 1jt stock + 3jt savings − 4jt debt = 2jt.
     expect(history[0]).toMatchObject({
       cash: 4_000_000,
       gold: 2_000_000,
       stocks: 1_000_000,
       savings: 3_000_000,
       debt: 4_000_000,
-      assets: 10_000_000,
-      total: 6_000_000,
+      assets: 6_000_000,
+      total: 2_000_000,
     })
   })
 })

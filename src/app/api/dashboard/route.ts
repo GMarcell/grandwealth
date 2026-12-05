@@ -11,7 +11,6 @@ import {
 import { buildSpentByMonthCategory, computeCarryOverChain } from "@/lib/budget-carry-over"
 import { computeMonthlyBalanceChain } from "@/lib/monthly-balance"
 import { computeGoldPortfolio } from "@/lib/gold"
-import { computeCashBalance } from "@/lib/cash-transfers"
 import { fetchGoldPriceIdr } from "@/lib/prices"
 
 export const GET = withUser(GET_handler)
@@ -157,9 +156,8 @@ async function GET_handler(userId: string) {
     const netCashflow = totalIncome - totalExpenses
 
     // All-time net cash flow over the user's full transaction history (not just
-    // the 13-month window shown in the chart). Cash on hand is this figure
-    // minus money moved into savings, gold, and stocks, so Total Net Wealth
-    // matches the latest point of the net-worth chart.
+    // the 13-month window shown in the chart). Used for the Cash stat card and
+    // the carried balance, NOT for Total Net Wealth (cash is excluded there).
     const incomeSum = allTimeCashByType.find((t) => t.type === "INCOME")?._sum.amount ?? 0
     const expenseSum = allTimeCashByType.find((t) => t.type === "EXPENSE")?._sum.amount ?? 0
     const allTimeNetCashflow = incomeSum - expenseSum
@@ -205,15 +203,6 @@ async function GET_handler(userId: string) {
       else totalSavingsWithdrawals += s.amount
     }
     const totalSavingsValue = totalSavingsDeposits - totalSavingsWithdrawals
-
-    // Savings, gold, and stock purchases are transfers of cash into assets, not
-    // expenses. Subtract them from net cash flow so the hero's cash component
-    // does not double-count money that is already counted as an asset.
-    const cashBalance = computeCashBalance(
-      allTimeNetCashflow,
-      { bankSavings, goldDeposits, stocks },
-      endOfCurrentBudgetMonth,
-    )
 
     // Loan / debt calculations
     const totalDebt = loans.reduce((sum, l) => sum + l.remainingBalance, 0)
@@ -262,7 +251,7 @@ async function GET_handler(userId: string) {
     // Compounded carry-over across the whole chain. The global switch gates it
     // for every category; a per-budget cap still applies when set. Carry-over
     // is purely a budgeting figure — it is never added as income or a
-    // transaction, so net wealth (cash balance + assets) is unaffected.
+    // transaction, so net wealth (assets − debt) is unaffected.
     const carryOverChain = computeCarryOverChain({
       months: chainMonths,
       budgets: allBudgets,
@@ -412,13 +401,15 @@ async function GET_handler(userId: string) {
       totalExpenses,
       netCashflow,
       allTimeNetCashflow,
-      cashBalance,
       carriedBalance,
       totalGoldValue,
       totalGoldWeight,
       totalStockValue,
       stockCount: stocks.length,
-      totalWealth: cashBalance + totalGoldValue + totalStockValue + totalSavingsValue - totalDebt,
+      // Cash is deliberately excluded from net wealth: it is reconstructed from
+      // recorded transactions only, so untracked starting money or income would
+      // make the total artificially negative.
+      totalWealth: totalGoldValue + totalStockValue + totalSavingsValue - totalDebt,
       totalDebt,
       loanCount: loans.length,
       totalSavings: totalSavingsValue,
