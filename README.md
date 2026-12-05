@@ -62,14 +62,15 @@ Net wealth = **gold value** + **stock value** + **savings** − **debt**.
 
 - Gold is valued at the latest market price whenever it can be fetched;
   falls back to cost basis.
-- **Cash is not part of net wealth.** Cash on hand is every transaction in
-  history minus the net amount moved into savings, gold, and stocks. It is left
-  out of net wealth because it is reconstructed from recorded transactions only —
-  there is no opening balance — so untracked starting money or income would make
-  the total artificially negative.
-- The dashboard shows the Total Net Wealth hero plus five KPI cards: income,
-  expenses, net cash flow, carried balance, and total assets (gold + stocks +
-  savings, net of debt). There is no cash card.
+- **Cash is not part of net wealth.** Cash on hand = the opening balance set in
+  **Settings → Cash on Hand** + recorded income − expenses − the net amount
+  moved into savings, gold, and stocks. The opening balance covers money that
+  existed before tracking began, so starting mid-stream no longer makes the
+  figure negative. Cash stays out of net wealth because it is reconstructed
+  from recorded activity rather than held as its own asset.
+- The dashboard shows the Total Net Wealth hero plus six KPI cards: income,
+  expenses, net cash flow, cash on hand, carried balance, and total assets
+  (gold + stocks + savings, net of debt).
 - Those savings/gold/stock movements are transfers between cash and assets —
   they are not income or expenses.
 - Records marked **already owned** on the savings, gold, and stock forms are

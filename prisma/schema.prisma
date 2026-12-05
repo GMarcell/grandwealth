@@ -58,6 +58,11 @@ model User {
   isTrial               Boolean                @default(false)
   suspended             Boolean                @default(false)
   budgetStartDay        Int                    @default(1)
+  // Cash that already existed when tracking began. Added to recorded cash flow
+  // so "Cash on Hand" reflects real money instead of going negative for anyone
+  // who started tracking mid-stream. Cash is never part of net wealth, so this
+  // only affects the cash figure.
+  openingCashBalance    Int                    @default(0)
   // Global switch: when true, a budget's unused amount automatically carries
   // over to the next month. Purely a budgeting concept — it never creates
   // income or transactions, so it does not affect net wealth.

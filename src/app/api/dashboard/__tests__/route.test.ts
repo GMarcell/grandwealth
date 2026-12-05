@@ -69,6 +69,8 @@ interface DashboardMockOptions {
   carryOverEnabled?: boolean
   /** Deficit-carry switch on the user. Default true (deficits carry). */
   carryDeficitEnabled?: boolean
+  /** Cash the user had before tracking began. Default 0. */
+  openingCashBalance?: number
   /** Transactions returned by the 13-month window query. */
   windowTransactions?: Array<{
     id: string
@@ -94,6 +96,7 @@ function setupMocks(options: DashboardMockOptions = {}) {
     budgetStartDay: options.budgetStartDay ?? 1,
     carryOverEnabled: options.carryOverEnabled ?? true,
     carryDeficitEnabled: options.carryDeficitEnabled ?? true,
+    openingCashBalance: options.openingCashBalance ?? 0,
   })
   mockFindTransactions.mockResolvedValue(options.windowTransactions ?? [])
   mockGroupByTransactions.mockResolvedValue(options.allTimeCash ?? [])
@@ -223,6 +226,41 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     // No gold/stocks/savings/debt in this fixture → wealth is 0: cash is not
     // part of net wealth.
     expect(body.totalWealth).toBe(0)
+  })
+
+  it("adds the opening cash balance to Cash on Hand", async () => {
+    setupMocks({
+      openingCashBalance: 2_000_000,
+      allTimeCash: [
+        { type: "INCOME", _sum: { amount: 5_000_000 } },
+        { type: "EXPENSE", _sum: { amount: 1_000_000 } },
+      ],
+    })
+
+    const body = await (await GET()).json()
+
+    // 2jt opening + (5jt income − 1jt expenses); no asset transfers.
+    expect(body.cashBalance).toBe(6_000_000)
+    // The opening balance is cash only — net wealth stays unchanged.
+    expect(body.totalWealth).toBe(0)
+  })
+
+  it("subtracts asset purchases from Cash on Hand but not from net wealth", async () => {
+    setupMocks({
+      openingCashBalance: 20_000_000,
+      allTimeCash: [],
+      goldDeposits: [
+        { type: "BUY", weightGram: 10, totalAmount: 10_000_000, date: CURRENT_MONTH },
+      ],
+      goldPricePerGram: 1_500_000,
+    })
+
+    const body = await (await GET()).json()
+
+    // 20jt opening − 10jt moved into gold.
+    expect(body.cashBalance).toBe(10_000_000)
+    // The gold itself counts: 10g × 1.5jt.
+    expect(body.totalWealth).toBe(15_000_000)
   })
 
   it("marks gold at the live market price when a price is available", async () => {

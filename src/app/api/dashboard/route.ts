@@ -11,6 +11,7 @@ import {
 import { buildSpentByMonthCategory, computeCarryOverChain } from "@/lib/budget-carry-over"
 import { computeMonthlyBalanceChain } from "@/lib/monthly-balance"
 import { computeGoldPortfolio } from "@/lib/gold"
+import { computeCashBalance } from "@/lib/cash-transfers"
 import { fetchGoldPriceIdr } from "@/lib/prices"
 
 export const GET = withUser(GET_handler)
@@ -20,7 +21,12 @@ async function GET_handler(userId: string) {
     // Get user's budget start day setting
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { budgetStartDay: true, carryOverEnabled: true, carryDeficitEnabled: true },
+      select: {
+        budgetStartDay: true,
+        carryOverEnabled: true,
+        carryDeficitEnabled: true,
+        openingCashBalance: true,
+      },
     })
     const startDay = user?.budgetStartDay ?? 1
     const carryOverEnabled = user?.carryOverEnabled ?? true
@@ -203,6 +209,17 @@ async function GET_handler(userId: string) {
       else totalSavingsWithdrawals += s.amount
     }
     const totalSavingsValue = totalSavingsDeposits - totalSavingsWithdrawals
+
+    // Cash on Hand: the opening balance (cash that existed before tracking
+    // began) plus all-time cash flow, minus the net money moved into savings,
+    // gold, and stocks. Those purchases are transfers, not expenses, so this is
+    // the only place they are subtracted. Cash stays out of net wealth — it is
+    // reconstructed from recorded activity, so it is reference data only.
+    const cashBalance = computeCashBalance(
+      (user?.openingCashBalance ?? 0) + allTimeNetCashflow,
+      { bankSavings, goldDeposits, stocks },
+      endOfCurrentBudgetMonth,
+    )
 
     // Loan / debt calculations
     const totalDebt = loans.reduce((sum, l) => sum + l.remainingBalance, 0)
@@ -400,6 +417,7 @@ async function GET_handler(userId: string) {
       totalIncome,
       totalExpenses,
       netCashflow,
+      cashBalance,
       allTimeNetCashflow,
       carriedBalance,
       totalGoldValue,
