@@ -67,9 +67,11 @@ function setupMocks() {
   mockFindUser.mockResolvedValue(PRO_USER)
   mockFindWallet.mockResolvedValue({ id: "w1", userId: "user-1", archived: false })
   mockRateLimit.mockResolvedValue({ allowed: true })
-  mockCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) =>
-    deposit(data.type as "BUY" | "SELL", data.weightGram as number),
-  )
+  mockCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+    ...deposit(data.type as "BUY" | "SELL", data.weightGram as number),
+    walletId: (data.walletId as string | null | undefined) ?? null,
+    alreadyOwned: (data.alreadyOwned as boolean | undefined) ?? false,
+  }))
 }
 
 // ─── Tests ───────────────────────────────────
@@ -157,6 +159,68 @@ describe("POST /api/gold — oversell protection", () => {
     const res = await POST(makeRequest({ type: "SELL", weightGram: 10, pricePerGram: 1_000_000 }))
 
     expect(res.status).toBe(201)
+  })
+})
+
+describe("POST /api/gold — wallet links", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setupMocks()
+  })
+
+  it("requires a wallet for a normal buy or sell", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/gold", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "BUY", weightGram: 1, pricePerGram: 1_000_000 }),
+      }),
+    )
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.error).toBe("Wallet is required")
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it("saves the selected wallet on a normal buy", async () => {
+    const res = await POST(makeRequest({ type: "BUY", weightGram: 1, pricePerGram: 1_000_000 }))
+
+    expect(res.status).toBe(201)
+    expect(mockCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ walletId: "w1", alreadyOwned: false }),
+    })
+  })
+
+  it("does not need or store a wallet for alreadyOwned gold", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/gold", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "BUY",
+          weightGram: 1,
+          pricePerGram: 1_000_000,
+          alreadyOwned: true,
+        }),
+      }),
+    )
+    const body = await res.json()
+
+    expect(res.status).toBe(201)
+    expect(mockFindWallet).not.toHaveBeenCalled()
+    expect(mockCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ walletId: null, alreadyOwned: true }),
+    })
+    expect(body.walletId).toBeNull()
+  })
+
+  it("rejects a wallet that is not owned by the user", async () => {
+    mockFindWallet.mockResolvedValue(null)
+    const res = await POST(makeRequest({ type: "BUY", weightGram: 1, pricePerGram: 1_000_000 }))
+
+    expect(res.status).toBe(404)
+    expect(mockCreate).not.toHaveBeenCalled()
   })
 })
 

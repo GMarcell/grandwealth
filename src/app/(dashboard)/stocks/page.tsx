@@ -56,6 +56,7 @@ import { apiGet } from "@/lib/api-get"
 import { DividendsPanel } from "@/components/stocks/dividends-panel"
 import { toast } from "sonner"
 import { apiMutate, isQueuedResult } from "@/lib/api-mutate"
+import { parseAddShortcutSearch } from "@/lib/wallet-shortcuts"
 
 interface Stock {
   id: string
@@ -122,9 +123,19 @@ export default function StocksPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("add") !== "1") return
+    if (typeof window === "undefined") return
+    const shortcut = parseAddShortcutSearch(window.location.search)
+    if (!shortcut.open) return
+    if (shortcut.walletId) setValue("walletId", shortcut.walletId)
     setIsDialogOpen(true)
-    window.history.replaceState(null, "", window.location.pathname)
+    const params = new URLSearchParams(window.location.search)
+    params.delete("add")
+    params.delete("walletId")
+    params.delete("type")
+    const query = params.toString()
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
+    // setValue/setIsDialogOpen are stable; run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [editing, setEditing] = useState<Stock | null>(null)
 

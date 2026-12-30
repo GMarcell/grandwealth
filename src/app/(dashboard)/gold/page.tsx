@@ -44,6 +44,7 @@ import { FormError, fieldErrorProps } from "@/components/ui/form-error"
 import { apiGet } from "@/lib/api-get"
 import { toast } from "sonner"
 import { apiMutate, isQueuedResult } from "@/lib/api-mutate"
+import { parseAddShortcutSearch } from "@/lib/wallet-shortcuts"
 
 interface GoldDeposit {
   id: string
@@ -84,9 +85,20 @@ export default function GoldPage() {
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("add") !== "1") return
+    if (typeof window === "undefined") return
+    const shortcut = parseAddShortcutSearch(window.location.search)
+    if (!shortcut.open) return
+    if (shortcut.type) setValue("type", shortcut.type)
+    if (shortcut.walletId) setValue("walletId", shortcut.walletId)
     setIsDialogOpen(true)
-    window.history.replaceState(null, "", window.location.pathname)
+    const params = new URLSearchParams(window.location.search)
+    params.delete("add")
+    params.delete("walletId")
+    params.delete("type")
+    const query = params.toString()
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
+    // setValue/setIsDialogOpen are stable; run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Debounce search input (300ms) before sending to server
@@ -106,6 +118,7 @@ export default function GoldPage() {
     handleSubmit: formSubmit,
     control,
     reset,
+    setValue,
     watch,
     formState: { errors },
   } = useForm<GoldFormData>({
@@ -172,6 +185,7 @@ export default function GoldPage() {
     mutationFn: async (data: GoldPayload) => apiMutate("/api/gold", { method: "POST", body: data }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["gold"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
@@ -188,6 +202,7 @@ export default function GoldPage() {
       apiMutate(`/api/gold/${data.id}`, { method: "PATCH", body: data }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["gold"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
@@ -203,6 +218,7 @@ export default function GoldPage() {
     mutationFn: async (id: string) => apiMutate(`/api/gold/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["gold"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)

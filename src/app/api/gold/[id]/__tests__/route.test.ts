@@ -7,12 +7,14 @@ const mockFindUnique = vi.hoisted(() => vi.fn())
 const mockFindMany = vi.hoisted(() => vi.fn())
 const mockUpdate = vi.hoisted(() => vi.fn())
 const mockFindUser = vi.hoisted(() => vi.fn())
+const mockFindWallet = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: mockFindUser },
+    wallet: { findUnique: mockFindWallet },
     goldDeposit: {
       findUnique: mockFindUnique,
       findMany: mockFindMany,
@@ -80,6 +82,7 @@ function makeRequest(id: string, body: unknown): Request {
 function setupMocks(existing: DepositFixture, others: DepositFixture[]) {
   mockAuth.mockResolvedValue({ user: { id: "user-1" } })
   mockFindUser.mockResolvedValue(PRO_USER)
+  mockFindWallet.mockResolvedValue({ id: "w2", userId: "user-1", archived: false })
   mockFindUnique.mockResolvedValue({ ...existing, userId: "user-1" })
   mockFindMany.mockResolvedValue(others)
   mockUpdate.mockImplementation(
@@ -135,6 +138,44 @@ describe("PATCH /api/gold/[id] — auth & ownership", () => {
       params: Promise.resolve({ id: "sell-4" }),
     })
     expect(res.status).toBe(404)
+  })
+})
+
+describe("PATCH /api/gold/[id] — wallet links", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockAuth.mockResolvedValue({ user: { id: "user-1" } })
+    mockFindUser.mockResolvedValue(PRO_USER)
+  })
+
+  it("moves the record to another wallet on edit", async () => {
+    setupMocks(SELL_4, [OTHER_BUY])
+
+    const res = await PATCH(makeRequest("sell-4", { walletId: "w2" }), {
+      params: Promise.resolve({ id: "sell-4" }),
+    })
+
+    expect(res.status).toBe(200)
+    expect(mockFindWallet).toHaveBeenCalledWith({ where: { id: "w2" } })
+    expect(mockUpdate).toHaveBeenCalledWith({
+      where: { id: "sell-4" },
+      data: expect.objectContaining({ walletId: "w2" }),
+    })
+  })
+
+  it("clears the wallet when alreadyOwned is turned on", async () => {
+    setupMocks(SELL_4, [OTHER_BUY])
+
+    const res = await PATCH(makeRequest("sell-4", { alreadyOwned: true }), {
+      params: Promise.resolve({ id: "sell-4" }),
+    })
+
+    expect(res.status).toBe(200)
+    expect(mockFindWallet).not.toHaveBeenCalled()
+    expect(mockUpdate).toHaveBeenCalledWith({
+      where: { id: "sell-4" },
+      data: expect.objectContaining({ walletId: null, alreadyOwned: true }),
+    })
   })
 })
 

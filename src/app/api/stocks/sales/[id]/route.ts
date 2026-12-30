@@ -36,7 +36,9 @@ async function PATCH_handler(
     const { symbol, lots, pricePerLot, walletId, date, notes } = parsed.data
 
     if (walletId !== undefined) {
-      const walletCheck = await checkWalletForWrite(userId, walletId)
+      const walletCheck = await checkWalletForWrite(userId, walletId, {
+        allowArchivedId: existing.walletId,
+      })
       if (!walletCheck.ok) {
         return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
       }

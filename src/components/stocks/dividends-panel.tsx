@@ -157,6 +157,8 @@ export function DividendsPanel() {
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["dividends"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
@@ -174,6 +176,8 @@ export function DividendsPanel() {
     mutationFn: async (id: string) => apiMutate(`/api/dividends/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["dividends"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Deleted offline — will sync when you reconnect"

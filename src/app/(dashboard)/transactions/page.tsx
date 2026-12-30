@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo, useRef, useEffect, useCallback, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { transactionFormSchema } from "@/lib/validation"
@@ -22,6 +23,7 @@ import {
   Sparkles,
   PiggyBank,
   CalendarDays,
+  Coins,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -58,6 +60,7 @@ import {
 } from "@/lib/budget-months"
 import { getBudgetAlert } from "@/lib/helper/transaction"
 import { apiMutate, isQueuedResult } from "@/lib/api-mutate"
+import { buyShortcutHref } from "@/lib/wallet-shortcuts"
 import { PREDEFINED_EXPENSE, PREDEFINED_INCOME, TRANSACTION_TYPES } from "@/const/transaction"
 import TransactionSkeleton from "@/components/dashboard/transaction/skeleton"
 
@@ -80,6 +83,7 @@ interface WalletOption {
 
 export default function TransactionsPage() {
   const queryClient = useQueryClient()
+  const router = useRouter()
   const [searchInput, setSearchInput] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState<string>("ALL")
@@ -205,6 +209,7 @@ export default function TransactionsPage() {
   const wallets = walletsData?.wallets ?? []
 
   const formType = watch("type")
+  const formWalletId = watch("walletId")
 
   const { data: transactions, isLoading } = useQuery({
     queryKey: ["transactions", page, debouncedSearch, typeFilter, selectedMonth, ruleFilter],
@@ -301,6 +306,7 @@ export default function TransactionsPage() {
     },
     onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       queryClient.invalidateQueries({ queryKey: ["rollover-history"] })
 
@@ -343,6 +349,7 @@ export default function TransactionsPage() {
     },
     onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       queryClient.invalidateQueries({ queryKey: ["rollover-history"] })
 
@@ -386,6 +393,7 @@ export default function TransactionsPage() {
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] })
+      queryClient.invalidateQueries({ queryKey: ["wallets"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
 
       if (isQueuedResult(result)) {
@@ -439,6 +447,12 @@ export default function TransactionsPage() {
     } else {
       createMutation.mutate(payload)
     }
+  }
+
+  function openBuyShortcut(asset: "gold" | "stocks") {
+    const walletId = formWalletId || wallets.find((w) => !w.archived)?.id || ""
+    setIsDialogOpen(false)
+    router.push(buyShortcutHref(asset, walletId))
   }
 
   // Build ruleType map: category name → ruleType
@@ -799,6 +813,29 @@ export default function TransactionsPage() {
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={formSubmit(onFormSubmit)} className="space-y-4">
+              {!editingTransaction && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openBuyShortcut("gold")}
+                  >
+                    <Coins className="h-4 w-4 mr-1" />
+                    Buy gold
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openBuyShortcut("stocks")}
+                  >
+                    <TrendingUp className="h-4 w-4 mr-1" />
+                    Buy stock
+                  </Button>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label>Type</Label>
                 <Controller
