@@ -17,6 +17,7 @@ function tx(overrides: Record<string, unknown> = {}) {
     amount: 50000,
     description: "Lunch",
     date: new Date("2026-09-21T10:00:00.000Z"),
+    wallet: { name: "Bank" },
     ...overrides,
   }
 }
@@ -45,8 +46,8 @@ describe("GET /api/transactions/export", () => {
     expect(res.headers.get("Content-Type")).toBe("text/csv")
     expect(res.headers.get("Content-Disposition")).toContain("transactions-export-")
     const lines = text.trim().split("\n")
-    expect(lines[0]).toBe("type,category,amount,description,date")
-    expect(lines[1]).toBe("EXPENSE,FOOD,50000,Lunch,2026-09-21")
+    expect(lines[0]).toBe("type,category,amount,description,date,wallet")
+    expect(lines[1]).toBe("EXPENSE,FOOD,50000,Lunch,2026-09-21,Bank")
   })
 
   it("scopes the query to the session user and selects only exported columns", async () => {
@@ -65,6 +66,7 @@ describe("GET /api/transactions/export", () => {
           amount: true,
           description: true,
           date: true,
+          wallet: { select: { name: true } },
         },
       }),
     )

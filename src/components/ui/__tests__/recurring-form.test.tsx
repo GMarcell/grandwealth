@@ -14,6 +14,7 @@ type RecurringFormData = {
   startDate: string
   endDate?: string
   nextDate: string
+  walletId: string
 }
 
 function RecurringForm({ onSubmit = vi.fn() }: { onSubmit?: (data: RecurringFormData) => void }) {
@@ -32,6 +33,7 @@ function RecurringForm({ onSubmit = vi.fn() }: { onSubmit?: (data: RecurringForm
       startDate: "2026-07-01",
       endDate: "",
       nextDate: "2026-07-15",
+      walletId: "wallet-1",
     },
   })
 

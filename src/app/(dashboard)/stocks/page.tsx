@@ -33,6 +33,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Command,
@@ -61,6 +68,36 @@ interface Stock {
   date: string
   notes: string | null
   alreadyOwned: boolean
+  walletId: string | null
+  walletName?: string | null
+}
+
+interface StockSale {
+  id: string
+  symbol: string
+  name: string
+  lots: number
+  pricePerLot: number
+  proceeds: number
+  date: string
+  notes: string | null
+  walletId: string
+  walletName: string | null
+}
+
+interface StockHolding {
+  symbol: string
+  name: string
+  heldLots: number
+  averageCostPerLot: number
+  marketValue: number
+}
+
+interface StocksSummary {
+  totalHeldLots: number
+  totalCostBasis: number
+  totalMarketValue: number
+  totalRealizedGain: number
 }
 
 type StockFormData = z.infer<typeof stockFormSchema>
@@ -72,6 +109,7 @@ type StockPayload = {
   buyPrice: number
   date: string
   alreadyOwned: boolean
+  walletId?: string | null
   notes?: string
 }
 
@@ -116,12 +154,14 @@ export default function StocksPage() {
       buyPrice: "",
       date: new Date().toISOString().split("T")[0],
       alreadyOwned: false,
+      walletId: "",
       notes: "",
     },
   })
 
   const formQuantity = watch("quantity")
   const formBuyPrice = watch("buyPrice")
+  const formAlreadyOwned = watch("alreadyOwned")
 
   // Debounced stock search via Yahoo Finance API
   const doSearch = useCallback(async (q: string) => {
@@ -185,13 +225,125 @@ export default function StocksPage() {
 
   const stocks = useMemo(() => stocksData?.data ?? [], [stocksData])
   const pagination = stocksData?.pagination
+  const holdings = (stocksData as { holdings?: StockHolding[] } | undefined)?.holdings ?? []
+  const summary = (stocksData as { summary?: StocksSummary } | undefined)?.summary
+
+  const { data: walletsData } = useQuery<{
+    wallets: Array<{ id: string; name: string; archived: boolean }>
+  }>({
+    queryKey: ["wallets"],
+    queryFn: () =>
+      apiGet<{ wallets: Array<{ id: string; name: string; archived: boolean }> }>("/api/wallets"),
+  })
+  const wallets = walletsData?.wallets ?? []
+
+  const { data: salesData } = useQuery<{ data: StockSale[] }>({
+    queryKey: ["stock-sales"],
+    queryFn: () => apiGet<{ data: StockSale[] }>("/api/stocks/sales"),
+  })
+  const sales = salesData?.data ?? []
+
+  // Stock sale dialog state
+  const [saleDialogOpen, setSaleDialogOpen] = useState(false)
+  const [editingSale, setEditingSale] = useState<StockSale | null>(null)
+  const [saleForm, setSaleForm] = useState({
+    symbol: "",
+    lots: "",
+    pricePerLot: "",
+    walletId: "",
+    date: new Date().toISOString().split("T")[0],
+    notes: "",
+  })
+  const [saleError, setSaleError] = useState("")
+
+  function invalidateStocks() {
+    queryClient.invalidateQueries({ queryKey: ["stocks"] })
+    queryClient.invalidateQueries({ queryKey: ["stock-sales"] })
+    queryClient.invalidateQueries({ queryKey: ["dividends"] })
+    queryClient.invalidateQueries({ queryKey: ["wallets"] })
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+  }
+
+  function openCreateSale() {
+    setEditingSale(null)
+    setSaleForm({
+      symbol: holdings.find((h) => h.heldLots > 0)?.symbol ?? "",
+      lots: "",
+      pricePerLot: "",
+      walletId: wallets.find((w) => !w.archived)?.id ?? "",
+      date: new Date().toISOString().split("T")[0],
+      notes: "",
+    })
+    setSaleError("")
+    setSaleDialogOpen(true)
+  }
+
+  function openEditSale(sale: StockSale) {
+    setEditingSale(sale)
+    setSaleForm({
+      symbol: sale.symbol,
+      lots: String(sale.lots),
+      pricePerLot: String(sale.pricePerLot),
+      walletId: sale.walletId,
+      date: new Date(sale.date).toISOString().split("T")[0],
+      notes: sale.notes ?? "",
+    })
+    setSaleError("")
+    setSaleDialogOpen(true)
+  }
+
+  const saveSaleMutation = useMutation({
+    mutationFn: async () => {
+      const lots = Number(saleForm.lots)
+      const pricePerLot = Number(saleForm.pricePerLot)
+      if (!saleForm.symbol) throw new Error("Choose a stock symbol")
+      if (!Number.isInteger(lots) || lots <= 0) throw new Error("Enter a whole number of lots")
+      if (!Number.isFinite(pricePerLot) || pricePerLot <= 0)
+        throw new Error("Enter a positive sale price")
+      if (!saleForm.walletId) throw new Error("Choose a wallet")
+      const payload = {
+        symbol: saleForm.symbol.toUpperCase(),
+        lots,
+        pricePerLot,
+        walletId: saleForm.walletId,
+        date: new Date(saleForm.date).toISOString(),
+        notes: saleForm.notes || undefined,
+      }
+      return apiMutate(editingSale ? `/api/stocks/sales/${editingSale.id}` : "/api/stocks/sales", {
+        method: editingSale ? "PATCH" : "POST",
+        body: payload,
+      })
+    },
+    onSuccess: (result) => {
+      invalidateStocks()
+      toast[isQueuedResult(result) ? "info" : "success"](
+        isQueuedResult(result)
+          ? "Saved offline — will sync when you reconnect"
+          : editingSale
+            ? "Sale updated"
+            : "Sale recorded",
+      )
+      setSaleDialogOpen(false)
+    },
+    onError: (err) => setSaleError(err instanceof Error ? err.message : "Failed to save sale"),
+  })
+
+  const deleteSaleMutation = useMutation({
+    mutationFn: (id: string) => apiMutate(`/api/stocks/sales/${id}`, { method: "DELETE" }),
+    onSuccess: (result) => {
+      invalidateStocks()
+      toast[isQueuedResult(result) ? "info" : "success"](
+        isQueuedResult(result) ? "Deleted offline — will sync when you reconnect" : "Sale deleted",
+      )
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to delete sale"),
+  })
 
   const createMutation = useMutation({
     mutationFn: async (data: StockPayload) =>
       apiMutate("/api/stocks", { method: "POST", body: data }),
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["stocks"] })
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+      invalidateStocks()
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result) ? "Saved offline — will sync when you reconnect" : "Stock added",
       )
@@ -204,8 +356,7 @@ export default function StocksPage() {
     mutationFn: async (data: StockPayload & { id: string }) =>
       apiMutate(`/api/stocks/${data.id}`, { method: "PATCH", body: data }),
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["stocks"] })
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+      invalidateStocks()
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result) ? "Saved offline — will sync when you reconnect" : "Stock updated",
       )
@@ -217,8 +368,7 @@ export default function StocksPage() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => apiMutate(`/api/stocks/${id}`, { method: "DELETE" }),
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["stocks"] })
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+      invalidateStocks()
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result) ? "Deleted offline — will sync when you reconnect" : "Stock deleted",
       )
@@ -256,6 +406,7 @@ export default function StocksPage() {
       buyPrice: "",
       date: new Date().toISOString().split("T")[0],
       alreadyOwned: false,
+      walletId: "",
       notes: "",
     })
     setSearchQuery("")
@@ -272,6 +423,7 @@ export default function StocksPage() {
       buyPrice: stock.buyPrice.toString(),
       date: new Date(stock.date).toISOString().split("T")[0],
       alreadyOwned: stock.alreadyOwned,
+      walletId: stock.walletId ?? "",
       notes: stock.notes ?? "",
     })
     setIsDialogOpen(true)
@@ -285,6 +437,7 @@ export default function StocksPage() {
       buyPrice: parseFloat(data.buyPrice),
       date: new Date(data.date).toISOString(),
       alreadyOwned: data.alreadyOwned ?? false,
+      walletId: data.alreadyOwned ? null : data.walletId || null,
       notes: data.notes || undefined,
     }
 
@@ -303,19 +456,25 @@ export default function StocksPage() {
   const SHARES_PER_LOT = 100
 
   const totalInvested = useMemo(
-    () => stocks.reduce((sum, s) => sum + s.quantity * s.buyPrice, 0),
-    [stocks],
+    () => summary?.totalCostBasis ?? stocks.reduce((sum, s) => sum + s.quantity * s.buyPrice, 0),
+    [stocks, summary],
   )
 
   const totalMarketValue = useMemo(
     () =>
+      summary?.totalMarketValue ??
       stocks.reduce(
         (sum, s) =>
           sum +
           s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice),
         0,
       ),
-    [stocks],
+    [stocks, summary],
+  )
+
+  const totalHeldLots = useMemo(
+    () => summary?.totalHeldLots ?? stocks.reduce((sum, s) => sum + s.quantity, 0),
+    [stocks, summary],
   )
 
   const totalPnl = totalMarketValue - totalInvested
@@ -347,6 +506,125 @@ export default function StocksPage() {
             />
             Refresh Prices
           </Button>
+          <Dialog open={saleDialogOpen} onOpenChange={setSaleDialogOpen}>
+            <DialogTrigger asChild>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={openCreateSale}
+                disabled={holdings.every((h) => h.heldLots <= 0)}
+                className="w-full sm:w-auto"
+              >
+                <TrendingUp className="h-4 w-4 mr-1 rotate-180" />
+                Sell Stock
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{editingSale ? "Edit Sale" : "Sell Stock"}</DialogTitle>
+              </DialogHeader>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  setSaleError("")
+                  saveSaleMutation.mutate()
+                }}
+                className="space-y-4"
+              >
+                <div className="space-y-2">
+                  <Label htmlFor="saleSymbol">Symbol</Label>
+                  <Select
+                    value={saleForm.symbol}
+                    onValueChange={(v) => setSaleForm((f) => ({ ...f, symbol: v }))}
+                  >
+                    <SelectTrigger id="saleSymbol" className="w-full">
+                      <SelectValue placeholder="Select holding" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {holdings
+                        .filter((h) => h.heldLots > 0 || h.symbol === saleForm.symbol)
+                        .map((h) => (
+                          <SelectItem key={h.symbol} value={h.symbol}>
+                            {h.symbol} — {h.heldLots} lots held
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="saleLots">Lots</Label>
+                    <Input
+                      id="saleLots"
+                      type="number"
+                      min="1"
+                      value={saleForm.lots}
+                      onChange={(e) => setSaleForm((f) => ({ ...f, lots: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="salePrice">Price per Lot (Rp)</Label>
+                    <Input
+                      id="salePrice"
+                      type="number"
+                      min="0"
+                      value={saleForm.pricePerLot}
+                      onChange={(e) => setSaleForm((f) => ({ ...f, pricePerLot: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Destination Wallet</Label>
+                  <Select
+                    value={saleForm.walletId}
+                    onValueChange={(v) => setSaleForm((f) => ({ ...f, walletId: v }))}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select wallet" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {wallets.map((w) => (
+                        <SelectItem
+                          key={w.id}
+                          value={w.id}
+                          disabled={w.archived && w.id !== saleForm.walletId}
+                        >
+                          {w.name}
+                          {w.archived ? " (archived)" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="saleDate">Sale Date</Label>
+                  <Input
+                    id="saleDate"
+                    type="date"
+                    value={saleForm.date}
+                    onChange={(e) => setSaleForm((f) => ({ ...f, date: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="saleNotes">Notes (optional)</Label>
+                  <Input
+                    id="saleNotes"
+                    value={saleForm.notes}
+                    onChange={(e) => setSaleForm((f) => ({ ...f, notes: e.target.value }))}
+                  />
+                </div>
+                {saleError && (
+                  <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                    {saleError}
+                  </div>
+                )}
+                <Button type="submit" className="w-full" disabled={saveSaleMutation.isPending}>
+                  {saveSaleMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
+                  {editingSale ? "Save Changes" : "Record Sale"}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm" onClick={() => resetForm()} className="w-full sm:w-auto">
@@ -547,6 +825,35 @@ export default function StocksPage() {
                   />
                 </div>
 
+                {!formAlreadyOwned && (
+                  <div className="space-y-2">
+                    <Label>Wallet</Label>
+                    <Controller
+                      name="walletId"
+                      control={control}
+                      render={({ field }) => (
+                        <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select wallet" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {wallets.map((w) => (
+                              <SelectItem
+                                key={w.id}
+                                value={w.id}
+                                disabled={w.archived && w.id !== field.value}
+                              >
+                                {w.name}
+                                {w.archived ? " (archived)" : ""}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+                )}
+
                 <Controller
                   name="alreadyOwned"
                   control={control}
@@ -558,7 +865,7 @@ export default function StocksPage() {
                         </Label>
                         <p className="text-xs text-muted-foreground">
                           Shares you held before you started tracking. They are excluded from your
-                          cash balance.
+                          wallet balance.
                         </p>
                       </div>
                       <Switch
@@ -604,12 +911,8 @@ export default function StocksPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {stocks.reduce((sum, s) => sum + s.quantity, 0).toLocaleString("id-ID")}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {stocks.reduce((sum, s) => sum + s.quantity, 0) * 100} shares
-            </p>
+            <div className="text-2xl font-bold">{totalHeldLots.toLocaleString("id-ID")}</div>
+            <p className="text-xs text-muted-foreground mt-1">{totalHeldLots * 100} shares</p>
           </CardContent>
         </Card>
         <Card>
@@ -773,6 +1076,64 @@ export default function StocksPage() {
                 </div>
               )
             })
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Sales */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm font-medium">Stock Sales</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {sales.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              No stock sales recorded yet.
+            </p>
+          ) : (
+            sales.map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center justify-between gap-3 rounded-lg border p-3 group"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">
+                    {s.symbol} — {s.lots} {s.lots === 1 ? "lot" : "lots"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDate(s.date)} • {s.walletName ?? "Wallet"}
+                    {s.notes && ` • ${s.notes}`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mr-1">
+                    +{formatIDR(s.proceeds)}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => openEditSale(s)}
+                    aria-label="Edit sale"
+                    className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={async () => {
+                      if (await confirmDialog({ title: "Delete this stock sale?" })) {
+                        deleteSaleMutation.mutate(s.id)
+                      }
+                    }}
+                    aria-label="Delete sale"
+                    className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                  </Button>
+                </div>
+              </div>
+            ))
           )}
         </CardContent>
       </Card>

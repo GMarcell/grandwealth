@@ -46,6 +46,9 @@ export async function POST(req: Request) {
         email,
         password: hashedPassword,
         ...(role ? { role } : {}),
+        wallets: {
+          create: { name: "Bank", type: "BANK", openingBalance: 0 },
+        },
       },
     })
 

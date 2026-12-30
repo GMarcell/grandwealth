@@ -42,6 +42,10 @@ vi.mock("@/lib/prisma", () => ({
     category: {
       findMany: mockPrismaFindMany,
     },
+    wallet: {
+      findFirst: vi.fn().mockResolvedValue({ id: "w1" }),
+      create: vi.fn().mockResolvedValue({ id: "w1" }),
+    },
   },
 }))
 

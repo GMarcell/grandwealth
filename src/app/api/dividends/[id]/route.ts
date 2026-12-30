@@ -3,11 +3,15 @@ import { withProUser } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { updateDividendSchema, safeParseBody } from "@/lib/validation"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 
 async function getOwnedDividend(id: string, userId: string) {
   const dividend = await prisma.dividend.findUnique({
     where: { id },
-    include: { stock: { select: { symbol: true, name: true } } },
+    include: {
+      stock: { select: { symbol: true, name: true } },
+      transaction: { select: { id: true } },
+    },
   })
   if (!dividend || dividend.userId !== userId) return null
   return dividend
@@ -34,17 +38,30 @@ async function PATCH_handler(
     const parsed = await safeParseBody(req, updateDividendSchema)
     if ("error" in parsed) return parsed.error
 
-    const { stockId, amount, date, notes } = parsed.data
+    const { stockId, amount, date, walletId, notes } = parsed.data
 
-    // When re-pointing the dividend at a different stock, verify the target
-    // belongs to this user — otherwise a user could link their dividend to
-    // another user's holding, and deleting that holding would cascade-delete
-    // this dividend record (data loss across users).
+    // Verify a re-pointed stock belongs to this user.
+    let targetStockSymbol = existing.stock.symbol
     if (stockId !== undefined) {
       const stock = await prisma.stock.findUnique({ where: { id: stockId } })
       if (!stock || stock.userId !== userId) {
         return NextResponse.json({ error: "Stock not found" }, { status: 404 })
       }
+      targetStockSymbol = stock.symbol
+    }
+
+    // Past dividends (walletId NULL) have no wallet effect. Editing them must
+    // not add a wallet transaction after the fact.
+    const hasWalletEffect = existing.walletId != null
+    let nextWalletId: string | null = existing.walletId
+    if (hasWalletEffect && walletId !== undefined) {
+      const walletCheck = await checkWalletForWrite(userId, walletId, {
+        allowArchivedId: existing.walletId,
+      })
+      if (!walletCheck.ok) {
+        return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+      }
+      nextWalletId = walletId
     }
 
     const data: Record<string, unknown> = {}
@@ -52,11 +69,47 @@ async function PATCH_handler(
     if (amount !== undefined) data.amount = amount
     if (date !== undefined) data.date = new Date(date)
     if (notes !== undefined) data.notes = notes
+    if (hasWalletEffect && walletId !== undefined) data.walletId = walletId
 
-    const dividend = await prisma.dividend.update({
-      where: { id },
-      data,
-      include: { stock: { select: { symbol: true, name: true } } },
+    const dividend = await prisma.$transaction(async (tx) => {
+      const updated = await tx.dividend.update({
+        where: { id },
+        data,
+        include: { stock: { select: { symbol: true, name: true } } },
+      })
+
+      if (hasWalletEffect && nextWalletId) {
+        const txDate = date !== undefined ? new Date(date) : updated.date
+        const txAmount = amount !== undefined ? amount : updated.amount
+        if (existing.transaction) {
+          await tx.transaction.update({
+            where: { id: existing.transaction.id },
+            data: {
+              type: "INCOME",
+              category: "DIVIDEND",
+              amount: txAmount,
+              date: txDate,
+              walletId: nextWalletId,
+              description: `Dividend: ${targetStockSymbol}`,
+            },
+          })
+        } else {
+          await tx.transaction.create({
+            data: {
+              type: "INCOME",
+              category: "DIVIDEND",
+              amount: txAmount,
+              date: txDate,
+              description: `Dividend: ${targetStockSymbol}`,
+              userId,
+              walletId: nextWalletId,
+              dividendId: updated.id,
+            },
+          })
+        }
+      }
+
+      return updated
     })
 
     await recordIdempotencyKey(req, userId)
@@ -69,6 +122,7 @@ async function PATCH_handler(
       amount: dividend.amount,
       date: dividend.date.toISOString(),
       notes: dividend.notes,
+      walletId: dividend.walletId,
     })
   } catch (error) {
     console.error("Update dividend error:", error)
@@ -94,6 +148,7 @@ async function DELETE_handler(
       return NextResponse.json({ error: "Not found" }, { status: 404 })
     }
 
+    // The linked income transaction is removed by the database cascade.
     await prisma.dividend.delete({ where: { id } })
     await recordIdempotencyKey(req, userId)
     return NextResponse.json({ success: true })

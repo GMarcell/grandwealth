@@ -9,6 +9,7 @@ import { getBudgetMonthKey } from "@/lib/budget-months"
 import { computeMonthlyBalanceChain } from "@/lib/monthly-balance"
 import { isValidRuleType } from "@/lib/rule-type"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 import type { Prisma } from "@prisma/client"
 
 export const GET = withUser(GET_handler)
@@ -85,6 +86,7 @@ async function GET_handler(userId: string, req: Request) {
       orderBy: { date: "desc" },
       skip: (pagination.page - 1) * pagination.pageSize,
       take: pagination.pageSize,
+      include: { wallet: { select: { name: true } } },
     }),
     prisma.transaction.count({ where }),
     // Totals span the whole filtered set, not just the current page.
@@ -112,6 +114,10 @@ async function GET_handler(userId: string, req: Request) {
     description: tx.description,
     notes: tx.notes,
     date: tx.date.toISOString(),
+    walletId: tx.walletId,
+    walletName: (tx as { wallet?: { name: string } }).wallet?.name ?? null,
+    transferId: tx.transferId ?? null,
+    dividendId: tx.dividendId ?? null,
   }))
 
   const summary = {
@@ -195,7 +201,12 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createTransactionSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, category, amount, description, date } = parsed.data
+    const { type, category, amount, description, date, walletId } = parsed.data
+
+    const walletCheck = await checkWalletForWrite(userId, walletId)
+    if (!walletCheck.ok) {
+      return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+    }
 
     const transaction = await prisma.transaction.create({
       data: {
@@ -205,6 +216,7 @@ async function POST_handler(userId: string, req: Request) {
         description,
         date: date ? new Date(date) : new Date(),
         userId: userId,
+        walletId,
       },
     })
 
@@ -218,6 +230,7 @@ async function POST_handler(userId: string, req: Request) {
         amount: transaction.amount,
         description: transaction.description,
         date: transaction.date.toISOString(),
+        walletId: transaction.walletId,
       },
       { status: 201 },
     )

@@ -8,6 +8,10 @@ NextAuth.
 > This README documents the recommended workaround (a read-only widget API +
 > a standalone widget app) further down.
 
+For the full technical reference — architecture, feature rules, data model, API
+surface, access controls, AI quotas, background jobs, and testing — see
+[DOCUMENTATION.md](DOCUMENTATION.md).
+
 ---
 
 ## Quick start

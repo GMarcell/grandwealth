@@ -7,7 +7,7 @@ import {
   fetchStockDividendInfos,
   type CalendarProjectionInput,
 } from "@/lib/dividends"
-import { SHARES_PER_LOT } from "@/lib/wealth-history"
+import { SHARES_PER_LOT } from "@/lib/stocks"
 
 /**
  * GET /api/dividends/upcoming
@@ -104,6 +104,7 @@ async function GET_handler(userId: string, req: Request) {
         continue
       }
 
+      // Aggregate only bought lots (sales are tracked separately).
       const shares = holding.lots * SHARES_PER_LOT
 
       // Size a single payment from the trailing average rather than the last

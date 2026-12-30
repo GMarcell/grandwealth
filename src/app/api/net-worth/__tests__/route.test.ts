@@ -9,6 +9,9 @@ const mockFindGold = vi.hoisted(() => vi.fn())
 const mockFindStocks = vi.hoisted(() => vi.fn())
 const mockFindSavings = vi.hoisted(() => vi.fn())
 const mockFindLoans = vi.hoisted(() => vi.fn())
+const mockFindWallets = vi.hoisted(() => vi.fn())
+const mockFindStockSales = vi.hoisted(() => vi.fn())
+const mockFindTransfers = vi.hoisted(() => vi.fn())
 const mockFetchGoldPrice = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
@@ -21,6 +24,9 @@ vi.mock("@/lib/prisma", () => ({
     stock: { findMany: mockFindStocks },
     bankSaving: { findMany: mockFindSavings },
     loan: { findMany: mockFindLoans },
+    wallet: { findMany: mockFindWallets },
+    stockSale: { findMany: mockFindStockSales },
+    transfer: { findMany: mockFindTransfers },
   },
 }))
 
@@ -51,7 +57,7 @@ interface NetWorthMockOptions {
     totalAmount: number
     date: Date
   }>
-  transactions?: Array<{ type: "INCOME" | "EXPENSE"; amount: number; date: Date }>
+  transactions?: Array<{ type: "INCOME" | "EXPENSE"; amount: number; date: Date; walletId?: string }>
   /** Live gold price to return, or "error" to force the cost-basis fallback. */
   goldPricePerGram?: number | "error"
   /** Budget start day returned by the user lookup. Default 1 (calendar). */
@@ -66,6 +72,11 @@ function setupMocks(options: NetWorthMockOptions = {}) {
   mockFindStocks.mockResolvedValue([])
   mockFindSavings.mockResolvedValue([])
   mockFindLoans.mockResolvedValue([])
+  mockFindWallets.mockResolvedValue([
+    { id: "w1", type: "CASH", openingBalance: 0, archived: false },
+  ])
+  mockFindStockSales.mockResolvedValue([])
+  mockFindTransfers.mockResolvedValue([])
 
   const goldPrice = options.goldPricePerGram
   if (goldPrice === "error") {
@@ -220,7 +231,14 @@ describe("GET /api/net-worth — budget month boundaries", () => {
     setupMocks({
       budgetStartDay: 28,
       // Salary paid on Aug 29 belongs to the "Sep 2026" budget month.
-      transactions: [{ type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29, 12, 0, 0) }],
+      transactions: [
+        {
+          type: "INCOME",
+          amount: 5_000_000,
+          date: new Date(2026, 7, 29, 12, 0, 0),
+          walletId: "w1",
+        },
+      ],
     })
 
     // The route clamps `months` to a minimum of 3.
@@ -244,7 +262,14 @@ describe("GET /api/net-worth — budget month boundaries", () => {
 
     setupMocks({
       budgetStartDay: 1,
-      transactions: [{ type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29, 12, 0, 0) }],
+      transactions: [
+        {
+          type: "INCOME",
+          amount: 5_000_000,
+          date: new Date(2026, 7, 29, 12, 0, 0),
+          walletId: "w1",
+        },
+      ],
     })
 
     const body = await (await get("/api/net-worth?months=3")).json()

@@ -2,30 +2,22 @@
  * Historical net-worth computation.
  *
  * Reconstructs a month-by-month net-worth series from the user's raw records.
- * Because GrandWealth does not store daily wealth snapshots, each month's value
- * is derived from the records that existed up to the end of that month:
  *
- *   - cash    = cumulative (income - expenses) up to month end, minus the net
- *               cash moved into tracked assets (savings deposits, gold buys,
- *               stock buys) — internal transfers, not expenses. Records marked
- *               alreadyOwned predate tracking and are not deducted.
- *   - gold    = weight held at month end × current price/gram
- *               (falls back to the cost basis of holdings when no live price
- *               is available — see computeGoldPortfolio in ./gold)
- *   - stocks  = holdings at month end × (current price or buy price, per lot)
+ *   - wallets = all wallet balances at month end (balances are derived from
+ *               opening balances, transactions, gold, stocks, stock sales,
+ *               and transfers). `cash` is kept as a legacy alias for the same
+ *               wallet total.
+ *   - gold    = weight held at month end × current price/gram (or cost basis)
+ *   - stocks  = remaining lots at month end × (current price or average cost)
  *   - savings = cumulative bank deposits - withdrawals
  *   - debt    = sum of remaining loan balances for loans started by month end
  *
- *   net worth = gold + stocks + savings - debt
- *
- * Cash on hand is still computed and returned for reference, but it is NOT part
- * of net worth: cash is reconstructed from recorded transactions alone (there is
- * no opening balance), so a user who started tracking expenses before income
- * would see an artificially negative wealth figure.
+ *   net worth = wallets + gold + stocks + savings - debt
  */
 
 import { computeGoldPortfolio } from "./gold"
-import { computeNetCashTransfers } from "./cash-transfers"
+import { computeStockPortfolio, type StockBuyLike, type StockSaleLike } from "./stocks"
+import { totalWalletBalance, type WalletBalanceInput } from "./wallets"
 import {
   getBudgetMonthKey,
   getBudgetMonthLabel,
@@ -37,6 +29,7 @@ export type TransactionLike = {
   type: "INCOME" | "EXPENSE"
   amount: number
   date: Date
+  walletId?: string
 }
 
 export type GoldDepositLike = {
@@ -45,14 +38,7 @@ export type GoldDepositLike = {
   totalAmount: number
   date: Date
   alreadyOwned?: boolean
-}
-
-export type StockLike = {
-  quantity: number
-  buyPrice: number
-  currentPrice: number | null
-  date: Date
-  alreadyOwned?: boolean
+  walletId?: string | null
 }
 
 export type BankSavingLike = {
@@ -70,8 +56,9 @@ export type LoanLike = {
 export interface WealthPoint {
   month: string // "YYYY-MM"
   label: string // "Jan 2026"
-  /** Cash on hand (reference only — not included in `assets` or `total`). */
+  /** Legacy alias for total wallet balances (kept for existing chart types). */
   cash: number
+  wallets: number
   gold: number
   stocks: number
   savings: number
@@ -80,10 +67,11 @@ export interface WealthPoint {
   total: number
 }
 
-export interface WealthHistoryInput {
+export interface WealthHistoryInput extends WalletBalanceInput {
   transactions: TransactionLike[]
   goldDeposits: GoldDepositLike[]
-  stocks: StockLike[]
+  stocks: StockBuyLike[]
+  stockSales?: StockSaleLike[]
   bankSavings: BankSavingLike[]
   loans: LoanLike[]
   /** Current live gold price in IDR/gram. Falls back to cost basis when null. */
@@ -100,14 +88,10 @@ export interface WealthHistoryInput {
   startDay?: number
 }
 
-export const SHARES_PER_LOT = 100
-
 export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[] {
   const { months = 12, endDate = new Date(), startDay = 1 } = input
   const now = new Date(endDate)
 
-  // Budget month keys from oldest to newest, ending with the budget month that
-  // contains `endDate` (a plain calendar month when startDay is 1).
   const keys: string[] = []
   let key = getBudgetMonthKey(now, startDay)
   for (let i = 0; i < months; i++) {
@@ -116,43 +100,27 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
   }
 
   return keys.map((key) => {
-    // Cumulative values are taken up to the last day of the budget month period
-    // (e.g. 27 Sep for a 28 Aug – 27 Sep budget month).
     const period = getBudgetMonthRange(key, startDay)
     const cutoff = new Date(period.end)
     cutoff.setHours(23, 59, 59, 999)
 
-    let cash = 0
-    for (const tx of input.transactions) {
-      if (tx.date <= cutoff) {
-        cash += tx.type === "INCOME" ? tx.amount : -tx.amount
-      }
-    }
-
-    // Money moved into savings, gold, or stocks is a transfer of cash, not an
-    // expense, so the cash side falls by the same amount the asset side rises.
-    cash -= computeNetCashTransfers(
+    const wallets = totalWalletBalance(
       {
-        bankSavings: input.bankSavings,
+        wallets: input.wallets ?? [],
+        transactions: input.transactions.map((tx) => ({ ...tx, walletId: tx.walletId ?? "" })),
         goldDeposits: input.goldDeposits,
         stocks: input.stocks,
+        stockSales: input.stockSales ?? [],
+        transfers: input.transfers ?? [],
       },
       cutoff,
     )
 
-    // Reuse the shared gold accounting helper so month-end holdings (weight
-    // and cost basis) follow the exact same BUY/SELL rules as the gold page,
-    // dashboard, and AI analysis. Filtering by cutoff date also makes sells
-    // count only from their own date onward.
     const depositsUpTo = input.goldDeposits.filter((g) => g.date <= cutoff)
     const { totalWeight: goldWeight, totalInvested: goldCost } = computeGoldPortfolio(depositsUpTo)
 
-    let stocksValue = 0
-    for (const s of input.stocks) {
-      if (s.date > cutoff) continue
-      stocksValue +=
-        s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice)
-    }
+    const portfolio = computeStockPortfolio(input.stocks, input.stockSales ?? [], cutoff)
+    const stocksValue = portfolio.totalMarketValue
 
     let savings = 0
     for (const b of input.bankSavings) {
@@ -168,13 +136,14 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
     const goldValue =
       input.goldPricePerGram != null ? goldWeight * input.goldPricePerGram : goldCost
 
-    const assets = goldValue + stocksValue + savings
+    const assets = wallets + goldValue + stocksValue + savings
     const total = assets - debt
 
     return {
       month: key,
       label: getBudgetMonthLabel(key, startDay),
-      cash,
+      cash: wallets,
+      wallets,
       gold: goldValue,
       stocks: stocksValue,
       savings,

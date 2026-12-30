@@ -98,9 +98,12 @@ async function main() {
   await prisma.recurringTransaction.deleteMany()
   await prisma.budget.deleteMany()
   await prisma.category.deleteMany()
+  await prisma.transfer.deleteMany()
   await prisma.transaction.deleteMany()
-  await prisma.goldDeposit.deleteMany()
+  await prisma.stockSale.deleteMany()
   await prisma.stock.deleteMany()
+  await prisma.goldDeposit.deleteMany()
+  await prisma.wallet.deleteMany()
   await prisma.account.deleteMany()
   await prisma.session.deleteMany()
   await prisma.verificationToken.deleteMany()
@@ -116,6 +119,10 @@ async function main() {
       email: "demo@example.com",
       password: hashedPassword,
     },
+  })
+
+  const wallet = await prisma.wallet.create({
+    data: { name: "Bank", type: "BANK", openingBalance: 0, userId: user.id },
   })
 
   console.log(`  ✓ Created demo user: demo@example.com / demo123456`)
@@ -275,7 +282,7 @@ async function main() {
   const batchSize = 50
   for (let i = 0; i < transactions.length; i += batchSize) {
     await prisma.transaction.createMany({
-      data: transactions.slice(i, i + batchSize),
+      data: transactions.slice(i, i + batchSize).map((t) => ({ ...t, walletId: wallet.id })),
     })
   }
 
@@ -368,6 +375,7 @@ async function main() {
         totalAmount: g.weightGram * g.pricePerGram,
         date: g.date,
         notes: g.notes,
+        walletId: wallet.id,
         userId: user.id,
       },
     })
@@ -419,6 +427,7 @@ async function main() {
       data: {
         ...s,
         notes: null,
+        walletId: wallet.id,
         userId: user.id,
       },
     })
@@ -515,6 +524,7 @@ async function main() {
     await prisma.recurringTransaction.create({
       data: {
         ...rt,
+        walletId: wallet.id,
         userId: user.id,
       },
     })

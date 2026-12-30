@@ -12,6 +12,7 @@ import {
   Settings,
   Target,
   TrendingUp,
+  Wallet,
 } from "lucide-react"
 
 export interface NavItem {
@@ -26,6 +27,7 @@ export interface NavItem {
  */
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/wallets", label: "Wallets", icon: Wallet },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/budgets", label: "Budgets", icon: PiggyBank },
   { href: "/recurring", label: "Recurring", icon: Repeat },

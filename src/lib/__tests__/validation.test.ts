@@ -108,6 +108,7 @@ describe("createTransactionSchema", () => {
       category: "Food",
       amount: 50000,
       description: "Lunch",
+      walletId: "w1",
     })
     expect(result.success).toBe(true)
   })
@@ -118,6 +119,7 @@ describe("createTransactionSchema", () => {
       category: "Salary",
       amount: 5000000,
       description: "Monthly salary",
+      walletId: "w1",
     })
     expect(result.success).toBe(true)
   })
@@ -129,6 +131,7 @@ describe("createTransactionSchema", () => {
       amount: 20000,
       description: "Gojek",
       date: "2026-07-01T00:00:00.000Z",
+      walletId: "w1",
     })
     expect(result.success).toBe(true)
   })
@@ -679,6 +682,7 @@ describe("createRecurringSchema", () => {
     frequency: "MONTHLY" as const,
     startDate: "2026-01-01T00:00:00.000Z",
     nextDate: "2026-07-01T00:00:00.000Z",
+    walletId: "w1",
   }
 
   it("accepts a valid recurring transaction", () => {
@@ -895,6 +899,7 @@ describe("date field validation", () => {
         amount: 10,
         description: "Lunch",
         date,
+        walletId: "w1",
       })
       expect(result.success).toBe(true)
     }
@@ -906,6 +911,7 @@ describe("date field validation", () => {
       category: "FOOD",
       amount: 10,
       description: "Lunch",
+      walletId: "w1",
     })
     expect(result.success).toBe(true)
   })

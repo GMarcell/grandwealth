@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { updateGoldSchema, safeParseBody } from "@/lib/validation"
 import { validateGoldChange } from "@/lib/gold"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 
 export const PATCH = withProUser(PATCH_handler)
 
@@ -26,7 +27,9 @@ async function PATCH_handler(
     const parsed = await safeParseBody(req, updateGoldSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, weightGram, pricePerGram, totalAmount, date, alreadyOwned, notes } = parsed.data
+    const { type, weightGram, pricePerGram, totalAmount, date, alreadyOwned, walletId, notes } =
+      parsed.data
+    const nextAlreadyOwned = alreadyOwned ?? existing.alreadyOwned
     const data: Record<string, unknown> = {}
     if (type !== undefined) data.type = type
     if (weightGram !== undefined) data.weightGram = weightGram
@@ -35,6 +38,23 @@ async function PATCH_handler(
     if (date !== undefined) data.date = new Date(date)
     if (alreadyOwned !== undefined) data.alreadyOwned = alreadyOwned
     if (notes !== undefined) data.notes = notes
+
+    if (nextAlreadyOwned) {
+      data.walletId = null
+    } else if (walletId !== undefined) {
+      if (!walletId) {
+        return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+      }
+      const walletCheck = await checkWalletForWrite(userId, walletId, {
+        allowArchivedId: existing.walletId,
+      })
+      if (!walletCheck.ok) {
+        return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+      }
+      data.walletId = walletId
+    } else if (!existing.walletId) {
+      return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+    }
 
     // When the type or weight changes, reject the edit if it would sell more
     // gold than the user holds (compared with the position before this edit).
@@ -79,6 +99,7 @@ async function PATCH_handler(
       totalAmount: updated.totalAmount,
       date: updated.date.toISOString(),
       alreadyOwned: updated.alreadyOwned,
+      walletId: updated.walletId,
       notes: updated.notes,
     })
   } catch (error) {

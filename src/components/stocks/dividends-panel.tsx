@@ -34,6 +34,7 @@ interface Dividend {
   stockName: string
   amount: number
   date: string
+  walletId?: string | null
   notes: string | null
 }
 
@@ -50,6 +51,7 @@ export function DividendsPanel() {
   const [form, setForm] = useState({
     stockId: "",
     amount: "",
+    walletId: "",
     date: new Date().toISOString().split("T")[0],
     notes: "",
   })
@@ -73,6 +75,18 @@ export function DividendsPanel() {
     },
   })
 
+  const { data: walletsData } = useQuery<{
+    wallets: Array<{ id: string; name: string; archived: boolean }>
+  }>({
+    queryKey: ["wallets"],
+    queryFn: async () => {
+      const res = await fetch("/api/wallets")
+      if (!res.ok) throw new Error("Failed to fetch wallets")
+      return res.json()
+    },
+  })
+  const wallets = walletsData?.wallets ?? []
+
   const dividends = data?.data ?? []
   const totalAmount = data?.totalAmount ?? 0
   const stocks = stocksData?.data ?? []
@@ -82,6 +96,7 @@ export function DividendsPanel() {
     setForm({
       stockId: "",
       amount: "",
+      walletId: wallets.find((w) => !w.archived)?.id ?? "",
       date: new Date().toISOString().split("T")[0],
       notes: "",
     })
@@ -102,6 +117,7 @@ export function DividendsPanel() {
     setForm({
       stockId: p.stockId,
       amount: p.estimatedNextPayout != null ? String(p.estimatedNextPayout) : "",
+      walletId: wallets.find((w) => !w.archived)?.id ?? "",
       date: new Date().toISOString().split("T")[0],
       notes: `Estimated dividend${cadence}`,
     })
@@ -114,6 +130,7 @@ export function DividendsPanel() {
     setForm({
       stockId: d.stockId,
       amount: d.amount.toString(),
+      walletId: d.walletId ?? wallets.find((w) => !w.archived)?.id ?? "",
       date: new Date(d.date).toISOString().split("T")[0],
       notes: d.notes ?? "",
     })
@@ -125,9 +142,11 @@ export function DividendsPanel() {
       const amount = parseFloat(form.amount)
       if (isNaN(amount) || amount <= 0) throw new Error("Enter a positive dividend amount")
       if (!form.stockId) throw new Error("Select a stock")
+      if (!form.walletId) throw new Error("Select a wallet")
       const payload = {
         stockId: form.stockId,
         amount,
+        walletId: form.walletId,
         date: new Date(form.date).toISOString(),
         notes: form.notes || undefined,
       }
@@ -216,6 +235,29 @@ export function DividendsPanel() {
                       {stocks.map((s) => (
                         <SelectItem key={s.id} value={s.id}>
                           {s.symbol} — {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="divWallet">Wallet</Label>
+                  <Select
+                    value={form.walletId}
+                    onValueChange={(v) => setForm((f) => ({ ...f, walletId: v }))}
+                  >
+                    <SelectTrigger id="divWallet" className="w-full">
+                      <SelectValue placeholder="Select wallet" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {wallets.map((w) => (
+                        <SelectItem
+                          key={w.id}
+                          value={w.id}
+                          disabled={w.archived && w.id !== form.walletId}
+                        >
+                          {w.name}
+                          {w.archived ? " (archived)" : ""}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -9,6 +9,8 @@ export interface TransactionInterface {
   description: string
   notes?: string | null
   date: string
+  walletId?: string
+  walletName?: string | null
 }
 
 export type TransactionFormData = z.infer<typeof transactionFormSchema>

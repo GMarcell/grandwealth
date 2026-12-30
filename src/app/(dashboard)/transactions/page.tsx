@@ -67,6 +67,15 @@ type TransactionPayload = {
   amount: number
   description: string
   date: string
+  walletId: string
+}
+
+interface WalletOption {
+  id: string
+  name: string
+  type: string
+  archived: boolean
+  balance: number
 }
 
 export default function TransactionsPage() {
@@ -134,10 +143,9 @@ export default function TransactionsPage() {
     setPage(1)
   }, [])
 
-  // Quick-add deep link: a home-screen widget links to
-  // /transactions?add=1 so the add dialog opens immediately. `type` optionally
-  // preselects INCOME or EXPENSE. The param is cleared so a reload doesn't
-  // reopen the dialog.
+  // Quick-add deep link: /transactions?add=1 opens the add dialog immediately.
+  // `type` optionally preselects INCOME or EXPENSE. The param is cleared so a
+  // reload doesn't reopen the dialog.
   useEffect(() => {
     if (typeof window === "undefined") return
     const params = new URLSearchParams(window.location.search)
@@ -186,8 +194,15 @@ export default function TransactionsPage() {
       amount: "",
       description: "",
       date: new Date().toISOString().split("T")[0],
+      walletId: "",
     },
   })
+
+  const { data: walletsData } = useQuery<{ wallets: WalletOption[] }>({
+    queryKey: ["wallets"],
+    queryFn: () => apiGet<{ wallets: WalletOption[] }>("/api/wallets"),
+  })
+  const wallets = walletsData?.wallets ?? []
 
   const formType = watch("type")
 
@@ -391,6 +406,7 @@ export default function TransactionsPage() {
       amount: "",
       description: "",
       date: new Date().toISOString().split("T")[0],
+      walletId: "",
     })
     setIsDialogOpen(false)
   }
@@ -403,6 +419,7 @@ export default function TransactionsPage() {
       amount: tx.amount.toString(),
       description: tx.description,
       date: new Date(tx.date).toISOString().split("T")[0],
+      walletId: tx.walletId ?? "",
     })
     setIsDialogOpen(true)
   }
@@ -414,6 +431,7 @@ export default function TransactionsPage() {
       amount: parseFloat(data.amount),
       description: data.description,
       date: new Date(data.date).toISOString(),
+      walletId: data.walletId,
     }
 
     if (editingTransaction) {
@@ -859,6 +877,34 @@ export default function TransactionsPage() {
                   {...register("description", { required: true })}
                 />
                 <FormError errors={errors} name="description" />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="walletId">Wallet</Label>
+                <Controller
+                  name="walletId"
+                  control={control}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger {...fieldErrorProps(errors, "walletId")}>
+                        <SelectValue placeholder="Select wallet" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {wallets.map((w) => (
+                          <SelectItem
+                            key={w.id}
+                            value={w.id}
+                            disabled={w.archived && w.id !== field.value}
+                          >
+                            {w.name}
+                            {w.archived ? " (archived)" : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FormError errors={errors} name="walletId" />
               </div>
 
               <div className="space-y-2">

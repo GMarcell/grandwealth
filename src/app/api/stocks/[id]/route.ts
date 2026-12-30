@@ -3,6 +3,8 @@ import { withProUser } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { updateStockSchema, safeParseBody } from "@/lib/validation"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
+import { findOversoldSymbol } from "@/lib/stocks"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 
 export const PATCH = withProUser(PATCH_handler)
 
@@ -25,7 +27,7 @@ async function PATCH_handler(
     const parsed = await safeParseBody(req, updateStockSchema)
     if ("error" in parsed) return parsed.error
 
-    const { symbol, name, quantity, buyPrice, date, alreadyOwned, notes } = parsed.data
+    const { symbol, name, quantity, buyPrice, date, alreadyOwned, walletId, notes } = parsed.data
     const data: Record<string, unknown> = {}
     if (symbol !== undefined) data.symbol = symbol.toUpperCase().replace(/\.JK$/, "")
     if (name !== undefined) data.name = name
@@ -34,6 +36,52 @@ async function PATCH_handler(
     if (date !== undefined) data.date = new Date(date)
     if (alreadyOwned !== undefined) data.alreadyOwned = alreadyOwned
     if (notes !== undefined) data.notes = notes
+
+    const nextAlreadyOwned = alreadyOwned ?? existing.alreadyOwned
+    if (nextAlreadyOwned) {
+      data.walletId = null
+    } else if (walletId !== undefined) {
+      if (!walletId) {
+        return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+      }
+      const walletCheck = await checkWalletForWrite(userId, walletId, {
+        allowArchivedId: existing.walletId,
+      })
+      if (!walletCheck.ok) {
+        return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+      }
+      data.walletId = walletId
+    } else if (!existing.walletId) {
+      return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+    }
+
+    // Edits must not leave past sales with more sold lots than bought lots.
+    const [allBuys, allSales] = await Promise.all([
+      prisma.stock.findMany({ where: { userId }, orderBy: { date: "asc" } }),
+      prisma.stockSale.findMany({ where: { userId }, orderBy: { date: "asc" } }),
+    ])
+    const proposedBuys = allBuys.map((buy) =>
+      buy.id === id
+        ? {
+            ...buy,
+            symbol:
+              (data.symbol as string | undefined) ??
+              buy.symbol,
+            name: (data.name as string | undefined) ?? buy.name,
+            quantity: (data.quantity as number | undefined) ?? buy.quantity,
+            buyPrice: (data.buyPrice as number | undefined) ?? buy.buyPrice,
+          }
+        : buy,
+    )
+    const oversold = findOversoldSymbol(proposedBuys, allSales)
+    if (oversold) {
+      return NextResponse.json(
+        {
+          error: `Cannot save: ${oversold.soldLots} lots of ${oversold.symbol} are sold but only ${oversold.boughtLots} bought`,
+        },
+        { status: 400 },
+      )
+    }
 
     const updated = await prisma.stock.update({ where: { id }, data })
     await recordIdempotencyKey(req, userId)
@@ -47,6 +95,7 @@ async function PATCH_handler(
       lastPriceUpdated: updated.lastPriceUpdated?.toISOString() ?? null,
       date: updated.date.toISOString(),
       alreadyOwned: updated.alreadyOwned,
+      walletId: updated.walletId,
       notes: updated.notes,
     })
   } catch (error) {
@@ -71,6 +120,21 @@ async function DELETE_handler(
     const existing = await prisma.stock.findUnique({ where: { id } })
     if (!existing || existing.userId !== userId) {
       return NextResponse.json({ error: "Not found" }, { status: 404 })
+    }
+
+    const [allBuys, allSales] = await Promise.all([
+      prisma.stock.findMany({ where: { userId }, orderBy: { date: "asc" } }),
+      prisma.stockSale.findMany({ where: { userId }, orderBy: { date: "asc" } }),
+    ])
+    const remainingBuys = allBuys.filter((buy) => buy.id !== id)
+    const oversold = findOversoldSymbol(remainingBuys, allSales)
+    if (oversold) {
+      return NextResponse.json(
+        {
+          error: `Cannot delete: ${oversold.soldLots} lots of ${oversold.symbol} are sold but only ${oversold.boughtLots} would be bought`,
+        },
+        { status: 400 },
+      )
     }
 
     await prisma.stock.delete({ where: { id } })

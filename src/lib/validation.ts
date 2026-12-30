@@ -24,6 +24,35 @@ export const registerSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters").max(128),
 })
 
+// ─── Wallets ─────────────────────────────────
+export const createWalletSchema = z.object({
+  name: z.string().trim().min(1, "Wallet name is required").max(100),
+  type: z.enum(["CASH", "BANK", "EWALLET"], { message: "Type must be CASH, BANK, or EWALLET" }),
+  openingBalance: z
+    .number()
+    .nonnegative("Opening balance must be 0 or greater")
+    .finite()
+    .optional(),
+})
+
+export const updateWalletSchema = z.object({
+  name: z.string().trim().min(1, "Wallet name is required").max(100).optional(),
+  type: z.enum(["CASH", "BANK", "EWALLET"], { message: "Type must be CASH, BANK, or EWALLET" }).optional(),
+  openingBalance: z.number().finite().optional(),
+  archived: z.boolean().optional(),
+})
+
+export const createTransferSchema = z.object({
+  fromWalletId: z.string().min(1, "Source wallet is required"),
+  toWalletId: z.string().min(1, "Destination wallet is required"),
+  amount: z.number().positive("Amount must be positive").finite(),
+  fee: z.number().nonnegative("Fee must be 0 or greater").finite().optional(),
+  date: dateString.optional(),
+  notes: z.string().max(500).optional(),
+})
+
+export const updateTransferSchema = createTransferSchema.partial()
+
 // ─── Transactions ────────────────────────────
 export const createTransactionSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE"], { message: "Type must be INCOME or EXPENSE" }),
@@ -31,6 +60,7 @@ export const createTransactionSchema = z.object({
   amount: z.number().positive("Amount must be positive").finite(),
   description: z.string().min(1, "Description is required").max(500),
   date: dateString.optional(),
+  walletId: z.string().min(1, "Wallet is required"),
 })
 
 export const updateTransactionSchema = createTransactionSchema.partial()
@@ -71,6 +101,7 @@ export const createGoldSchema = z.object({
   // Bought before tracking began: hold it as an asset, but don't reduce the
   // tracked cash balance.
   alreadyOwned: z.boolean().optional(),
+  walletId: z.string().min(1).optional().nullable(),
   notes: z.string().max(500).optional(),
 })
 
@@ -90,10 +121,26 @@ export const createStockSchema = z.object({
   // Bought before tracking began: hold it as an asset, but don't reduce the
   // tracked cash balance.
   alreadyOwned: z.boolean().optional(),
+  walletId: z.string().min(1).optional().nullable(),
   notes: z.string().max(500).optional(),
 })
 
 export const updateStockSchema = createStockSchema.partial()
+
+export const createStockSaleSchema = z.object({
+  symbol: z
+    .string()
+    .min(1, "Symbol is required")
+    .max(10)
+    .transform((s) => s.toUpperCase().replace(/\.JK$/, "")),
+  lots: z.number().int("Lots must be an integer").positive("Lots must be positive"),
+  pricePerLot: z.number().positive("Price must be positive").finite(),
+  walletId: z.string().min(1, "Wallet is required"),
+  date: dateString.optional(),
+  notes: z.string().max(500).optional(),
+})
+
+export const updateStockSaleSchema = createStockSaleSchema.partial()
 
 // ─── Bank Savings ────────────────────────────
 export const createBankSavingSchema = z.object({
@@ -120,6 +167,7 @@ export const createRecurringSchema = z.object({
   endDate: dateString.optional().nullable(),
   nextDate: dateString,
   active: z.boolean().optional(),
+  walletId: z.string().min(1, "Wallet is required"),
   // Optional savings goal: each time the recurring fires, the amount is also
   // added to the goal's saved amount (e.g. a monthly "savings transfer").
   savingsGoalId: z.string().optional().nullable(),
@@ -185,6 +233,7 @@ export const createDividendSchema = z.object({
   stockId: z.string().min(1, "Stock is required"),
   amount: z.number().positive("Dividend amount must be positive").finite(),
   date: dateString.optional(),
+  walletId: z.string().min(1).optional(),
   notes: z.string().max(500).optional(),
 })
 
@@ -310,7 +359,23 @@ export const goldFormSchema = z.object({
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Price must be a positive number"),
   date: z.string().min(1, "Date is required"),
   alreadyOwned: z.boolean().optional(),
+  walletId: z.string().optional(),
   notes: z.string().optional(),
+})
+
+export const stockSaleFormSchema = z.object({
+  symbol: z.string().min(1, "Symbol is required"),
+  lots: z
+    .string()
+    .min(1, "Lots is required")
+    .refine((v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) > 0, "Lots must be a positive integer"),
+  pricePerLot: z
+    .string()
+    .min(1, "Sale price is required")
+    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Sale price must be a positive number"),
+  walletId: z.string().min(1, "Wallet is required"),
+  date: z.string().min(1, "Date is required"),
+  notes: z.string().max(500).optional(),
 })
 
 export const recurringFormSchema = z.object({
@@ -325,6 +390,7 @@ export const recurringFormSchema = z.object({
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().optional(),
   nextDate: z.string().min(1, "Next date is required"),
+  walletId: z.string().min(1, "Wallet is required"),
   savingsGoalId: z.string().optional(),
 })
 
@@ -365,6 +431,7 @@ export const stockFormSchema = z.object({
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Buy price must be a positive number"),
   date: z.string().min(1, "Date is required"),
   alreadyOwned: z.boolean().optional(),
+  walletId: z.string().optional(),
   notes: z.string().max(500).optional(),
 })
 
@@ -405,6 +472,7 @@ export const dividendFormSchema = z.object({
     .min(1, "Amount is required")
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be a positive number"),
   date: z.string().min(1, "Date is required"),
+  walletId: z.string().optional(),
   notes: z.string().max(500).optional(),
 })
 
@@ -417,6 +485,7 @@ export const transactionFormSchema = z.object({
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be a positive number"),
   description: z.string().min(1, "Description is required").max(500),
   date: z.string().min(1, "Date is required"),
+  walletId: z.string().min(1, "Wallet is required"),
 })
 
 // ─── Helpers ─────────────────────────────────

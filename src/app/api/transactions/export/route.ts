@@ -20,7 +20,7 @@ async function GET_handler(userId: string) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        controller.enqueue(encoder.encode("type,category,amount,description,date\n"))
+        controller.enqueue(encoder.encode("type,category,amount,description,date,wallet\n"))
 
         let skip = 0
         for (;;) {
@@ -36,6 +36,7 @@ async function GET_handler(userId: string) {
               amount: true,
               description: true,
               date: true,
+              wallet: { select: { name: true } },
             },
           })
 
@@ -44,7 +45,8 @@ async function GET_handler(userId: string) {
           const chunk = transactions
             .map((tx) => {
               const date = tx.date.toISOString().split("T")[0]
-              return [tx.type, tx.category, tx.amount, tx.description, date]
+              const wallet = (tx as { wallet?: { name?: string } }).wallet?.name ?? ""
+              return [tx.type, tx.category, tx.amount, tx.description, date, wallet]
                 .map(escapeCsvField)
                 .join(",")
             })

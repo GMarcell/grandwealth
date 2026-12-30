@@ -3,6 +3,7 @@ import { withProUser } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { updateRecurringSchema, safeParseBody } from "@/lib/validation"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 
 export const PATCH = withProUser(PATCH_handler)
 
@@ -38,6 +39,7 @@ async function PATCH_handler(
       nextDate,
       active,
       savingsGoalId,
+      walletId,
     } = parsed.data
     const updateData: Record<string, unknown> = {}
 
@@ -50,6 +52,15 @@ async function PATCH_handler(
     if (endDate !== undefined) updateData.endDate = endDate ? new Date(endDate) : null
     if (nextDate !== undefined) updateData.nextDate = new Date(nextDate)
     if (active !== undefined) updateData.active = active
+    if (walletId !== undefined) {
+      const walletCheck = await checkWalletForWrite(userId, walletId, {
+        allowArchivedId: existing.walletId,
+      })
+      if (!walletCheck.ok) {
+        return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+      }
+      updateData.walletId = walletId
+    }
     if (savingsGoalId !== undefined) {
       // When (re)linking, verify the goal belongs to the user.
       if (savingsGoalId) {
@@ -64,7 +75,7 @@ async function PATCH_handler(
     const updated = await prisma.recurringTransaction.update({
       where: { id },
       data: updateData,
-      include: { savingsGoal: { select: { name: true } } },
+      include: { savingsGoal: { select: { name: true } }, wallet: { select: { name: true } } },
     })
 
     await recordIdempotencyKey(req, userId)
@@ -82,6 +93,8 @@ async function PATCH_handler(
       active: updated.active,
       savingsGoalId: updated.savingsGoalId,
       savingsGoalName: updated.savingsGoal?.name ?? null,
+      walletId: updated.walletId,
+      walletName: (updated as { wallet?: { name: string } }).wallet?.name ?? null,
     })
   } catch (error) {
     console.error("Update recurring error:", error)

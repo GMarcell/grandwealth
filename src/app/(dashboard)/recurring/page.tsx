@@ -62,6 +62,8 @@ interface RecurringTransaction {
   active: boolean
   savingsGoalId: string | null
   savingsGoalName: string | null
+  walletId: string
+  walletName: string | null
 }
 
 type RecurringFormData = z.infer<typeof recurringFormSchema>
@@ -76,6 +78,7 @@ type RecurringPayload = {
   endDate: string | null
   nextDate: string
   savingsGoalId: string | null
+  walletId: string
 }
 
 const PREDEFINED_INCOME = [
@@ -163,8 +166,18 @@ export default function RecurringPage() {
       endDate: "",
       nextDate: new Date().toISOString().split("T")[0],
       savingsGoalId: "",
+      walletId: "",
     },
   })
+
+  const { data: walletsData } = useQuery<{
+    wallets: Array<{ id: string; name: string; archived: boolean }>
+  }>({
+    queryKey: ["wallets"],
+    queryFn: () =>
+      apiGet<{ wallets: Array<{ id: string; name: string; archived: boolean }> }>("/api/wallets"),
+  })
+  const wallets = walletsData?.wallets ?? []
 
   const formType = watch("type")
 
@@ -284,6 +297,7 @@ export default function RecurringPage() {
       endDate: "",
       nextDate: new Date().toISOString().split("T")[0],
       savingsGoalId: "",
+      walletId: "",
     })
     setIsDialogOpen(false)
   }
@@ -300,6 +314,7 @@ export default function RecurringPage() {
       endDate: item.endDate ? new Date(item.endDate).toISOString().split("T")[0] : "",
       nextDate: new Date(item.nextDate).toISOString().split("T")[0],
       savingsGoalId: item.savingsGoalId ?? "",
+      walletId: item.walletId,
     })
     setIsDialogOpen(true)
   }
@@ -315,6 +330,7 @@ export default function RecurringPage() {
       endDate: data.endDate ? new Date(data.endDate).toISOString() : null,
       nextDate: new Date(data.nextDate).toISOString(),
       savingsGoalId: data.savingsGoalId || null,
+      walletId: data.walletId,
     }
 
     if (editing) {
@@ -498,6 +514,34 @@ export default function RecurringPage() {
                 <p className="text-xs text-muted-foreground">
                   Leave empty for no end date (repeats indefinitely)
                 </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="walletId">Wallet</Label>
+                <Controller
+                  name="walletId"
+                  control={control}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="walletId">
+                        <SelectValue placeholder="Select wallet" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {wallets.map((w) => (
+                          <SelectItem
+                            key={w.id}
+                            value={w.id}
+                            disabled={w.archived && w.id !== field.value}
+                          >
+                            {w.name}
+                            {w.archived ? " (archived)" : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FormError errors={errors} name="walletId" />
               </div>
 
               <div className="space-y-2">

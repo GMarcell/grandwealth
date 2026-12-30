@@ -4,19 +4,17 @@ import { prisma } from "@/lib/prisma"
 import { createDividendSchema, safeParseBody } from "@/lib/validation"
 import { rateLimit } from "@/lib/rate-limit"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 
 export const GET = withProUser(GET_handler)
 
-async function GET_handler(userId: string, req: Request) {
-  const url = new URL(req.url)
-  const stockId = url.searchParams.get("stockId")
-
+async function GET_handler(userId: string) {
   const dividends = await prisma.dividend.findMany({
-    where: {
-      userId: userId,
-      ...(stockId ? { stockId } : {}),
+    where: { userId: userId },
+    include: {
+      stock: { select: { symbol: true, name: true } },
+      wallet: { select: { name: true } },
     },
-    include: { stock: { select: { symbol: true, name: true } } },
     orderBy: { date: "desc" },
     take: 100,
   })
@@ -32,6 +30,8 @@ async function GET_handler(userId: string, req: Request) {
       amount: d.amount,
       date: d.date.toISOString(),
       notes: d.notes,
+      walletId: d.walletId,
+      walletName: (d as { wallet?: { name: string } | null }).wallet?.name ?? null,
     })),
     totalAmount,
   })
@@ -55,7 +55,16 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createDividendSchema)
     if ("error" in parsed) return parsed.error
 
-    const { stockId, amount, date, notes } = parsed.data
+    const { stockId, amount, date, walletId, notes } = parsed.data
+
+    if (!walletId) {
+      return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+    }
+
+    const walletCheck = await checkWalletForWrite(userId, walletId)
+    if (!walletCheck.ok) {
+      return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+    }
 
     // Verify the stock belongs to the user.
     const stock = await prisma.stock.findUnique({ where: { id: stockId } })
@@ -63,15 +72,36 @@ async function POST_handler(userId: string, req: Request) {
       return NextResponse.json({ error: "Stock not found" }, { status: 404 })
     }
 
-    const dividend = await prisma.dividend.create({
-      data: {
-        stockId,
-        amount,
-        date: date ? new Date(date) : new Date(),
-        notes: notes ?? null,
-        userId: userId,
-      },
-      include: { stock: { select: { symbol: true, name: true } } },
+    const dividendDate = date ? new Date(date) : new Date()
+
+    const dividend = await prisma.$transaction(async (tx) => {
+      const created = await tx.dividend.create({
+        data: {
+          stockId,
+          amount,
+          date: dividendDate,
+          walletId,
+          notes: notes ?? null,
+          userId: userId,
+        },
+      })
+
+      // One income transaction in the chosen wallet. The dividend record
+      // itself never adds to the wallet, so the amount is counted once.
+      await tx.transaction.create({
+        data: {
+          type: "INCOME",
+          category: "DIVIDEND",
+          amount,
+          description: `Dividend: ${stock.symbol}`,
+          date: dividendDate,
+          userId,
+          walletId,
+          dividendId: created.id,
+        },
+      })
+
+      return created
     })
 
     await recordIdempotencyKey(req, userId)
@@ -80,11 +110,12 @@ async function POST_handler(userId: string, req: Request) {
       {
         id: dividend.id,
         stockId: dividend.stockId,
-        symbol: dividend.stock.symbol,
-        stockName: dividend.stock.name,
+        symbol: stock.symbol,
+        stockName: stock.name,
         amount: dividend.amount,
         date: dividend.date.toISOString(),
         notes: dividend.notes,
+        walletId: dividend.walletId,
       },
       { status: 201 },
     )

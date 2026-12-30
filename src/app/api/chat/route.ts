@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { checkGroqQuota, consumeGroqQuota, PRO_GROQ_MONTHLY_LIMIT } from "@/lib/ai-usage-quota"
 import { generateGroqChatReply, loadChatFinancialSnapshot } from "@/lib/chat-ai"
 import { PREDEFINED_INCOME, PREDEFINED_EXPENSE } from "@/const/transaction"
+import { ensureDefaultWallet } from "@/lib/wallet-access"
 
 /** Structured response types for the chatbot frontend. */
 export interface ChatResponse {
@@ -1098,6 +1099,13 @@ async function createTransactionForUser(
     return { error: "Category must be 100 characters or fewer." }
   }
 
+  const wallet = await prisma.wallet.findFirst({
+    where: { userId, archived: false },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  })
+  const walletId = wallet?.id ?? (await ensureDefaultWallet(userId))
+
   const transaction = await prisma.transaction.create({
     data: {
       type: data.type,
@@ -1107,6 +1115,7 @@ async function createTransactionForUser(
       notes: data.notes ?? null,
       date: new Date(),
       userId,
+      walletId,
     },
   })
 

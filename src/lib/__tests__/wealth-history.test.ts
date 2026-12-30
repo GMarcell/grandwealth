@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest"
 import { computeNetWorthHistory } from "../wealth-history"
 
+const wallet = { id: "w1", type: "CASH" as const, openingBalance: 0 }
+
 describe("computeNetWorthHistory", () => {
   it("returns the requested number of months, oldest to newest", () => {
     const history = computeNetWorthHistory({
+      wallets: [],
       transactions: [],
       goldDeposits: [],
       stocks: [],
@@ -22,10 +25,11 @@ describe("computeNetWorthHistory", () => {
 
   it("accumulates cash from income minus expenses up to each month end", () => {
     const history = computeNetWorthHistory({
+      wallets: [wallet],
       transactions: [
-        { type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 10) }, // Jan
-        { type: "EXPENSE", amount: 4_000_000, date: new Date(2026, 0, 20) }, // Jan
-        { type: "INCOME", amount: 10_000_000, date: new Date(2026, 1, 5) }, // Feb
+        { type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 10), walletId: "w1" }, // Jan
+        { type: "EXPENSE", amount: 4_000_000, date: new Date(2026, 0, 20), walletId: "w1" }, // Jan
+        { type: "INCOME", amount: 10_000_000, date: new Date(2026, 1, 5), walletId: "w1" }, // Feb
       ],
       goldDeposits: [],
       stocks: [],
@@ -138,7 +142,10 @@ describe("computeNetWorthHistory", () => {
 
   it("counts already-owned gold as an asset without deducting cash", () => {
     const history = computeNetWorthHistory({
-      transactions: [{ type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 2) }],
+      wallets: [wallet],
+      transactions: [
+        { type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 2), walletId: "w1" },
+      ],
       goldDeposits: [
         {
           type: "BUY",
@@ -158,8 +165,8 @@ describe("computeNetWorthHistory", () => {
 
     expect(history[0].cash).toBe(10_000_000) // no cash left the balance
     expect(history[0].gold).toBe(10_000_000) // 5g × 2jt, still an asset
-    // Cash is reported but excluded from net worth.
-    expect(history[0].total).toBe(10_000_000)
+    // Wallets are part of net worth: 10jt wallet + 10jt gold.
+    expect(history[0].total).toBe(20_000_000)
   })
 
   it("values stocks with current price per lot, falling back to buy price", () => {
@@ -168,6 +175,8 @@ describe("computeNetWorthHistory", () => {
       goldDeposits: [],
       stocks: [
         {
+          symbol: "BBCA",
+          name: "Bank Central Asia Tbk",
           quantity: 2,
           buyPrice: 1_000_000, // per lot
           currentPrice: 1_200, // per share → 120k per lot
@@ -206,8 +215,11 @@ describe("computeNetWorthHistory", () => {
 
   it("buckets by budget month when a start day is set", () => {
     const history = computeNetWorthHistory({
+      wallets: [wallet],
       // Aug 29 falls in the budget month that ends 27 Sep → "Sep 2026".
-      transactions: [{ type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29) }],
+      transactions: [
+        { type: "INCOME", amount: 5_000_000, date: new Date(2026, 7, 29), walletId: "w1" },
+      ],
       goldDeposits: [],
       stocks: [],
       bankSavings: [],
@@ -229,12 +241,29 @@ describe("computeNetWorthHistory", () => {
 
   it("combines all components into a total", () => {
     const history = computeNetWorthHistory({
-      transactions: [{ type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 10) }],
+      wallets: [wallet],
+      transactions: [
+        { type: "INCOME", amount: 10_000_000, date: new Date(2026, 0, 10), walletId: "w1" },
+      ],
       goldDeposits: [
-        { type: "BUY", weightGram: 1, totalAmount: 2_000_000, date: new Date(2026, 0, 5) },
+        {
+          type: "BUY",
+          weightGram: 1,
+          totalAmount: 2_000_000,
+          date: new Date(2026, 0, 5),
+          walletId: "w1",
+        },
       ],
       stocks: [
-        { quantity: 1, buyPrice: 1_000_000, currentPrice: null, date: new Date(2026, 0, 5) },
+        {
+          symbol: "BBCA",
+          name: "Bank Central Asia Tbk",
+          quantity: 1,
+          buyPrice: 1_000_000,
+          currentPrice: null,
+          date: new Date(2026, 0, 5),
+          walletId: "w1",
+        },
       ],
       bankSavings: [{ type: "DEPOSIT", amount: 3_000_000, date: new Date(2026, 0, 8) }],
       loans: [{ startDate: new Date(2026, 0, 1), remainingBalance: 4_000_000 }],
@@ -243,18 +272,18 @@ describe("computeNetWorthHistory", () => {
       endDate: new Date(2026, 0, 15),
     })
 
-    // Cash starts at 10jt and pays for the 2jt gold buy, the 1jt stock lot, and
-    // the 3jt savings deposit — internal transfers that raise the matching
-    // asset rather than counting as expenses. Cash (4jt) is reported but not
-    // part of net worth: 2jt gold + 1jt stock + 3jt savings − 4jt debt = 2jt.
+    // Wallet starts at 10jt and pays 2jt for gold and 1jt for the stock lot,
+    // leaving 7jt. The 3jt savings deposit is a separate asset record.
+    // assets = 7jt wallet + 2jt gold + 1jt stock + 3jt savings = 13jt,
+    // net worth = 13jt − 4jt debt = 9jt.
     expect(history[0]).toMatchObject({
-      cash: 4_000_000,
+      cash: 7_000_000,
       gold: 2_000_000,
       stocks: 1_000_000,
       savings: 3_000_000,
       debt: 4_000_000,
-      assets: 6_000_000,
-      total: 2_000_000,
+      assets: 13_000_000,
+      total: 9_000_000,
     })
   })
 })

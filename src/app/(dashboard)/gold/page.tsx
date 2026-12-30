@@ -54,6 +54,8 @@ interface GoldDeposit {
   date: string
   notes: string | null
   alreadyOwned: boolean
+  walletId: string | null
+  walletName?: string | null
 }
 
 type GoldFormData = z.infer<typeof goldFormSchema>
@@ -65,6 +67,7 @@ type GoldPayload = {
   totalAmount: number
   date: string
   alreadyOwned: boolean
+  walletId?: string | null
   notes?: string
 }
 
@@ -113,12 +116,23 @@ export default function GoldPage() {
       price: "",
       date: new Date().toISOString().split("T")[0],
       alreadyOwned: false,
+      walletId: "",
       notes: "",
     },
   })
 
+  const { data: walletsData } = useQuery<{
+    wallets: Array<{ id: string; name: string; archived: boolean }>
+  }>({
+    queryKey: ["wallets"],
+    queryFn: () =>
+      apiGet<{ wallets: Array<{ id: string; name: string; archived: boolean }> }>("/api/wallets"),
+  })
+  const wallets = walletsData?.wallets ?? []
+
   const formWeight = watch("weight")
   const formPrice = watch("price")
+  const formAlreadyOwned = watch("alreadyOwned")
 
   const { data: depositsData, isLoading } = useQuery({
     queryKey: ["gold", page, debouncedSearch, typeFilter],
@@ -207,6 +221,7 @@ export default function GoldPage() {
       price: "",
       date: new Date().toISOString().split("T")[0],
       alreadyOwned: false,
+      walletId: "",
       notes: "",
     })
     setIsDialogOpen(false)
@@ -220,6 +235,7 @@ export default function GoldPage() {
       price: deposit.pricePerGram.toString(),
       date: new Date(deposit.date).toISOString().split("T")[0],
       alreadyOwned: deposit.alreadyOwned,
+      walletId: deposit.walletId ?? "",
       notes: deposit.notes ?? "",
     })
     setIsDialogOpen(true)
@@ -235,6 +251,7 @@ export default function GoldPage() {
       totalAmount: weight * price,
       date: new Date(data.date).toISOString(),
       alreadyOwned: data.alreadyOwned ?? false,
+      walletId: data.alreadyOwned ? null : data.walletId || null,
       notes: data.notes || undefined,
     }
 
@@ -283,6 +300,7 @@ export default function GoldPage() {
                   price: livePrice ? livePrice.pricePerGramIdr.toString() : "",
                   date: new Date().toISOString().split("T")[0],
                   alreadyOwned: false,
+                  walletId: "",
                   notes: "",
                 })
               }}
@@ -368,6 +386,35 @@ export default function GoldPage() {
                 />
                 <FormError errors={errors} name="date" />
               </div>
+
+              {!formAlreadyOwned && (
+                <div className="space-y-2">
+                  <Label>Wallet</Label>
+                  <Controller
+                    name="walletId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select wallet" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {wallets.map((w) => (
+                            <SelectItem
+                              key={w.id}
+                              value={w.id}
+                              disabled={w.archived && w.id !== field.value}
+                            >
+                              {w.name}
+                              {w.archived ? " (archived)" : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes (optional)</Label>

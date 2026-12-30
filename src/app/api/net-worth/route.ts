@@ -17,47 +17,75 @@ async function GET_handler(userId: string, req: Request) {
   const months = Math.min(36, Math.max(3, isNaN(monthsParam) ? 12 : monthsParam))
 
   try {
-    const [user, transactions, goldDeposits, stocks, bankSavings, loans] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: { budgetStartDay: true },
-      }),
-      prisma.transaction.findMany({
-        where: { userId: userId },
-        select: { type: true, amount: true, date: true },
-        orderBy: { date: "asc" },
-      }),
-      prisma.goldDeposit.findMany({
-        where: { userId: userId },
-        select: { type: true, weightGram: true, totalAmount: true, date: true, alreadyOwned: true },
-        orderBy: { date: "asc" },
-      }),
-      prisma.stock.findMany({
-        where: { userId: userId },
-        select: {
-          quantity: true,
-          buyPrice: true,
-          currentPrice: true,
-          date: true,
-          alreadyOwned: true,
-        },
-        orderBy: { date: "asc" },
-      }),
-      prisma.bankSaving.findMany({
-        where: { userId: userId },
-        select: { type: true, amount: true, date: true, alreadyOwned: true },
-        orderBy: { date: "asc" },
-      }),
-      prisma.loan.findMany({
-        where: { userId: userId },
-        select: { startDate: true, remainingBalance: true },
-      }),
-    ])
+    const [user, transactions, goldDeposits, stocks, stockSales, wallets, transfers, bankSavings, loans] =
+      await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { budgetStartDay: true },
+        }),
+        prisma.transaction.findMany({
+          where: { userId: userId },
+          select: { type: true, amount: true, date: true, walletId: true },
+          orderBy: { date: "asc" },
+        }),
+        prisma.goldDeposit.findMany({
+          where: { userId: userId },
+          select: {
+            type: true,
+            weightGram: true,
+            totalAmount: true,
+            date: true,
+            alreadyOwned: true,
+            walletId: true,
+          },
+          orderBy: { date: "asc" },
+        }),
+        prisma.stock.findMany({
+          where: { userId: userId },
+          select: {
+            symbol: true,
+            name: true,
+            quantity: true,
+            buyPrice: true,
+            currentPrice: true,
+            date: true,
+            alreadyOwned: true,
+            walletId: true,
+          },
+          orderBy: { date: "asc" },
+        }),
+        prisma.stockSale.findMany({
+          where: { userId: userId },
+          select: {
+            symbol: true,
+            name: true,
+            lots: true,
+            pricePerLot: true,
+            date: true,
+            walletId: true,
+          },
+          orderBy: { date: "asc" },
+        }),
+        prisma.wallet.findMany({
+          where: { userId: userId },
+          select: { id: true, type: true, openingBalance: true, archived: true },
+        }),
+        prisma.transfer.findMany({
+          where: { userId: userId },
+          select: { fromWalletId: true, toWalletId: true, amount: true, fee: true, date: true },
+          orderBy: { date: "asc" },
+        }),
+        prisma.bankSaving.findMany({
+          where: { userId: userId },
+          select: { type: true, amount: true, date: true, alreadyOwned: true },
+          orderBy: { date: "asc" },
+        }),
+        prisma.loan.findMany({
+          where: { userId: userId },
+          select: { startDate: true, remainingBalance: true },
+        }),
+      ])
 
-    // Use the live gold price when the user currently HOLDS gold (net weight
-    // > 0) and the fetch succeeds — the same rule /api/dashboard uses. Falls
-    // back to cost basis otherwise and skips the external call entirely when
-    // there is nothing left to mark to market (e.g. everything was sold).
     const heldGoldWeight = computeGoldPortfolio(goldDeposits).totalWeight
     let goldPricePerGram: number | null = null
     if (heldGoldWeight > 0) {
@@ -73,6 +101,9 @@ async function GET_handler(userId: string, req: Request) {
       transactions,
       goldDeposits,
       stocks,
+      stockSales,
+      wallets,
+      transfers,
       bankSavings,
       loans,
       goldPricePerGram,

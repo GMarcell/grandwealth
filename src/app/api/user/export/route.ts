@@ -10,9 +10,8 @@ import { rateLimit } from "@/lib/rate-limit"
  * — a portable backup they can keep or use to migrate elsewhere.
  *
  * Deliberately excludes authentication internals (sessions, accounts,
- * verification tokens), idempotency keys, sent-alert bookkeeping, password
- * hashes, and widget token hashes. Widget tokens are represented only by their
- * non-secret label/prefix so the backup is never a credential leak.
+ * verification tokens), idempotency keys, sent-alert bookkeeping, and password
+ * hashes.
  */
 export const GET = withUser(GET_handler)
 
@@ -74,7 +73,9 @@ async function GET_handler(userId: string) {
       monthlyAnalyses,
       aiUsages,
       trialRequests,
-      widgetTokens,
+      wallets,
+      transfers,
+      stockSales,
     ] = await Promise.all([
       prisma.transaction.findMany({
         where: { userId },
@@ -134,15 +135,17 @@ async function GET_handler(userId: string) {
           updatedAt: true,
         },
       }),
-      prisma.widgetToken.findMany({
+      prisma.wallet.findMany({
         where: { userId },
         orderBy: { createdAt: "asc" },
-        select: {
-          prefix: true,
-          label: true,
-          lastUsedAt: true,
-          createdAt: true,
-        },
+      }),
+      prisma.transfer.findMany({
+        where: { userId },
+        orderBy: { date: "asc" },
+      }),
+      prisma.stockSale.findMany({
+        where: { userId },
+        orderBy: { date: "asc" },
       }),
     ])
 
@@ -164,7 +167,9 @@ async function GET_handler(userId: string) {
       monthlyAnalyses,
       aiUsages,
       trialRequests,
-      widgetTokens,
+      wallets,
+      transfers,
+      stockSales,
     }
 
     return new NextResponse(JSON.stringify(backup, null, 2), {

@@ -14,6 +14,9 @@ const mockFindAnalysis = vi.hoisted(() => vi.fn())
 const mockFindCategories = vi.hoisted(() => vi.fn())
 const mockFindSavings = vi.hoisted(() => vi.fn())
 const mockFindLoans = vi.hoisted(() => vi.fn())
+const mockFindWallets = vi.hoisted(() => vi.fn())
+const mockFindStockSales = vi.hoisted(() => vi.fn())
+const mockFindTransfers = vi.hoisted(() => vi.fn())
 const mockFetchGoldPrice = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
@@ -32,6 +35,9 @@ vi.mock("@/lib/prisma", () => ({
     category: { findMany: mockFindCategories },
     bankSaving: { findMany: mockFindSavings },
     loan: { findMany: mockFindLoans },
+    wallet: { findMany: mockFindWallets },
+    stockSale: { findMany: mockFindStockSales },
+    transfer: { findMany: mockFindTransfers },
   },
 }))
 
@@ -60,6 +66,7 @@ interface GoldFixture {
   pricePerGram?: number
   totalAmount: number
   date: Date
+  walletId?: string
 }
 
 interface DashboardMockOptions {
@@ -69,8 +76,15 @@ interface DashboardMockOptions {
   carryOverEnabled?: boolean
   /** Deficit-carry switch on the user. Default true (deficits carry). */
   carryDeficitEnabled?: boolean
-  /** Cash the user had before tracking began. Default 0. */
-  openingCashBalance?: number
+  /** Wallets the user has. Default none. */
+  wallets?: Array<{ id: string; type: "CASH" | "BANK" | "EWALLET"; openingBalance: number; archived?: boolean }>
+  /** All-time transactions used to compute wallet balances. */
+  allTimeTransactions?: Array<{
+    walletId: string
+    type: "INCOME" | "EXPENSE"
+    amount: number
+    date?: Date
+  }>
   /** Transactions returned by the 13-month window query. */
   windowTransactions?: Array<{
     id: string
@@ -96,9 +110,16 @@ function setupMocks(options: DashboardMockOptions = {}) {
     budgetStartDay: options.budgetStartDay ?? 1,
     carryOverEnabled: options.carryOverEnabled ?? true,
     carryDeficitEnabled: options.carryDeficitEnabled ?? true,
-    openingCashBalance: options.openingCashBalance ?? 0,
   })
-  mockFindTransactions.mockResolvedValue(options.windowTransactions ?? [])
+  mockFindTransactions.mockImplementation((args: { select?: Record<string, unknown> }) => {
+    // The route runs two transaction queries: the 13-month window (selects
+    // description) and the all-time wallet-balance query (selects only
+    // walletId/type/amount).
+    if (args?.select && "description" in args.select) {
+      return Promise.resolve(options.windowTransactions ?? [])
+    }
+    return Promise.resolve(options.allTimeTransactions ?? [])
+  })
   mockGroupByTransactions.mockResolvedValue(options.allTimeCash ?? [])
   mockFindGold.mockResolvedValue(options.goldDeposits ?? [])
   mockFindStocks.mockResolvedValue([])
@@ -108,6 +129,9 @@ function setupMocks(options: DashboardMockOptions = {}) {
   mockFindCategories.mockResolvedValue([])
   mockFindSavings.mockResolvedValue([])
   mockFindLoans.mockResolvedValue([])
+  mockFindWallets.mockResolvedValue(options.wallets ?? [])
+  mockFindStockSales.mockResolvedValue([])
+  mockFindTransfers.mockResolvedValue([])
 
   const goldPrice = options.goldPricePerGram
   if (goldPrice === "error") {
@@ -230,10 +254,10 @@ describe("GET /api/dashboard — aggregation correctness", () => {
 
   it("adds the opening cash balance to Cash on Hand", async () => {
     setupMocks({
-      openingCashBalance: 2_000_000,
-      allTimeCash: [
-        { type: "INCOME", _sum: { amount: 5_000_000 } },
-        { type: "EXPENSE", _sum: { amount: 1_000_000 } },
+      wallets: [{ id: "w1", type: "CASH", openingBalance: 2_000_000 }],
+      allTimeTransactions: [
+        { walletId: "w1", type: "INCOME", amount: 5_000_000 },
+        { walletId: "w1", type: "EXPENSE", amount: 1_000_000 },
       ],
     })
 
@@ -241,16 +265,22 @@ describe("GET /api/dashboard — aggregation correctness", () => {
 
     // 2jt opening + (5jt income − 1jt expenses); no asset transfers.
     expect(body.cashBalance).toBe(6_000_000)
-    // The opening balance is cash only — net wealth stays unchanged.
-    expect(body.totalWealth).toBe(0)
+    // Wallet balances are part of net wealth.
+    expect(body.totalWealth).toBe(6_000_000)
   })
 
-  it("subtracts asset purchases from Cash on Hand but not from net wealth", async () => {
+  it("subtracts asset purchases from Cash on Hand and counts the asset value", async () => {
     setupMocks({
-      openingCashBalance: 20_000_000,
+      wallets: [{ id: "w1", type: "CASH", openingBalance: 20_000_000 }],
       allTimeCash: [],
       goldDeposits: [
-        { type: "BUY", weightGram: 10, totalAmount: 10_000_000, date: CURRENT_MONTH },
+        {
+          type: "BUY",
+          weightGram: 10,
+          totalAmount: 10_000_000,
+          date: CURRENT_MONTH,
+          walletId: "w1",
+        },
       ],
       goldPricePerGram: 1_500_000,
     })
@@ -259,8 +289,8 @@ describe("GET /api/dashboard — aggregation correctness", () => {
 
     // 20jt opening − 10jt moved into gold.
     expect(body.cashBalance).toBe(10_000_000)
-    // The gold itself counts: 10g × 1.5jt.
-    expect(body.totalWealth).toBe(15_000_000)
+    // 10jt wallet + gold (10g × 1.5jt) = 25jt.
+    expect(body.totalWealth).toBe(25_000_000)
   })
 
   it("marks gold at the live market price when a price is available", async () => {

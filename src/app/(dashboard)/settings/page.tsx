@@ -59,9 +59,7 @@ import { toast } from "sonner"
 import { apiMutate, isQueuedResult } from "@/lib/api-mutate"
 import { SubscriptionCard } from "@/components/settings/subscription-card"
 import { TrialRequestCard } from "@/components/settings/trial-request-card"
-import { WidgetCard } from "@/components/settings/widget-card"
 import { AlertsCard } from "@/components/settings/alerts-card"
-import { CashOnHandCard } from "@/components/settings/cash-on-hand-card"
 import { BackupCard } from "@/components/settings/backup-card"
 
 interface Category {
@@ -440,9 +438,6 @@ export default function SettingsPage() {
       {/* Pro trial request */}
       <TrialRequestCard />
 
-      {/* Phone home-screen widget */}
-      <WidgetCard />
-
       {/* Password */}
       <Card>
         <CardHeader>
@@ -624,9 +619,6 @@ export default function SettingsPage() {
           )}
         </CardContent>
       </Card>
-
-      {/* Opening cash balance */}
-      <CashOnHandCard />
 
       {/* Daily email alerts */}
       <AlertsCard />

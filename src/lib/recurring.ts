@@ -102,6 +102,7 @@ export async function applyDueRecurringTransactions(
               description: recurring.description,
               date: cursor,
               userId: recurring.userId,
+              walletId: recurring.walletId,
             },
           })
 

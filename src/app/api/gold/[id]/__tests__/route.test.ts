@@ -43,6 +43,8 @@ interface DepositFixture {
   totalAmount: number
   date: Date
   notes: string | null
+  walletId?: string | null
+  alreadyOwned?: boolean
 }
 
 const OTHER_BUY: DepositFixture = {
@@ -53,6 +55,7 @@ const OTHER_BUY: DepositFixture = {
   totalAmount: 10_000_000,
   date: new Date(),
   notes: null,
+  walletId: "w1",
 }
 
 const SELL_4: DepositFixture = {
@@ -63,6 +66,7 @@ const SELL_4: DepositFixture = {
   totalAmount: 4_000_000,
   date: new Date(),
   notes: null,
+  walletId: "w1",
 }
 
 function makeRequest(id: string, body: unknown): Request {

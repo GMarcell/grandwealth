@@ -11,7 +11,8 @@ import {
 import { buildSpentByMonthCategory, computeCarryOverChain } from "@/lib/budget-carry-over"
 import { computeMonthlyBalanceChain } from "@/lib/monthly-balance"
 import { computeGoldPortfolio } from "@/lib/gold"
-import { computeCashBalance } from "@/lib/cash-transfers"
+import { computeStockPortfolio } from "@/lib/stocks"
+import { computeWalletBalances, computeCashOnHand } from "@/lib/wallets"
 import { fetchGoldPriceIdr } from "@/lib/prices"
 
 export const GET = withUser(GET_handler)
@@ -25,7 +26,6 @@ async function GET_handler(userId: string) {
         budgetStartDay: true,
         carryOverEnabled: true,
         carryDeficitEnabled: true,
-        openingCashBalance: true,
       },
     })
     const startDay = user?.budgetStartDay ?? 1
@@ -62,8 +62,12 @@ async function GET_handler(userId: string) {
     const [
       transactions,
       allTimeCashByType,
+      allTimeTransactions,
       goldDeposits,
       stocks,
+      stockSales,
+      wallets,
+      transfers,
       allBudgets,
       latestAnalysis,
       categories,
@@ -87,6 +91,8 @@ async function GET_handler(userId: string) {
           amount: true,
           description: true,
           date: true,
+          walletId: true,
+          wallet: { select: { name: true } },
         },
       }),
       // All-time income/expense sums (single cheap DB aggregate). Feeds
@@ -99,19 +105,45 @@ async function GET_handler(userId: string) {
         },
         _sum: { amount: true },
       }),
+      prisma.transaction.findMany({
+        where: { userId },
+        select: { walletId: true, type: true, amount: true },
+      }),
       prisma.goldDeposit.findMany({
         where: { userId },
-        select: { type: true, weightGram: true, totalAmount: true, date: true, alreadyOwned: true },
+        select: {
+          type: true,
+          weightGram: true,
+          totalAmount: true,
+          date: true,
+          alreadyOwned: true,
+          walletId: true,
+        },
       }),
       prisma.stock.findMany({
         where: { userId },
         select: {
+          symbol: true,
+          name: true,
           quantity: true,
           currentPrice: true,
           buyPrice: true,
           date: true,
           alreadyOwned: true,
+          walletId: true,
         },
+      }),
+      prisma.stockSale.findMany({
+        where: { userId },
+        select: { symbol: true, name: true, lots: true, pricePerLot: true, date: true, walletId: true },
+      }),
+      prisma.wallet.findMany({
+        where: { userId },
+        select: { id: true, type: true, openingBalance: true, archived: true },
+      }),
+      prisma.transfer.findMany({
+        where: { userId },
+        select: { fromWalletId: true, toWalletId: true, amount: true, fee: true, date: true },
       }),
       // All budgets across the carry-over chain (the last 13 budget months)
       // so rollover can compound month over month.
@@ -191,15 +223,9 @@ async function GET_handler(userId: string) {
     const totalGoldValue =
       goldPricePerGram != null ? totalGoldWeight * goldPricePerGram : totalGoldInvested
 
-    // Stock calculations: quantity is in lots (1 lot = 100 shares)
-    // currentPrice from Yahoo Finance is per share, so multiply by 100 for per-lot value
-    // buyPrice is already stored as per-lot
-    const SHARES_PER_LOT = 100
-    const totalStockValue = stocks.reduce(
-      (sum, s) =>
-        sum + s.quantity * (s.currentPrice != null ? s.currentPrice * SHARES_PER_LOT : s.buyPrice),
-      0,
-    )
+    // Stock valuation uses remaining lots and average cost across buys and sells.
+    const stockPortfolio = computeStockPortfolio(stocks, stockSales)
+    const totalStockValue = stockPortfolio.totalMarketValue
 
     // Bank savings calculations
     let totalSavingsDeposits = 0
@@ -210,16 +236,19 @@ async function GET_handler(userId: string) {
     }
     const totalSavingsValue = totalSavingsDeposits - totalSavingsWithdrawals
 
-    // Cash on Hand: the opening balance (cash that existed before tracking
-    // began) plus all-time cash flow, minus the net money moved into savings,
-    // gold, and stocks. Those purchases are transfers, not expenses, so this is
-    // the only place they are subtracted. Cash stays out of net wealth — it is
-    // reconstructed from recorded activity, so it is reference data only.
-    const cashBalance = computeCashBalance(
-      (user?.openingCashBalance ?? 0) + allTimeNetCashflow,
-      { bankSavings, goldDeposits, stocks },
-      endOfCurrentBudgetMonth,
-    )
+    // Wallet balances are calculated from records. Cash on Hand is physical
+    // cash wallets only; all wallets count toward net worth.
+    const walletBalanceInput = {
+      wallets,
+      transactions: allTimeTransactions,
+      goldDeposits,
+      stocks,
+      stockSales,
+      transfers,
+    }
+    const walletBalances = computeWalletBalances(walletBalanceInput)
+    const totalWallets = [...walletBalances.values()].reduce((sum, v) => sum + v, 0)
+    const cashBalance = computeCashOnHand(walletBalanceInput)
 
     // Loan / debt calculations
     const totalDebt = loans.reduce((sum, l) => sum + l.remainingBalance, 0)
@@ -411,6 +440,8 @@ async function GET_handler(userId: string) {
       amount: tx.amount,
       description: tx.description,
       date: tx.date.toISOString(),
+      walletId: tx.walletId,
+      walletName: (tx as { wallet?: { name: string } }).wallet?.name ?? null,
     }))
 
     return NextResponse.json({
@@ -423,11 +454,11 @@ async function GET_handler(userId: string) {
       totalGoldValue,
       totalGoldWeight,
       totalStockValue,
-      stockCount: stocks.length,
-      // Cash is deliberately excluded from net wealth: it is reconstructed from
-      // recorded transactions only, so untracked starting money or income would
-      // make the total artificially negative.
-      totalWealth: totalGoldValue + totalStockValue + totalSavingsValue - totalDebt,
+      stockCount: stockPortfolio.holdings.length,
+      totalWallets,
+      // Net worth = wallets + gold + stocks + savings − debt. Savings remain
+      // until they are removed in the next change.
+      totalWealth: totalWallets + totalGoldValue + totalStockValue + totalSavingsValue - totalDebt,
       totalDebt,
       loanCount: loans.length,
       totalSavings: totalSavingsValue,

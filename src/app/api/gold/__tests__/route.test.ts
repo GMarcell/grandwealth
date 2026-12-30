@@ -9,12 +9,14 @@ const mockCreate = vi.hoisted(() => vi.fn())
 const mockRateLimit = vi.hoisted(() => vi.fn())
 const mockGetRateLimitKey = vi.hoisted(() => vi.fn())
 const mockFindUser = vi.hoisted(() => vi.fn())
+const mockFindWallet = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: mockFindUser },
+    wallet: { findUnique: mockFindWallet },
     goldDeposit: {
       findMany: mockFindMany,
       count: mockCount,
@@ -46,7 +48,7 @@ function makeRequest(body: unknown): Request {
   return new Request("http://localhost/api/gold", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ walletId: "w1", ...(body as Record<string, unknown>) }),
   })
 }
 
@@ -63,6 +65,7 @@ const deposit = (type: "BUY" | "SELL", weightGram: number) => ({
 function setupMocks() {
   mockAuth.mockResolvedValue({ user: { id: "user-1" } })
   mockFindUser.mockResolvedValue(PRO_USER)
+  mockFindWallet.mockResolvedValue({ id: "w1", userId: "user-1", archived: false })
   mockRateLimit.mockResolvedValue({ allowed: true })
   mockCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) =>
     deposit(data.type as "BUY" | "SELL", data.weightGram as number),

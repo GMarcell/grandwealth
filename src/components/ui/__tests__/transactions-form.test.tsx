@@ -11,6 +11,7 @@ type TransactionFormData = {
   amount: string
   description: string
   date: string
+  walletId: string
 }
 
 function TransactionForm({
@@ -30,6 +31,7 @@ function TransactionForm({
       amount: "",
       description: "",
       date: "2026-07-15",
+      walletId: "wallet-1",
     },
   })
 

@@ -1,416 +1,515 @@
-# GrandWealth — Product Requirements Document (PRD)
+# GrandWealth — Product Requirements Document
 
-## Project Overview
+## 1. Purpose and scope
 
-**Project Name:** GrandWealth  
-**Type:** Full-stack personal finance dashboard / web app  
-**Tech Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Prisma, PostgreSQL, NextAuth v5 (beta), TanStack React Query, Recharts, Radix UI, Yahoo Finance API, Groq AI SDK
+GrandWealth is a personal wealth management dashboard. Users track wallets and transfers, cash flow, budgets, savings, goals, debts, gold, stocks and stock sales, dividends, and recurring transactions in one place. It is a Next.js PWA that installs on the home screen.
 
-### One-line Summary
-
-A personal wealth management dashboard that tracks income/expenses, gold holdings, stock portfolios, savings accounts, loans, recurring transactions, and budgets — with an AI-powered monthly analysis, a smarter in-app assistant chatbot, and a read-only phone-widget API. The entire app UI and AI prompts are in English.
+The project is GrandWealth. It is built with Next.js 16, React 19, TypeScript 5, Prisma 5, PostgreSQL, NextAuth, TanStack Query, Tailwind CSS 4, Radix UI, Recharts, and optional Groq, Yahoo Finance, Resend, and Upstash Redis integrations. This document summarizes what the app does, how it behaves, and the rules it follows.
 
 ---
 
-## Background
+## 2. Users and plans
 
-### Problem
+### Free
+- Dashboard and net worth view
+- Wallets, balances, and transfers between wallets
+- Transactions and categories
+- Settings (budget start day, carry-over and alert switches, JSON backup)
+- JSON backup export
+- Deterministic in-app assistant commands only
 
-Personal finance tools are usually fragmented: budgeting apps don't track investments, brokerage tools don't show daily spending, and spreadsheets are cumbersome. There is no single, modern app that combines all of these in one place and keeps everything in English with IDR-denominated assets (gold, IDX stocks).
+### Pro
+- Everything in Free, plus:
+  - Budgets (monthly, per category)
+  - Recurring transactions
+  - Reports (date-range filtering, monthly and category breakdowns, Excel/PDF export)
+  - Savings, goals, debts (loans)
+  - Gold deposits (buys and sells)
+  - Stock holdings, stock sales, and dividends
+  - AI monthly analysis
+  - Free-form AI chat
+- Pro users are capped at 5 Groq invocations per calendar month.
 
-### Why This Exists
+### Pro+
+- Everything in Pro, plus:
+  - AI budget planner (`/api/budgets/ai-plan`)
+  - AI goal planner (`/api/goals/ai-plan`)
+- Groq usage is unlimited for Pro+.
 
-GrandWealth is a single-pane-of-glass for personal finances. It brings together:
+### Admin
+- Admin console
+- Interactive access to Pro and Pro+ features, including unlimited Groq usage
+- Independent of the paid `plan` field
+- Can view account metrics, search/filter/paginate users, change roles and plans, set subscription status and period end, grant or clear trials, suspend users, delete users, reset passwords, and approve or decline trial requests
 
-- Cash flow (income / expenses)
-- Gold investments (buy/sell tracking + live market price)
-- Stock portfolio (IDX-friendly, live prices from Yahoo Finance)
-- Bank savings accounts
-- Loans / debt tracking
-- Recurring transactions
-- Monthly budgets with rollover
-- AI-generated monthly financial analysis
-- A read-only widget API for iOS/Android home-screen widgets
-- A Groq-backed in-app assistant for navigation, quick transaction entry, and financial Q&A
-- A one-click JSON backup of all financial data
+### Suspended
+- Cannot sign in, load dashboard pages, or call authenticated APIs
 
-### Target Users
-
-- Professionals / small business owners tracking salary, freelance income, gold, and IDX stocks
-- Budget-conscious savers who want rollover budgets, savings goals, and 50/30/20 analysis
-
-### Scope of the PRD
-
-This PRD describes the **current feature set** as implemented in this repository, plus areas flagged for improvement.
-
----
-
-## Features
-
-### 1. Authentication & Accounts
-
-- Email/password registration and login via NextAuth v5 (Credentials provider, JWT sessions)
-- Protected dashboard routes (middleware + `auth()` guards on API routes)
-- Password reset / forgot-password flow
-- Suspendable accounts; role-based access (USER / ADMIN)
-
-### 2. Dashboard (Overview)
-
-- **Total Net Wealth** hero: gold value + stock value + savings − debt. Cash on hand (the opening balance from Settings, plus all-time net cash flow, minus the money moved into savings, gold, and stocks) is shown as its own KPI but is excluded from net wealth, because it is reconstructed from recorded activity rather than held as an asset
-- **KPIs:** total income, total expenses, net cash flow, cash on hand, carried balance, total assets (gold + stocks + savings), debt
-- **Charts:**
-  - Monthly cash flow line chart (income vs expenses over last 13 budget months)
-  - Wealth breakdown pie chart (gold / stocks / savings)
-  - Net worth history chart (12-month trend)
-- **Budget summary card:** total budgeted, rollover, spent, remaining, over-budget & near-limit alerts
-- **50/30/20 budget rule widget:** Needs / Wants / Savings breakdown with progress bars and health badge
-- **AI monthly analysis widget:** latest generated analysis summary with key metrics
-- **Recent transactions:** last 5 transactions inline
-- **Quick actions:** one-tap links to add transaction / set budgets / record gold / add stock / record savings
-- Auto-refresh every 60 seconds; manual refresh button
-
-### 3. Transactions
-
-- CRUD for income/expense transactions (type, category, amount, description, date)
-- Paginated list with search (debounced) and type filter
-- Predefined categories + custom user categories with colors
-- CSV export and CSV import (xlsx-based parsing)
-- Rate-limited API (GET: 60/min, POST: 30/min)
-
-### 4. Gold Tracking
-
-- Record gold BUY/SELL transactions (weight in grams, price per gram, total amount, notes)
-- Live market price fetched from Yahoo Finance (with short timeout fallback to cost basis)
-- Portfolio summary: total weight, total invested, avg price, current price, market value, unrealized P&L
-- Price auto-refresh every 5 minutes
-- Rate-limited API (POST: 20/min)
-
-### 5. Stock Portfolio
-
-- Add/edit/delete stock holdings (symbol, company name, quantity in lots, buy price per lot, purchase date, notes)
-- Quantity is in **lots** (1 lot = 100 shares); Yahoo Finance prices are per share and converted
-- Live prices fetched from Yahoo Finance (IDX support)
-- Summary cards: total stocks, total lots, total invested, market value, total P&L + %
-- Refresh prices button + scheduled cron job for price updates
-- Stock search combobox (Yahoo Finance search API)
-- Dividends panel (dividend tracking, upcoming dividends, trailing dividend summaries)
-- Rate-limited API
-
-### 6. Budget Management
-
-- Monthly budgets per expense category with configurable amounts
-- **Custom budget cycle:** user picks a budget start day (1–28); every surface follows the same cycle so mid-month starts don't split transactions across calendar months
-- **Rollover:** unused budget carries into next month; optional per-category rollover cap
-- **Effective budget = original + rollover**
-- **Carry-over chain:** compounded across last 13 budget months
-- **Carry-deficit setting:** global switch; when off, monthly deficits don't carry forward (months start fresh after a deficit)
-- Progress bars (green/amber/red), over-budget and near-limit (80%+) badges
-- Month selector to view/edit any of last 12 months
-- Budget allocation chart, rollover history
-- AI budget plan endpoint (Groq) that suggests budgets from prior-month actuals
-- Rate-limited API (POST: 20/min)
-
-### 7. Bank Savings
-
-- Record deposits/withdrawals per savings account (account name, amount, date, notes)
-- Summary: total savings across accounts; count of distinct accounts
-
-### 8. Loans / Debt
-
-- Track loans (name, principal, remaining balance, interest rate, monthly payment, start date, notes)
-- Summary: total debt, loan count
-- Net wealth formula subtracts total remaining balance
-
-### 9. Recurring Transactions
-
-- Weekly/monthly/yearly recurring income/expense transactions
-- Start date, optional end date, next occurrence date, active/inactive toggle
-- Can be linked to a savings goal
-- **Skip next occurrence:** advances `nextDate` by one frequency without creating a transaction (e.g. no rent payment this month); the schedule stays active unless the skip moves past its end date, in which case it is deactivated
-- Cron job applies recurring transactions on schedule
-
-### 10. Savings Goals
-
-- Goal name, target amount, saved amount, target date, color
-- Linked recurring deposits can feed a goal
-- AI goal-plan endpoint (Groq) that produces a realistic plan to reach a goal by its deadline
-- English-language plan output: summary, actions, suggested category cuts, and investment options with pros/cons
-
-### 11. Financial Reports
-
-- Monthly bar chart (income vs expenses) and category pie chart
-- Date range filtering
-- Summary stats for the selected period
-
-### 12. AI Monthly Analysis
-
-- Generates a Markdown analysis for a completed budget month using Groq
-- Includes income, expenses, net savings, savings rate, top category, over-budget count
-- **Completion guard:** only completed (ended) budget months can be analyzed; in-progress months are excluded
-- Regenerate with cancel support; inline error messages (rate limit, Pro-only, empty month, etc.)
-- English-language analysis output (prompts and report language are English)
-
-### 13. Settings
-
-- Account info (name, email)
-- **Budget settings:** start day (1–28), carry-over on/off, carry-deficit on/off
-- Theme toggle (light / dark / system) via next-themes
-- Custom categories: create, edit, delete with color picker and rule type (NEED / WANT / SAVINGS)
-- 50/30/20 rule-type assignment per category
-- Subscription / Pro trial request flow (admin-managed)
-- Widget token management (generate / revoke)
-- **Data backup:** download all financial data as a single JSON file (see Data Export / Backup)
-
-### 14. Phone Widgets (Read-Only)
-
-- Settings → generate a widget token (shown once, stored as SHA-256 hash, identifiable by prefix/label)
-- `/api/widget/data` endpoint returns compact JSON: monthKey, monthLabel, netCashflow, income, expenses, remainingBudget, totalBudgeted, totalSpent, netWorth, updatedAt
-- Bearer token in `x-widget-token` header; read-only (no write access)
-- Documented integrations: iOS Scriptable script, Android KWGT HTTP widget, deep link to quick-add transaction
-
-### 15. In-App Assistant Chatbot
-
-- Floating widget in the dashboard layout
-- Structured responses: plain text, feature card, upgrade prompt, help prompt
-- **Smarter intent detection** (English-only): greetings, help/what-can-you-do, plan/upgrade questions, direct feature navigation, and "open/go to/ke/go to …" commands
-- English keyword coverage for features (budget, gold, stocks, savings, goal, debt, recurring, report, analysis, dashboard, transactions, income, expenses)
-- Quick-reply suggestion chips per response, including follow-up hints specific to each feature
-- Feature/upgrade responses render as a tappable action card (with a "Pro" badge when proOnly)
-- Typing indicator while loading; scroll-to-bottom on new messages
-- Quick-action strip on first open (add transaction always; gold/savings/stocks when Pro)
-- **Groq-backed free-form answers:** deterministic flows (navigation, add-transaction, help/plan, undo/cancel) never call the LLM; any unmatched question is answered by Groq using the app's feature knowledge plus a compact snapshot of the current budget month (income, expenses, top categories, savings, debt, gold at cost, stock value)
-- **Entitlement & resilience:** Free accounts keep the built-in deterministic guidance (AI chat is a paid feature); Pro/Pro+/admin accounts get Groq replies; a missing `GROQ_API_KEY` or a failed Groq call falls back to the deterministic reply instead of erroring
-- Groq chat calls consume the monthly quota (Pro capped; Pro+/admin unlimited) and are rate-limited to 15 messages per minute
-
-### 16. Offline Queue / Resilience
-
-- `OfflineSyncProvider` + offline queue for mutations when the device is offline
-- Idempotency keys on writes so replayed requests don't double-apply
-- Online/offline banner and status hook
-
-### 17. Admin Features
-
-- Admin users can view all users, reset passwords, manage trial requests
-- Admin bootstrap via `ADMIN_EMAILS` env var on first registration
-- Trial requests: users request Pro trial from Settings; admin approves/declines; trial auto-expires after `PRO_TRIAL_DAYS`
-
-### 18. Cron Jobs (Vercel Cron)
-
-- `apply-recurring` — applies recurring transactions
-- `update-prices` — refreshes stock prices across users
-- `monthly-analysis` — generates AI analysis for completed months
-- `daily-alerts` — sends the opt-in daily email digest (upcoming bills, budgets near their limit)
-- All protected by `CRON_SECRET`
-
-### 19. Monthly Groq AI Usage Quota (Pro-Capped)
-
-- Pro accounts are capped at **5 Groq AI invocations per calendar month** across all Groq-powered endpoints.
-- Pro+ accounts and administrators are **not capped** — they keep unlimited Groq access.
-- Quota is per-user, per-calendar-month, stored in the `aiUsage` table, so it survives serverless restarts without Redis.
-- Quota is consumed only after the Groq call succeeds, so aborted/failed requests before reaching Groq do not burn quota.
-- **Affected user-initiated Groq routes:**
-  - `POST /api/analysis` — monthly AI analysis regeneration
-  - `POST /api/budgets/ai-plan` — AI budget plan
-  - `POST /api/goals/ai-plan` — AI goal plan
-  - `POST /api/chat` — free-form assistant replies (the deterministic chat commands never call Groq)
-- When capped out, the route returns `429` with a clear error, `Retry-After`, and `X-GroqQuota-*` headers.
-- Successful Groq responses include a `quota` object: `{ remaining, resetAt, limit }`.
-- The cron monthly-analysis job is **not** subject to the per-user quota (it is server-initiated and generates for all eligible users).
-
-### 20. Data Export / Backup
-
-- Settings → **Download backup** produces one JSON file (`grandwealth-backup-YYYY-MM-DD.json`) with `formatVersion`, `exportedAt`, the user's profile/settings, and every financial record: transactions, categories, budgets, gold deposits, stocks (with dividends), bank savings, loans, savings goals, recurring transactions, monthly analyses, AI usage months, trial requests, and widget-token metadata
-- Downloads via `GET /api/user/export`; the response is `Content-Disposition: attachment` and `Cache-Control: no-store`
-- Never includes secrets: password hashes, sessions/accounts/verification tokens, idempotency keys, and widget-token hashes are excluded (tokens appear only as prefix/label/last-used metadata)
-- Rate-limited to 5 exports per user per 10 minutes
+Subscription state is read from the database on each request, not trusted from the JWT, so admin changes take effect immediately.
 
 ---
 
-## Technical Stack
+## 3. Core concepts
 
-| Layer                 | Technology                                                    |
-| --------------------- | ------------------------------------------------------------- |
-| Framework             | Next.js 16.2.9 (App Router)                                   |
-| Language              | TypeScript 5                                                  |
-| UI                    | React 19.2.4                                                  |
-| Styling               | Tailwind CSS 4 + tw-animate-css                               |
-| Icons                 | Lucide React                                                  |
-| Charts                | Recharts 3                                                    |
-| UI Primitives         | Radix UI (dialog, select, switch, popover, command, etc.)     |
-| Data Fetching / Cache | TanStack React Query 5                                        |
-| Forms                 | React Hook Form 7 + Zod 4                                     |
-| Toasts                | Sonner 2                                                      |
-| Theme                 | next-themes 0.4                                               |
-| Auth                  | NextAuth v5 beta 31 (Credentials + JWT)                       |
-| Database              | PostgreSQL (prisma provider)                                  |
-| ORM                   | Prisma 5.22                                                   |
-| Password hashing      | bcryptjs                                                      |
-| Dates                 | date-fns 4                                                    |
-| Market data           | yahoo-finance2 3                                              |
-| AI                    | Groq SDK 1                                                    |
-| Rate limiting         | @upstash/ratelimit + @upstash/redis (falls back to in-memory) |
-| CSV/Excel             | xlsx 0.18, pdf-lib 1.17                                       |
-| Testing               | Vitest 4, Playwright 1.61, Testing Library                    |
-| Lint                  | ESLint 9 + eslint-config-next                                 |
-| Build                 | rolldown (via next.config)                                    |
-| Hosting               | Vercel (with Vercel Cron)                                     |
+### Budget months
+- A user sets a budget start day from 1 to 28 in Settings → Budget settings.
+- Every surface in the app uses the same rule: accounts, budgets, analysis, transactions, and net worth all bucket dates by the same budget month.
+- A budget month is keyed by the calendar month it starts in, but labelled after the month it ends in. For example, with a start day of 28, the period 28 Aug to 27 Sep is keyed `2026-08` and labelled "Sep 2026".
+- The inclusive end of a budget month is 23:59:59.999 on the last day.
 
-### Architecture Notes
+### Net worth
+- Net worth = wallet balances + gold value + stock value + savings − debt.
+- Gold is valued at the latest market price when it can be fetched; otherwise it falls back to cost basis.
+- Wallet balances are derived from opening balances, transactions, gold buys/sells, stock buys/sells, and transfers. They are never stored.
+- Cash on hand is the total of CASH-type wallets only.
+- The dashboard shows a Total Net Wealth hero plus six KPI cards: income, expenses, net cash flow, cash on hand, carried balance, and total assets.
+- Savings, gold, and stock movements are transfers between cash and assets, not income or expenses.
+- Records marked "already owned" on savings, gold, and stock forms are counted as assets as-is and do not affect wallet balances. Use this for holdings the user had before tracking began.
 
-- Route groups: `(dashboard)` for authenticated pages sharing a shell layout
-- API routes under `src/app/api/*`
-- Business logic in `src/lib/` (prices, budget-months, budget-carry-over, monthly-balance, wealth-history, gold, dividends, analysis-generator, subscription, trial, widget-token, rate-limit, offline-queue, api-mutate, idempotency, ai-usage-quota, etc.)
-- UI components in `src/components/` (ui primitives, layout, charts, auth, chatbot, stocks, settings, offline)
-- Prisma schema in `prisma/schema.prisma` with migrations in `prisma/migrations/`
+### Carry-over
+- Unused budget rolls into the next month.
+- A per-budget `rolloverCap` can limit the carry-over; a null cap means no cap.
+- A category with no budget in a month starts a new chain.
+- The global `carryOverEnabled` switch turns carry-over off.
+- A month's overall deficit (expenses greater than income) also carries into the next month's balance by default, unless the `carryDeficit` switch is off. When it is off, only surpluses carry.
 
-### Data Model Highlights
-
-- `User`: id, name, email, password, role, plan, subscriptionStatus, currentPeriodEnd, isTrial, suspended, budgetStartDay, carryOverEnabled, carryDeficitEnabled; relations to transactions, goldDeposits, stocks, categories, budgets, recurringTransactions, monthlyAnalyses, bankSavings, savingsGoals, loans, dividends, accounts, sessions, trialRequests, widgetTokens, aiUsages
-- `AiUsage`: userId, monthKey (YYYY-MM), createdAt; unique on (userId, monthKey); used for the Pro monthly Groq quota
-- `Transaction`: type (INCOME/EXPENSE), category, amount, description, date; indexed on (userId, date), (userId, type, date)
-- `GoldDeposit`: type (BUY/SELL), weightGram, pricePerGram, totalAmount, date, notes
-- `Stock`: symbol, name, quantity, buyPrice, currentPrice, lastPriceUpdated, date, notes; has many dividends
-- `Budget`: categoryName, amount, month (YYYY-MM), rolloverCap, canReduce
-- `BankSaving`: type (DEPOSIT/WITHDRAWAL), accountName, amount, date, notes
-- `Loan`: name, principal, remainingBalance, interestRate, monthlyPayment, startDate, notes
-- `RecurringTransaction`: type, category, amount, description, frequency (WEEKLY/MONTHLY/YEARLY), startDate, endDate, nextDate, active, savingsGoalId
-- `SavingsGoal`: name, targetAmount, savedAmount, targetDate, color
-- `Dividend`: stockId, amount, date, notes
-- `Category`: name, type, color, ruleType (NEED/WANT/SAVINGS)
-- `MonthlyAnalysis`: month, summary (Markdown), totalIncome, totalExpenses, netSavings, savingsRate, topCategory, stockValue, goldValue, budgetCount, overBudgetCount, transactionCount, rawData
-- `WidgetToken`: tokenHash (SHA-256), prefix, label, lastUsedAt
-- `TrialRequest`: status (PENDING/APPROVED/DECLINED), message, decisionNote, decidedById, decidedAt
-- `IdempotencyKey`: userId, key, method, path
-- Auth tables: `Account`, `Session`, `VerificationToken` (NextAuth)
+### 50/30/20
+- Categories can be classified as NEED (50%), WANT (30%), or SAVINGS (20%).
+- The dashboard shows the current month's split.
+- Budget planners use the rule to allocate budgets.
 
 ---
 
-## Things to Improve / Known Gaps
+## 4. Features
 
-### Product / UX
+### Wallets and transfers
+- A user can create wallets of type CASH, BANK, or EWALLET with a name and opening balance.
+- Balances are computed from records: opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transferred in − transferred out − transfer fees.
+- Transactions, recurring schedules, gold records, stock buys, stock sales, and dividends belong to a wallet. The wallet can be changed or the record edited, and balances update automatically.
+- Transfers move money between two different wallets. A transfer fee creates one linked `ADMIN_FEE` expense transaction in the source wallet, so only the fee counts as an expense.
+- A wallet can be archived only when its balance is zero. Archived wallets cannot receive new records.
+- The default Bank wallet is created on registration and migration.
 
-- **Empty states and onboarding:** some pages show basic empty states; a guided first-run flow (add first transaction, first gold deposit, first stock, first budget) would reduce time-to-value.
-- **Currency / locale hardening:** IDR formatting is present, but number inputs are generic; consider locale-aware inputs and consistent prefix/suffix for currency fields across all forms.
-- **Accessibility:** Radix primitives help, but some interactive cards/links mix button and link semantics; verify keyboard navigation, focus traps in dialogs, and ARIA labels on icon-only buttons.
-- **Confirm dialogs:** every destructive action goes through the shared Radix `confirmDialog` host (mounted once in `Providers`); no `window.confirm` remains. There is no undo, only a confirmation step — an undo toast after delete would be the next improvement.
-- **Error messaging:** most errors surface via toast, but a few paths fall back to generic messages; enriching server error shapes and mapping them client-side would help.
-- **Chat:** deterministic commands handle navigation and adding transactions; free-form questions are answered by Groq with a read-only financial snapshot. The assistant still cannot take arbitrary actions beyond the built-in commands, and Free users receive only the deterministic guidance.
+### Dashboard and reports
+- Total Net Wealth hero plus KPI cards for income, expenses, net cash flow, cash on hand, carried balance, and total assets.
+- Monthly cash flow chart for the last 13 budget months.
+- Wealth breakdown and a reconstructed net-worth history.
+- Budget summary with rollover, remaining amounts, over-budget and near-limit indicators.
+- 50/30/20 breakdown for the current budget month.
+- Latest completed AI monthly analysis, recent transactions, and quick links.
+- Reports page with date-range filtering, monthly and category breakdowns, and client-side Excel and PDF export.
+- `GET /api/forecast` projects active recurring schedules over the next 30 days.
 
-### Data Integrity / Accounting
+### Transactions and categories
+- CRUD for income and expense transactions: type, category, amount, description, optional notes, date.
+- Paginated list with debounced search and type filtering.
+- Predefined categories plus per-user custom categories with color and a 50/30/20 `ruleType`.
+- CSV export and CSV import, with a template available from the import UI and helper.
+- Budget alerts compare a new expense with the category's carry-over-adjusted effective budget for the current budget month.
 
-- **Double-entry / audit trail:** transactions are single-entry; a true double-entry ledger or at least an immutable audit log would strengthen correctness for gold sells, savings withdrawals, and loan payments.
-- **Gold accounting on sell:** sells remove weight at average cost — verify edge cases (selling more than held, selling fractional grams, cost-basis drift after many buys/sells) are handled explicitly.
-- **Stock lot/quantity semantics:** lots vs shares conversion is spread across dashboard, stocks page, and net-worth helper; centralizing the `SHARES_PER_LOT` contract and validation would reduce drift.
-- **Idempotency:** implemented, but coverage should be verified across all mutating endpoints (transactions, budgets, gold, stocks, savings, recurring, goals, loans).
+### Budgets
+- Monthly budgets per expense category, stored as `YYYY-MM` month keys.
+- Custom budget cycle: the user chooses a start day from 1 to 28.
+- Carry-over compounds across the last 13 budget months.
+- Deterministic budget plan (`POST /api/budgets/plan`): a Pro feature. It builds a 50/30/20 budget for a target month from the preceding budget month's actual spending and the user's category classifications. Users can preview or apply.
+- Budget template (`POST /api/budgets/template`): a Pro feature. It allocates the target month's income using 50/30/20 and weights categories by the previous three months of spending.
+- AI budget plan (`POST /api/budgets/ai-plan`): a Pro+ or admin feature. Groq generates a plan from the prior month's actuals. It supports `apply: true` and respects existing budgets marked `canReduce: false`.
 
-### Performance
+### Recurring transactions
+- Weekly, monthly, or yearly income or expense schedules with: start date, optional end date, next occurrence, active flag, and an optional link to a savings goal.
+- The daily cron materializes every due occurrence, including missed ones, in one database transaction per schedule and advances `nextDate`.
+- If a schedule is linked to a goal, each occurrence increments the goal's `savedAmount`.
+- Schedules are deactivated once the next occurrence passes `endDate`.
+- Skip next advances `nextDate` by one interval without creating a transaction. It deactivates the schedule if that moves past `endDate`.
+- Recurring automation is skipped for users without an active Pro or Pro+ plan.
 
-- **Dashboard query breadth:** the dashboard OK endpoint fetches a very wide set of data and does in-memory aggregation; for large histories this is heavy. Consider covering indexes, materialized summaries, or read models for the hero KPIs.
-- **All-time cash aggregation:** uses a `groupBy` capped at end of current budget month; confirm the "all-time" definition is what's intended and documented (it currently caps at end of current budget month, not truly all history).
-- **Gold price timeout:** 500ms race is short; if the live price consistently times out, the dashboard falls back to cost basis every load — consider a slightly longer timeout or a cached last-known price.
-- **Chart bundle size:** Recharts is loaded dynamically per chart; verify that dynamic imports are actually splitting chunks as intended and that the dashboard first paint stays fast on slow connections.
+### Savings, goals, and debts
+- Bank savings: deposits and withdrawals per named account. Total savings is deposits minus withdrawals. Supports `alreadyOwned` opening balances.
+- Savings goals: name, target amount, saved amount, optional target date and color. Supports manual contributions and withdrawals and linked recurring deposits.
+- Loans and debts: name, principal, remaining balance, optional interest rate and monthly payment, start date, notes. Total remaining balance reduces net worth.
 
-### Reliability / Ops
+### Gold
+- Buy and sell records with: weight in grams, price per gram, total amount, date, notes, and an `alreadyOwned` flag.
+- Portfolio accounting is shared. Buys add weight and cost; sells remove weight and average-cost basis. Overselling is rejected.
+- Live price is derived from Yahoo Finance gold futures (`GC=F`) and USD/IDR (`IDR=X`), with a five-minute read cache where used.
+- When no live price is available, valuation falls back to cost basis.
+- Summary includes held weight, cost basis, average cost per gram, market value, and unrealized P&L.
 
-- **Cron reliability:** Vercel Cron is used for recurring transactions, price updates, and monthly analysis; these are critical paths and should have monitoring/alerting on failures and idempotency guarantees.
-- **Rate limit fallback:** in-memory fallback is fine for dev but doesn't share state across instances; document that production rate limiting depends on Upstash Redis being configured.
-- **AI analysis dependencies:** Groq API key, rate limits, and model availability affect a user-facing feature; the UI already surfaces Pro-only and rate-limit errors — add retry/backoff guidance and a cached last-good analysis where possible.
-- **Price staleness:** stock/gold prices are cached in DB with `lastPriceUpdated`; surfaces should indicate staleness (e.g., "price from ... ago") so users don't misread live value.
-- **Groq quota edge cases:** the quota is enforced on the four user-initiated Groq routes (analysis, budget plan, goal plan, chat), but it is a soft operational limit (stored in the app DB, not a billing system). If a hard limit is needed for billing/compliance, wire it to the subscription/billing layer.
+### Stocks and dividends
+- Holdings store: symbol, company name, quantity in lots (1 lot = 100 shares), buy price per lot, optional current price and last update time, date, notes, and `alreadyOwned`.
+- Yahoo Finance symbols use the `.JK` suffix for IDX tickers unless the stored symbol already contains a dot.
+- Prices are per share and multiplied by 100 per lot for valuation.
+- Sells are recorded separately with symbol, lots, price per lot, date, wallet, and notes. Average-cost accounting uses buys and sells; overselling is rejected.
+- Prices are refreshed manually through the stocks page and API and by the scheduled cron for active Pro or Pro+ accounts.
+- Dividends are recorded per stock and paid into a chosen wallet as a linked income transaction.
+- Upcoming dividend estimates infer payment cadence from Yahoo Finance history and project a calendar. Estimates are skipped when data is missing or stale.
 
-### Security
+### AI analysis, assistant, and alerts
+- AI monthly analysis generates a Markdown report for a completed budget month only. It never targets the in-progress month.
+- The monthly cron generates reports for active paid accounts.
+- Users with Pro access can regenerate a completed month from the Analysis page.
+- Regeneration is rate-limited to 3 per minute and consumes the Groq quota for Pro accounts.
+- In-app assistant: a floating chat widget with deterministic flows for greetings, help, plan and upgrade questions, feature navigation, adding a transaction, cancelling, and undoing the last transaction it created.
+- Unmatched free-form questions are sent to Groq for Pro, Pro+, and admin accounts using a compact snapshot of the current month.
+- Free users receive deterministic guidance.
+- A missing key or Groq failure falls back to the deterministic reply.
+- AI calls are limited to 15 per minute and share the monthly Groq quota.
+- Daily email alerts are opt-in per user.
+- The digest lists recurring expense bills due within the reminder window (1 to 14 days, default 3) and budgets that reached the warning threshold (50 to 100%, default 80%) of their effective amount.
+- `AlertSend` prevents duplicate emails for the same bill occurrence or budget-month alert level.
+- Emails go through Resend. Without a key, they are logged to the server console in development and are not recorded as sent.
 
-- **Password policy:** `PASSWORD_MIN_LENGTH = 6` is very weak; raise the minimum and consider basic strength checks.
-- **Session/JWT:** NextAuth v5 beta is in use; pin and watch for stable releases and security advisories.
-- **Widget tokens:** stored hashed (good); confirm token entropy and rotation behavior, and that the `x-widget-token` header is validated consistently on every widget endpoint.
-- **Admin bootstrap:** `ADMIN_EMAILS` auto-promotes first registrant; ensure this is only used for initial seed and not left active in production with broad email matching.
+### Backup and offline support
+- JSON backup: Settings → Download backup calls `GET /api/user/export` and downloads `grandwealth-backup-YYYY-MM-DD.json` with `formatVersion: 1`.
+- It contains profile, plan, preference fields, and financial records.
+- It excludes passwords, auth tables, idempotency keys, and alert bookkeeping.
+- Export is one-way. There is no restore or import flow for the backup.
+- Offline and PWA: a web app manifest and service worker provide installability and an offline page.
+- Client mutations use `apiMutate`, which attaches a unique `Idempotency-Key`.
+- Network failures queue the write in `localStorage`. On reconnect, the queue replays.
+- Replayed requests that already succeeded are short-circuited server-side.
+- 4xx responses are dropped.
+- 5xx and network failures are retried.
+- Shared server support is wired into the main financial CRUD writes.
 
-### Testing & Coverage
-
-Measured on 2026-11-30 (`npm test`, `npm run test:coverage`): **71 unit test files, 826 tests, all passing**; overall coverage **73.2% statements / 66.8% branches / 72.9% functions / 73.9% lines** across `src`.
-
-- **Route coverage:** 37 of 64 API route handlers have no unit test. The untested set is concentrated in CRUD on `categories`, `loans`, `goals`, `dividends`, `stocks`, `savings/[id]`, `transactions/[id]`, `budgets` (`[id]`, `summary`, `template`, `spent-by-month`), `recurring-transactions`, plus `admin/overview`, `admin/users`, `user/export`, `user/subscription`, `user/alerts`, `widget/tokens`, `gold/price`, `stocks/search`, `stocks/update-prices`, `forecast`, `health`, the four cron handlers, and the forgot/reset-password flow. The `[id]` mutation handlers carry the per-user ownership checks, so they are the highest-risk gap.
-- **Zero-coverage modules:** `lib/auth.ts`, `lib/auth.config.ts`, `lib/auth-guard.ts`, `lib/api-get.ts` (the shared GET wrapper: auth, entitlement, error mapping), `lib/helper/transaction.ts` (cash/net-worth arithmetic), `lib/email.ts`, `lib/export.ts` (JSON backup), `lib/navigation.ts`, `lib/providers.tsx`.
-- **Partially covered:** `lib/chat-ai.ts` (~19% statements) — only the deterministic flows are exercised, not the Groq answer path.
-- **Unverified business rules:** gold sell edge cases (selling more than held, fractional grams, cost-basis drift), idempotent replay across all mutating endpoints, and the JSON backup document shape beyond its route contract.
-- **E2E:** 5 Playwright specs (auth, budgets form, budget cycle, subscription, combobox clear). Gold, stocks, savings, goals, recurring, reports, widgets, and admin have no browser-level flow.
-
-### Feature Gaps (commonly expected, not yet present)
-
-- Bank account feeds / reconciliation (Plaid or open banking)
-- Multi-currency support
-- Push notifications (web/mobile); email alerts for budgets and recurring due dates are already implemented
-- Import/restore from the JSON backup (export is one-way today)
-- Savings goals UI depth (progress visualization, contributions history) beyond data model
-- OAuth sign-in (Google/GitHub)
-- Mobile-native widget apps (the widget API exists; the companion native/Scriptable/KWGT apps are documented but not shipped in this repo)
-
----
-
-## Non-Functional Requirements (as implemented)
-
-- **Auth:** every dashboard API route requires a valid session; 401 otherwise
-- **Validation:** Zod schemas on all public mutation inputs
-- **Rate limits:** per-endpoint limits on transactions GET/POST, budgets POST, savings POST, gold POST, recurring mutations (including skip), and account export (5 per 10 min); Upstash Redis with in-memory fallback
-- **Groq quota:** Pro accounts capped at 5 Groq invocations/month across analysis, AI plans, and free-form chat; Pro+/admin unlimited; tracked in `aiUsage`
-- **Cron auth:** cron endpoints verify `CRON_SECRET`
-- **Security headers:** CSP and other headers configured in `next.config.ts`
-- **Responsive:** sidebar collapses on mobile; grids reflow across breakpoints
-- **Dark mode:** full light/dark/system theme support
-- **Language:** English-only UI and AI prompts
-- **Testing:** Vitest unit tests (71 files / 826 tests, ~73% statement coverage) + 5 Playwright E2E specs; coverage gaps are listed under "Testing & Coverage"
-
----
-
-## API Surface (high level)
-
-Authentication
-
-- `POST /api/auth/register`
-- `GET/POST /api/auth/[...nextauth]`
-
-Core data
-
-- `GET/POST /api/transactions`, `GET/PATCH/DELETE /api/transactions/[id]`
-- `GET /api/transactions/export`, `POST /api/transactions/import`
-- `GET/POST /api/gold`, `GET/PATCH/DELETE /api/gold/[id]`, `GET /api/gold/price`
-- `GET/POST /api/stocks`, `GET/PATCH/DELETE /api/stocks/[id]`, `POST /api/stocks/update-prices`, `GET /api/stocks/search`
-- `GET/POST /api/categories`, `GET/PATCH/DELETE /api/categories/[id]`
-- `GET/POST /api/budgets`, `GET/PATCH/DELETE /api/budgets/[id]`, plus `/api/budgets/summary`, `/api/budgets/template`, `/api/budgets/ai-plan`, `/api/budgets/plan`, `/api/budgets/rollover-history`
-- `GET/POST /api/savings`, `GET/PATCH/DELETE /api/savings/[id]`
-- `GET/POST /api/loans`, `GET/PATCH/DELETE /api/loans/[id]`
-- `GET/POST /api/goals`, `GET/PATCH /api/goals/[id]`, `/api/goals/ai-plan`
-- `GET/POST /api/recurring-transactions`, `GET/PATCH/DELETE /api/recurring-transactions/[id]`, `POST /api/recurring-transactions/[id]/skip`
-- `GET /api/reports`
-- `GET /api/analysis`, `POST /api/analysis`
-- `GET /api/dashboard`
-- `GET /api/net-worth`
-- `GET /api/user/budget-settings`, `PATCH /api/user/budget-settings`
-- `GET /api/user/subscription`, `POST /api/user/trial-request`, `POST /api/user/password`, `GET /api/user/account`, `DELETE /api/user/account`, `GET /api/user/export`
-- Widget: `GET /api/widget/data`, widget token CRUD under `/api/widget/tokens`
-- Admin: `/api/admin/overview`, `/api/admin/users`, `/api/admin/users/[id]/route`, `/api/admin/users/[id]/reset-password`, `/api/admin/trial-requests`, `/api/admin/trial-requests/[id]`
-- Cron: `/api/cron/apply-recurring`, `/api/cron/update-prices`, `/api/cron/monthly-analysis`, `/api/cron/daily-alerts`
-- Misc: `/api/health`, `/api/chat`
+### Admin
+- `/admin` is protected by `requireAdmin()` and backed by admin-only APIs.
+- Administrators can:
+  - View account metrics
+  - Search, filter, and paginate users
+  - Change roles, plans, subscription status, period end, trial flag, and suspension
+  - Delete users
+  - Reset user passwords
+  - Approve or decline trial requests
 
 ---
 
-## Environment Variables (required to run)
+## 5. Financial model rules
+
+### Budget months
+- `budgetStartDay` is 1 to 28.
+- A budget month key is `YYYY-MM` for the month the period starts in, but it is labelled after the calendar month it ends in.
+- `getBudgetMonthRangeInclusive()` returns the true inclusive end used by database queries.
+- Completed-month helpers exclude the currently running budget month.
+- AI analysis targets the last completed month.
+
+### Cash on hand and wallets
+- Each wallet has an opening balance that covers money that existed before tracking began.
+- A wallet balance = opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transfers in − transfers out.
+- Transfer fees appear as a linked `ADMIN_FEE` expense in the source wallet.
+- Cash on hand is the total balance of CASH-type wallets only.
+- Records marked `alreadyOwned` are assets but do not affect wallet balances.
+- Wallet balances are part of net worth. Cash on hand is shown separately for reference.
+
+### Net worth
+- Net worth = gold value + stock value + savings − debt.
+- Gold value uses held weight × current price per gram when available, otherwise the cost basis of held gold.
+- Stock value uses `quantity × (currentPrice × 100)` when a current price is stored, otherwise `quantity × buyPrice`.
+- Savings is cumulative deposits minus withdrawals.
+- Debt is the sum of loan remaining balances for loans started by the point in time.
+- Cash is intentionally excluded.
+- The net-worth history series reconstructs each budget month's cutoff values from records dated on or before that month's end.
+
+### Carry-over and 50/30/20
+- Per-category unused budget carries forward and compounds.
+- It is a budgeting figure only and never creates a transaction or income.
+- Overall monthly balance carry-over is separate.
+- 50/30/20 classifies spending categories as NEED (50%), WANT (30%), or SAVINGS (20%).
+
+### Recurring schedules and forecast
+- `advanceRecurringDate()` moves a schedule by 7 days, 1 month, or 1 year.
+- The daily cron catches up all due occurrences atomically per schedule.
+- The 30-day forecast projects active recurring schedules into future events.
+- It does not add future-dated one-off transactions again.
+
+---
+
+## 6. Architecture
+
+The app is a Next.js App Router application.
+
+- Browser and PWA: React pages and components, TanStack Query, and an offline queue.
+- Next.js App Router: server component page guards, `/api/*` route handlers, `src/lib` business logic, and Vercel Cron.
+- PostgreSQL: Prisma 5 with the `@prisma/adapter-pg` driver adapter and a shared `pg` connection pool.
+- External services: Yahoo Finance, Groq, Resend, and Upstash Redis.
+
+Key architectural points:
+
+- Framework: Next.js 16 App Router, React 19, TypeScript 5.
+- Database access: Prisma 5 with the `@prisma/adapter-pg` driver adapter and a shared `pg` connection pool. `pg` is kept external to the server bundle in `next.config.ts`.
+- Route groups: `(dashboard)` holds authenticated pages under a shared shell layout. Each Pro-only module has its own layout calling `requirePro()`. `/admin` calls `requireAdmin()`.
+- API handlers: most route handlers are wrapped with `withUser`, `withProUser`, `withAdminOrProPlusUser`, or `withAdminUser`. The wrapper resolves the guard and passes the authenticated `userId` to the handler.
+- Auth middleware: `src/middleware.ts` redirects unauthenticated dashboard page requests to `/login?callbackUrl=...`. The dashboard layout calls `requireAccount()` as defense-in-depth. API routes rely on their guards.
+- Validation: Zod schemas and `safeParseBody` are used by mutation routes. Invalid JSON or input returns 400 instead of surfacing a Prisma error as 500.
+- Client data fetching: TanStack Query for cached API reads and invalidation. `apiGet` handles GET errors. `apiMutate` handles writes, idempotency keys, and offline queueing.
+- UI: Tailwind CSS 4, Radix UI primitives, Recharts, Lucide icons, Sonner toasts, and `next-themes` light, dark, and system themes. Destructive actions use a shared Radix confirmation dialog.
+- PWA: `public/manifest.json`, icons, and `public/sw.js` provide the installable app shell and offline fallback.
+- Security headers: `next.config.ts` sets CSP, HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`.
+
+---
+
+## 7. Data model
+
+The schema is in `prisma/schema.prisma` and uses PostgreSQL. Every user-owned model relates to `User` with `onDelete: Cascade`.
+
+### User
+Account, `role` (USER or ADMIN), `plan` (FREE, PRO, or PRO_PLUS), subscription status and period, `isTrial`, `suspended`, `budgetStartDay`, carry-over and alert settings.
+
+### Wallet
+User-owned money account: name, type (CASH, BANK, EWALLET), opening balance, archived flag. Unique per user and name.
+
+### Transfer
+Moves `amount` from `fromWalletId` to `toWalletId`. Optional `fee` is represented by one linked `ADMIN_FEE` expense transaction in the source wallet.
+
+### StockSale
+Stock sell record: symbol, name, lots, price per lot, date, notes, wallet. Linked to the user and wallet.
+
+### TrialRequest
+A user's trial request. `status` is PENDING, APPROVED, or DECLINED. Stores an optional user message, an optional admin decision note, the deciding admin id, and decision time.
+
+### IdempotencyKey
+Per-user deduplication of replayed writes. Unique on `(userId, key)`. Stores method, path, and creation time.
+
+### Transaction
+`type` (INCOME or EXPENSE), category, amount, description, optional notes, date, wallet. Indexed by user and date, user and description, user, type, and date, and user and wallet.
+
+### Category
+Per-user category name, type, color, and optional `ruleType` (NEED, WANT, or SAVINGS). Unique per user and name.
+
+### Budget
+Category budget for a `YYYY-MM` month. Optional `rolloverCap` and `canReduce` flag. Unique per user, category, and month.
+
+### GoldDeposit
+BUY or SELL. Weight in grams, price per gram, total amount, date, `alreadyOwned`, notes.
+
+### Stock
+Symbol, name, quantity in lots, buy price per lot, optional current price and update time, date, `alreadyOwned`, notes. Linked to dividends.
+
+### Dividend
+Dividend amount, date, notes, linked to a stock and user.
+
+### BankSaving
+DEPOSIT or WITHDRAWAL. Account name, amount, date, `alreadyOwned`, notes.
+
+### SavingsGoal
+Name, target amount, saved amount, target date, color. Linked to recurring transactions.
+
+### RecurringTransaction
+Recurring income or expense schedule. Type, category, amount, description, frequency, start date, optional end date, next date, active flag, optional savings goal link.
+
+### Loan
+Name, principal, remaining balance, optional interest rate and monthly payment, start date, notes.
+
+### AiUsage
+One row per user per `YYYY-MM` month in which a Groq call was consumed. Unique on `(userId, monthKey)`.
+
+### AlertSend
+Deduplication keys for sent email alerts. `key` is `bill:<recurringId>:<YYYY-MM-DD>` or `budget:<month>:<category>:<level>`. Unique on `(userId, key)`.
+
+### MonthlyAnalysis
+Persisted Markdown report and metrics per `YYYY-MM` month. Unique on `(userId, month)`. Includes raw data JSON.
+
+### Auth tables
+`Account`, `Session`, and `VerificationToken` are the NextAuth/Prisma adapter authentication tables.
+
+---
+
+## 8. API reference
+
+### Rate limits
+
+| Endpoint | Limit | Window |
+| --- | --- | --- |
+| transactions GET | 60 | 1 minute |
+| transactions POST | 30 | 1 minute |
+| transactions/import POST | 5 | 1 minute |
+| budgets POST | 20 | 1 minute |
+| budgets/plan POST | 10 | 1 minute |
+| budgets/template POST | 10 | 1 minute |
+| budgets/ai-plan POST | 5 | 1 minute |
+| savings GET / POST | 60 / 20 | 1 minute |
+| gold GET / POST | 60 / 20 | 1 minute |
+| stocks GET / POST | 60 / 20 | 1 minute |
+| stocks/search GET | 30 | 1 minute |
+| categories GET / POST | 60 / 20 | 1 minute |
+| recurring-transactions GET / POST | 60 / 20 | 1 minute |
+| goals POST | 30 | 1 minute |
+| goals/ai-plan POST | 5 | 1 minute |
+| loans POST | 30 | 1 minute |
+| dividends POST | 30 | 1 minute |
+| dividends/upcoming GET | 20 | 1 minute |
+| analysis regenerate | 3 | 1 minute |
+| wallets GET / POST | 60 / 20 | 1 minute |
+| transfers GET / POST | 60 / 30 | 1 minute |
+| stocks/sales GET / POST | 60 / 30 | 1 minute |
+| auth/register | 5 | 10 minutes |
+| auth/forgot-password | 5 | 1 hour |
+| auth/reset-password | 10 | 1 hour |
+| user/password | 5 | 15 minutes |
+| user/account DELETE | 2 | 10 minutes |
+| user/trial-request | 3 | 1 hour |
+
+Authenticated limits are keyed by user id. Unauthenticated ones fall back to the client IP. Stored in Upstash Redis when configured; otherwise a local in-memory fallback.
+
+### Wallets and transfers
+
+`GET /api/wallets` returns every wallet with its computed balance plus `totalWalletBalance` and `cashOnHand`.
+
+`POST /api/wallets`, `PATCH /api/wallets/[id]`, `GET/POST /api/transfers`, and `PATCH/DELETE /api/transfers/[id]` manage wallets and transfers.
+
+`GET /api/stocks/sales` and `POST /api/stocks/sales` manage stock sells; `PATCH/DELETE /api/stocks/sales/[id]` edit or remove one.
+
+### Forecast
+
+`GET /api/forecast` projects active recurring schedules over the next 30 days.
+
+### Export
+
+`GET /api/user/export` returns the JSON backup.
+
+---
+
+## 9. Authentication and security
+
+- NextAuth with the Prisma adapter.
+- `ADMIN_EMAILS` bootstraps administrators. Matching accounts are promoted on registration and on sign-in.
+- Page layouts and API routes read the current account record from the database rather than trusting the JWT's `role` and `plan` claims.
+- `src/middleware.ts` redirects unauthenticated dashboard page requests to `/login?callbackUrl=...`.
+- The dashboard layout calls `requireAccount()` as defense-in-depth.
+- API routes rely on their guards.
+- `next.config.ts` sets CSP, HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`.
+- `AlertSend` prevents duplicate emails for the same bill occurrence or budget-month alert level.
+
+---
+
+## 10. AI features and quotas
+
+- AI monthly analysis and free-form chat are available to Pro, Pro+, and admins.
+- Pro users consume the shared 5-call monthly quota.
+- The AI budget planner (`/api/budgets/ai-plan`) and AI goal planner (`/api/goals/ai-plan`) require Pro+ or admin.
+- The deterministic budget planner (`/api/budgets/plan`) and template do not call Groq.
+- AI calls are limited to 15 per minute.
+- Regeneration of a monthly analysis is rate-limited to 3 per minute.
+- A missing key or Groq failure falls back to the deterministic reply.
+
+---
+
+## 11. Background jobs
+
+- Daily cron: materializes recurring transactions, advances `nextDate`, deactivates expired schedules, and links occurrences to savings goals.
+- Daily cron: sends opt-in daily email alerts.
+- Scheduled cron: refreshes stock prices for active Pro or Pro+ accounts.
+- Monthly cron: generates AI monthly analysis reports for active paid accounts and expires lapsed trials.
+- Vercel Cron schedules are declared in `vercel.json`.
+
+---
+
+## 12. Environment variables
+
+Create a `.env.local` and fill in at minimum:
 
 - `DATABASE_URL` — PostgreSQL
 - `AUTH_SECRET` — NextAuth signing secret
-- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — optional, enables distributed rate limiting
-- `ADMIN_EMAILS` / `PRO_TRIAL_DAYS` — admin bootstrap + trial config
-- `NEXT_PUBLIC_SITE_URL` — public URL for metadata + widget deep links
-- `CRON_SECRET` — protects cron endpoints
-- `GROQ_API_KEY` — AI analysis and Groq-powered features
-- `GROQ_MODEL` — optional override for the Groq model used by AI features
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — optional; enables the distributed rate limiter
+- `ADMIN_EMAILS` — comma-separated emails granted the admin role on sign-in
+- `NEXT_PUBLIC_SITE_URL` — public URL for canonical metadata and alert links
+
+The free-trial length is not an environment variable. It is the `PRO_TRIAL_DAYS` constant in `src/lib/subscription.ts`.
 
 ---
 
-## Notes / Assumptions
+## 13. Testing and CI
 
-- This PRD reflects the **current codebase**; it is not a forward-looking spec beyond the "Things to improve" section.
-- The app UI and all AI prompts are English-only.
-- The project is IDR-denominated for assets (gold, IDX stocks), but the interface language is English.
-- Some features (dividends, goals, recurring, admin, widget API) are partially implemented and may have incomplete UI or docs; verify each before relying on it in production.
-- The earlier `PRD-GrandWealth.md` in the repo is superseded by this document.
+- Unit tests use Vitest.
+- End-to-end tests use Playwright.
+- CI runs typecheck, lint, format, coverage, build, and E2E.
+- Coverage thresholds are configured in `vitest.config.ts`.
+
+Useful commands:
+
+- `npm test` — run unit tests once
+- `npm run test:watch` — run unit tests in watch mode
+- `npm run test:coverage` — run unit tests with coverage
+- `npm run test:e2e` — run Playwright end-to-end tests
+- `npm run lint` — run ESLint
+- `npm run format:check` — check Prettier formatting
+- `npm run prisma:studio` — open Prisma Studio
+
+---
+
+## 14. Operational notes and limitations
+
+- The app is English-only.
+- Amounts are shown in IDR.
+- Stock symbols default to the Indonesian exchange (IDX).
+- A Next.js PWA can be installed on the home screen. It does not provide native home-screen widgets.
+- Wallet opening balances cover money that existed before tracking began, so starting mid-stream does not make a balance negative.
+- Wallet balances are calculated from records on every read and are part of net worth. Cash on hand is the CASH-wallet subtotal.
+- Subscription state is managed manually by administrators today. There is no online checkout or payment gateway.
+- Prices in `src/lib/subscription.ts` (`PRO_PRICE_IDR = 39,000` and `PRO_PLUS_PRICE_IDR = 79,000`) are used for display and the admin "potential MRR" figure, not for billing.
+- A free trial lasts `PRO_TRIAL_DAYS = 30` days.
+- The backup export is one-way. There is no restore or import flow.
+
+---
+
+## 15. Project structure
+
+```
+.
+├── prisma/
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── (dashboard)/
+│   │   ├── api/
+│   │   ├── login
+│   │   ├── register
+│   │   ├── forgot-password
+│   │   ├── reset-password
+│   │   ├── upgrade/
+│   │   ├── suspended/
+│   │   ├── offline/
+│   │   └── page.tsx
+│   ├── components/
+│   ├── lib/
+│   ├── hooks/
+│   ├── const/
+│   └── types/
+├── e2e/
+├── .github/workflows/ci.yml
+├── next.config.ts
+├── vercel.json
+└── vitest.config.ts
+```
+
+Business-logic modules worth knowing:
+
+| Module | Responsibility |
+| --- | --- |
+| `budget-months.ts` | Budget-cycle keys, ranges, labels, completed-month helpers |
+| `budget-carry-over.ts` | Compounded per-category rollover chains and spent-by-month maps |
+| `monthly-balance.ts` | Overall monthly surplus and deficit carry chain |
+| `wallets.ts` | Wallet balance, total balance, and cash-on-hand calculations |
+| `wallet-access.ts` | Wallet ownership, write checks, and default wallet lookup |
+| `stocks.ts` | Stock buy/sell portfolio accounting and oversell checks |
+| `wealth-history.ts` | Historical net-worth series |
+| `gold.ts` | Gold portfolio cost-basis accounting and oversell validation |
+| `prices.ts` | Yahoo Finance gold and stock price fetching |
+| `dividends.ts` | Dividend history, cadence inference, projections |
+| `budget-planner.ts` | Deterministic budget plan from prior spending |
+| `budget-template.ts` | 50/30/20 allocation helper |
+| `budget-ai.ts` and `goal-ai.ts` | Groq budget and goal plans |
+| `analysis-generator.ts` | Monthly analysis snapshot, Groq prompt, persistence |
+| `chat-ai.ts` | Groq chat reply and compact financial snapshot |
+| `ai-usage-quota.ts` | Shared monthly Groq quota |
+| `recurring.ts` | Recurring schedule application and skipping |
+| `alerts.ts` | Daily alert selection, deduplication, email rendering |
+| `subscription.ts` | Plan and role entitlements, trial period, feature lists |
+| `trial.ts` and `trial-request.ts` | Trial expiry sweep and request workflow |
+| `rate-limit.ts` | Upstash sliding window with in-memory fallback |
+| `idempotency.ts`, `offline-queue.ts`, `api-mutate.ts` | Offline write queueing and replay deduplication |
+| `export.ts` and `csv.ts` | Report exports and CSV helpers |
+| `email.ts` | Resend sender with development console fallback |

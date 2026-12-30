@@ -6,6 +6,8 @@ import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { fetchStockPrice } from "@/lib/prices"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { parsePagination, paginatedResponse } from "@/lib/utils"
+import { computeStockPortfolio } from "@/lib/stocks"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 import type { Prisma } from "@prisma/client"
 
 export const GET = withProUser(GET_handler)
@@ -41,6 +43,7 @@ async function GET_handler(userId: string, req: Request) {
     const stocks = await prisma.stock.findMany({
       where,
       orderBy: { date: "desc" },
+      include: { wallet: { select: { name: true } } },
     })
     return NextResponse.json(
       stocks.map((s) => ({
@@ -53,19 +56,24 @@ async function GET_handler(userId: string, req: Request) {
         lastPriceUpdated: s.lastPriceUpdated?.toISOString() ?? null,
         date: s.date.toISOString(),
         alreadyOwned: s.alreadyOwned,
+        walletId: s.walletId,
+        walletName: (s as { wallet?: { name: string } | null }).wallet?.name ?? null,
         notes: s.notes,
       })),
     )
   }
 
-  const [stocks, total] = await Promise.all([
+  const [stocks, total, allBuys, allSales] = await Promise.all([
     prisma.stock.findMany({
       where,
       orderBy: { date: "desc" },
       skip: (pagination.page - 1) * pagination.pageSize,
       take: pagination.pageSize,
+      include: { wallet: { select: { name: true } } },
     }),
     prisma.stock.count({ where }),
+    prisma.stock.findMany({ where: { userId }, orderBy: { date: "asc" } }),
+    prisma.stockSale.findMany({ where: { userId }, orderBy: { date: "asc" } }),
   ])
 
   const mapped = stocks.map((s) => ({
@@ -78,10 +86,23 @@ async function GET_handler(userId: string, req: Request) {
     lastPriceUpdated: s.lastPriceUpdated?.toISOString() ?? null,
     date: s.date.toISOString(),
     alreadyOwned: s.alreadyOwned,
+    walletId: s.walletId,
+    walletName: (s as { wallet?: { name: string } | null }).wallet?.name ?? null,
     notes: s.notes,
   }))
 
-  return NextResponse.json(paginatedResponse(mapped, total, pagination))
+  const portfolio = computeStockPortfolio(allBuys, allSales)
+
+  return NextResponse.json({
+    ...paginatedResponse(mapped, total, pagination),
+    holdings: portfolio.holdings,
+    summary: {
+      totalHeldLots: portfolio.totalHeldLots,
+      totalCostBasis: portfolio.totalCostBasis,
+      totalMarketValue: portfolio.totalMarketValue,
+      totalRealizedGain: portfolio.totalRealizedGain,
+    },
+  })
 }
 
 export const POST = withProUser(POST_handler)
@@ -103,9 +124,21 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createStockSchema)
     if ("error" in parsed) return parsed.error
 
-    const { name, quantity, buyPrice, date, alreadyOwned, notes } = parsed.data
+    const { name, quantity, buyPrice, date, alreadyOwned, walletId, notes } = parsed.data
     // Normalize symbol: strip .JK suffix if present (e.g., "ANTM.JK" → "ANTM")
     const symbol = parsed.data.symbol.toUpperCase().replace(/\.JK$/, "")
+
+    let resolvedWalletId: string | null = null
+    if (!(alreadyOwned ?? false)) {
+      if (!walletId) {
+        return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+      }
+      const walletCheck = await checkWalletForWrite(userId, walletId)
+      if (!walletCheck.ok) {
+        return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+      }
+      resolvedWalletId = walletId
+    }
 
     // Create the stock record
     const stock = await prisma.stock.create({
@@ -116,6 +149,7 @@ async function POST_handler(userId: string, req: Request) {
         buyPrice,
         date: date ? new Date(date) : new Date(),
         alreadyOwned: alreadyOwned ?? false,
+        walletId: resolvedWalletId,
         notes: notes ?? null,
         userId: userId,
       },
@@ -156,6 +190,7 @@ async function POST_handler(userId: string, req: Request) {
         lastPriceUpdated: lastPriceUpdated?.toISOString() ?? null,
         date: stock.date.toISOString(),
         alreadyOwned: stock.alreadyOwned,
+        walletId: stock.walletId,
         notes: stock.notes,
       },
       { status: 201 },

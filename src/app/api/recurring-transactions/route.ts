@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { createRecurringSchema, safeParseBody } from "@/lib/validation"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 
 export const GET = withProUser(GET_handler)
 
@@ -18,7 +19,7 @@ async function GET_handler(userId: string, req: Request) {
 
   const recurring = await prisma.recurringTransaction.findMany({
     where: { userId: userId },
-    include: { savingsGoal: { select: { name: true } } },
+    include: { savingsGoal: { select: { name: true } }, wallet: { select: { name: true } } },
     orderBy: { nextDate: "asc" },
   })
 
@@ -36,6 +37,8 @@ async function GET_handler(userId: string, req: Request) {
       active: r.active,
       savingsGoalId: r.savingsGoalId,
       savingsGoalName: r.savingsGoal?.name ?? null,
+      walletId: r.walletId,
+      walletName: (r as { wallet?: { name: string } }).wallet?.name ?? null,
     })),
   )
 }
@@ -68,7 +71,13 @@ async function POST_handler(userId: string, req: Request) {
       endDate,
       nextDate,
       savingsGoalId,
+      walletId,
     } = parsed.data
+
+    const walletCheck = await checkWalletForWrite(userId, walletId)
+    if (!walletCheck.ok) {
+      return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+    }
 
     // Verify the linked goal belongs to the user when one is provided.
     if (savingsGoalId) {
@@ -89,9 +98,10 @@ async function POST_handler(userId: string, req: Request) {
         endDate: endDate ? new Date(endDate) : null,
         nextDate: new Date(nextDate),
         savingsGoalId: savingsGoalId ?? null,
+        walletId,
         userId: userId,
       },
-      include: { savingsGoal: { select: { name: true } } },
+      include: { savingsGoal: { select: { name: true } }, wallet: { select: { name: true } } },
     })
 
     await recordIdempotencyKey(req, userId)
@@ -110,6 +120,8 @@ async function POST_handler(userId: string, req: Request) {
         active: recurring.active,
         savingsGoalId: recurring.savingsGoalId,
         savingsGoalName: recurring.savingsGoal?.name ?? null,
+        walletId: recurring.walletId,
+        walletName: (recurring as { wallet?: { name: string } }).wallet?.name ?? null,
       },
       { status: 201 },
     )

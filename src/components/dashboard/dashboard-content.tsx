@@ -307,7 +307,7 @@ export function DashboardContent() {
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 <p className="text-xs text-muted-foreground">
-                  Gold + stocks + savings − debt
+                  Wallets + gold + stocks + savings − debt
                 </p>
                 {data && data.totalDebt > 0 && (
                   <Badge variant="loss" className="text-[10px]">

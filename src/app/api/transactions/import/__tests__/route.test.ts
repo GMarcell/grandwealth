@@ -11,6 +11,11 @@ vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     transaction: { createMany: mockCreateMany },
+    wallet: {
+      findMany: vi
+        .fn()
+        .mockResolvedValue([{ id: "w1", name: "Bank", archived: false }]),
+    },
   },
 }))
 

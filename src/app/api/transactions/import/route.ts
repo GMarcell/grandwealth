@@ -28,6 +28,11 @@ async function POST_handler(userId: string, req: Request) {
   try {
     const formData = await req.formData()
     const file = formData.get("file") as File | null
+    const defaultWalletIdRaw = formData.get("defaultWalletId")
+    const defaultWalletId =
+      typeof defaultWalletIdRaw === "string" && defaultWalletIdRaw.trim()
+        ? defaultWalletIdRaw.trim()
+        : null
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 })
@@ -77,14 +82,36 @@ async function POST_handler(userId: string, req: Request) {
     const amountIdx = header.indexOf("amount")
     const descriptionIdx = header.indexOf("description")
     const dateIdx = header.indexOf("date")
+    const walletIdx = header.indexOf("wallet")
 
     if (typeIdx === -1 || categoryIdx === -1 || amountIdx === -1 || descriptionIdx === -1) {
       return NextResponse.json(
         {
-          error: "CSV must have columns: type, category, amount, description (date optional)",
+          error:
+            "CSV must have columns: type, category, amount, description (date and wallet optional)",
         },
         { status: 400 },
       )
+    }
+
+    const wallets = await prisma.wallet.findMany({
+      where: { userId },
+      select: { id: true, name: true, archived: true },
+    })
+    const walletByName = new Map(wallets.map((w) => [w.name.toLowerCase(), w]))
+
+    let defaultWallet: (typeof wallets)[number] | null = null
+    if (defaultWalletId) {
+      defaultWallet = wallets.find((w) => w.id === defaultWalletId) ?? null
+      if (!defaultWallet || defaultWallet.archived) {
+        return NextResponse.json(
+          { error: "Default wallet not found or is archived" },
+          { status: 400 },
+        )
+      }
+    } else {
+      // Fall back to the user's first active wallet when no default is sent.
+      defaultWallet = wallets.find((w) => !w.archived) ?? null
     }
 
     type CsvTransactionType = "INCOME" | "EXPENSE"
@@ -96,6 +123,7 @@ async function POST_handler(userId: string, req: Request) {
       description: string
       date: Date
       userId: string
+      walletId: string
     }> = []
 
     const errors: Array<{ line: number; error: string }> = []
@@ -128,6 +156,29 @@ async function POST_handler(userId: string, req: Request) {
         continue
       }
 
+      // Wallet column is optional. If present, match by name (case-insensitive)
+      // and never create a wallet automatically. If missing, use the import
+      // screen's default wallet.
+      const rawWallet = walletIdx !== -1 ? (cols[walletIdx] ?? "") : ""
+      let walletId: string
+      if (rawWallet) {
+        const matched = walletByName.get(rawWallet.toLowerCase())
+        if (!matched) {
+          errors.push({ line: i + 1, error: `Unknown wallet "${rawWallet}"` })
+          continue
+        }
+        if (matched.archived) {
+          errors.push({ line: i + 1, error: `Wallet "${rawWallet}" is archived` })
+          continue
+        }
+        walletId = matched.id
+      } else if (defaultWallet) {
+        walletId = defaultWallet.id
+      } else {
+        errors.push({ line: i + 1, error: "Wallet is required" })
+        continue
+      }
+
       let date: Date
       if (dateIdx !== -1 && cols[dateIdx]) {
         date = new Date(cols[dateIdx])
@@ -145,6 +196,7 @@ async function POST_handler(userId: string, req: Request) {
         description,
         date,
         userId: userId,
+        walletId,
       })
     }
 

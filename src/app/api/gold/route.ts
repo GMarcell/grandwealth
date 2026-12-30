@@ -6,6 +6,7 @@ import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { computeGoldPortfolio, validateGoldChange } from "@/lib/gold"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { parsePagination, paginatedResponse } from "@/lib/utils"
+import { checkWalletForWrite } from "@/lib/wallet-access"
 import type { Prisma } from "@prisma/client"
 
 export const GET = withProUser(GET_handler)
@@ -36,6 +37,7 @@ async function GET_handler(userId: string, req: Request) {
     const deposits = await prisma.goldDeposit.findMany({
       where,
       orderBy: { date: "desc" },
+      include: { wallet: { select: { name: true } } },
     })
     return NextResponse.json(
       deposits.map((d) => ({
@@ -46,6 +48,8 @@ async function GET_handler(userId: string, req: Request) {
         totalAmount: d.totalAmount,
         date: d.date.toISOString(),
         alreadyOwned: d.alreadyOwned,
+        walletId: d.walletId,
+        walletName: (d as { wallet?: { name: string } | null }).wallet?.name ?? null,
         notes: d.notes,
       })),
     )
@@ -57,6 +61,7 @@ async function GET_handler(userId: string, req: Request) {
       orderBy: { date: "desc" },
       skip: (pagination.page - 1) * pagination.pageSize,
       take: pagination.pageSize,
+      include: { wallet: { select: { name: true } } },
     }),
     prisma.goldDeposit.count({ where }),
     prisma.goldDeposit.findMany({
@@ -80,6 +85,8 @@ async function GET_handler(userId: string, req: Request) {
     totalAmount: d.totalAmount,
     date: d.date.toISOString(),
     alreadyOwned: d.alreadyOwned,
+    walletId: d.walletId,
+    walletName: (d as { wallet?: { name: string } | null }).wallet?.name ?? null,
     notes: d.notes,
   }))
 
@@ -111,7 +118,20 @@ async function POST_handler(userId: string, req: Request) {
     const parsed = await safeParseBody(req, createGoldSchema)
     if ("error" in parsed) return parsed.error
 
-    const { type, weightGram, pricePerGram, totalAmount, date, alreadyOwned, notes } = parsed.data
+    const { type, weightGram, pricePerGram, totalAmount, date, alreadyOwned, walletId, notes } =
+      parsed.data
+
+    let resolvedWalletId: string | null = null
+    if (!(alreadyOwned ?? false)) {
+      if (!walletId) {
+        return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+      }
+      const walletCheck = await checkWalletForWrite(userId, walletId)
+      if (!walletCheck.ok) {
+        return NextResponse.json({ error: walletCheck.error }, { status: walletCheck.status })
+      }
+      resolvedWalletId = walletId
+    }
 
     // Reject sells that would exceed the gold the user currently holds.
     if (type === "SELL") {
@@ -141,6 +161,7 @@ async function POST_handler(userId: string, req: Request) {
         totalAmount: totalAmount ?? weightGram * pricePerGram,
         date: date ? new Date(date) : new Date(),
         alreadyOwned: alreadyOwned ?? false,
+        walletId: resolvedWalletId,
         notes: notes ?? null,
         userId: userId,
       },
@@ -157,6 +178,7 @@ async function POST_handler(userId: string, req: Request) {
         totalAmount: deposit.totalAmount,
         date: deposit.date.toISOString(),
         alreadyOwned: deposit.alreadyOwned,
+        walletId: deposit.walletId,
         notes: deposit.notes,
       },
       { status: 201 },

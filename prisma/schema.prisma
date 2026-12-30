@@ -58,11 +58,6 @@ model User {
   isTrial               Boolean                @default(false)
   suspended             Boolean                @default(false)
   budgetStartDay        Int                    @default(1)
-  // Cash that already existed when tracking began. Added to recorded cash flow
-  // so "Cash on Hand" reflects real money instead of going negative for anyone
-  // who started tracking mid-stream. Cash is never part of net wealth, so this
-  // only affects the cash figure.
-  openingCashBalance    Int                    @default(0)
   // Global switch: when true, a budget's unused amount automatically carries
   // over to the next month. Purely a budgeting concept — it never creates
   // income or transactions, so it does not affect net wealth.
@@ -94,30 +89,88 @@ model User {
   accounts              Account[]
   sessions              Session[]
   trialRequests         TrialRequest[]
-  widgetTokens          WidgetToken[]
+  wallets               Wallet[]
+  transfers             Transfer[]
+  stockSales            StockSale[]
   aiUsages              AiUsage[]
   alertSends            AlertSend[]
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 }
 
-/// A read-only credential a phone home-screen widget uses to fetch summary
-/// figures (net cash flow, remaining budget, net worth). Tokens are stored as
-/// a SHA-256 hash, never in plaintext, so a database leak cannot expose them.
-/// Widgets cannot write — quick-add opens the app instead.
-model WidgetToken {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// SHA-256 hash of the token. The plaintext is shown to the user once.
-  tokenHash  String    @unique
-  /// First characters of the token, so a user can tell tokens apart in Settings.
-  prefix     String
-  label      String    @default("Widget")
-  lastUsedAt DateTime?
-  createdAt  DateTime  @default(now())
+enum WalletType {
+  CASH
+  BANK
+  EWALLET
+}
 
+/// A user-owned money account. Balances are calculated from records, not stored.
+model Wallet {
+  id             String                 @id @default(cuid())
+  name           String
+  type           WalletType
+  openingBalance Float                  @default(0)
+  archived       Boolean                @default(false)
+  userId         String
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]
+  recurring      RecurringTransaction[]
+  goldDeposits   GoldDeposit[]
+  stocks         Stock[]
+  stockSales     StockSale[]
+  dividends      Dividend[]
+  transfersFrom  Transfer[]             @relation("TransferFromWallet")
+  transfersTo    Transfer[]             @relation("TransferToWallet")
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([userId, name])
   @@index([userId])
+}
+
+/// A transfer between two wallets. `fee` is represented by one linked ADMIN_FEE
+/// expense transaction, so only the fee is an expense. The transfer itself only
+/// moves `amount`.
+model Transfer {
+  id             String       @id @default(cuid())
+  amount         Float
+  fee            Float        @default(0)
+  date           DateTime     @default(now())
+  notes          String?
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromWalletId   String
+  fromWallet     Wallet       @relation("TransferFromWallet", fields: [fromWalletId], references: [id], onDelete: Cascade)
+  toWalletId     String
+  toWallet       Wallet       @relation("TransferToWallet", fields: [toWalletId], references: [id], onDelete: Cascade)
+  feeTransaction Transaction?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([userId, date])
+  @@index([fromWalletId])
+  @@index([toWalletId])
+}
+
+/// A stock sell record. Buys are stored in Stock; sells are stored here. Lots
+/// held and average cost are calculated across both tables per symbol.
+model StockSale {
+  id          String   @id @default(cuid())
+  symbol      String
+  name        String
+  lots        Int
+  pricePerLot Float
+  date        DateTime @default(now())
+  notes       String?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId    String
+  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, symbol])
+  @@index([userId, date])
 }
 
 /// A user's request to be put on the Pro trial.
@@ -211,9 +264,16 @@ model Transaction {
   date        DateTime        @default(now())
   userId      String
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId    String
+  wallet      Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  transferId  String?         @unique
+  transfer    Transfer?       @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  dividendId  String?         @unique
+  dividend    Dividend?       @relation(fields: [dividendId], references: [id], onDelete: Cascade)
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
 
+  @@index([userId, walletId])
   @@index([userId, date])
   @@index([userId, description])
   @@index([userId, type, date])
@@ -272,12 +332,15 @@ model GoldDeposit {
   notes        String?
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId     String?
+  wallet       Wallet?  @relation(fields: [walletId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([userId, date])
   @@index([userId, notes])
   @@index([userId, type, date])
+  @@index([userId, walletId])
 }
 
 model Stock {
@@ -295,6 +358,8 @@ model Stock {
   notes            String?
   userId           String
   user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId         String?
+  wallet           Wallet?    @relation(fields: [walletId], references: [id], onDelete: Cascade)
   dividends        Dividend[]
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
@@ -302,6 +367,7 @@ model Stock {
   @@index([userId, date])
   @@index([userId, symbol])
   @@index([userId, name])
+  @@index([userId, walletId])
 }
 
 enum RecurringFrequency {
@@ -325,10 +391,13 @@ model RecurringTransaction {
   savingsGoal   SavingsGoal?       @relation(fields: [savingsGoalId], references: [id], onDelete: SetNull)
   userId        String
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId      String
+  wallet        Wallet             @relation(fields: [walletId], references: [id], onDelete: Cascade)
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
   @@index([savingsGoalId])
+  @@index([userId, walletId])
 }
 
 enum SavingType {
@@ -390,19 +459,23 @@ model Loan {
 }
 
 model Dividend {
-  id        String   @id @default(cuid())
-  stockId   String
-  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
-  amount    Float
-  date      DateTime @default(now())
-  notes     String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String       @id @default(cuid())
+  stockId     String
+  stock       Stock        @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  amount      Float
+  date        DateTime     @default(now())
+  notes       String?
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId    String?
+  wallet      Wallet?      @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  transaction Transaction?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   @@index([userId, date])
   @@index([stockId])
+  @@index([userId, walletId])
 }
 
 model AiUsage {
