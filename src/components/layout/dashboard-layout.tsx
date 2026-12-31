@@ -4,7 +4,6 @@ import { useState, useEffect } from "react"
 import { Sidebar } from "./sidebar"
 import { Menu, Search, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Chatbot } from "@/components/chatbot/chatbot"
 import { CommandPalette } from "./command-palette"
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -64,7 +63,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
         <div className="p-3 sm:p-6 lg:p-8">{children}</div>
       </main>
-      <Chatbot />
     </div>
   )
 }

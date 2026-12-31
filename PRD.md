@@ -16,7 +16,6 @@ The project is GrandWealth. It is built with Next.js 16, React 19, TypeScript 5,
 - Transactions and categories
 - Settings (budget start day, carry-over and alert switches, JSON backup)
 - JSON backup export
-- Deterministic in-app assistant commands only
 
 ### Pro
 - Everything in Free, plus:
@@ -27,7 +26,6 @@ The project is GrandWealth. It is built with Next.js 16, React 19, TypeScript 5,
   - Gold deposits (buys and sells)
   - Stock holdings, stock sales, and dividends
   - AI monthly analysis
-  - Free-form AI chat
 - Pro users are capped at 5 Groq invocations per calendar month.
 
 ### Pro+
@@ -133,16 +131,11 @@ Subscription state is read from the database on each request, not trusted from t
 - Dividends are recorded per stock and paid into a chosen wallet as a linked income transaction.
 - Upcoming dividend estimates infer payment cadence from Yahoo Finance history and project a calendar. Estimates are skipped when data is missing or stale.
 
-### AI analysis, assistant, and alerts
+### AI analysis and alerts
 - AI monthly analysis generates a Markdown report for a completed budget month only. It never targets the in-progress month.
 - The monthly cron generates reports for active paid accounts.
 - Users with Pro access can regenerate a completed month from the Analysis page.
 - Regeneration is rate-limited to 3 per minute and consumes the Groq quota for Pro accounts.
-- In-app assistant: a floating chat widget with deterministic flows for greetings, help, plan and upgrade questions, feature navigation, adding a transaction, cancelling, and undoing the last transaction it created.
-- Unmatched free-form questions are sent to Groq for Pro, Pro+, and admin accounts using a compact snapshot of the current month.
-- Free users receive deterministic guidance.
-- A missing key or Groq failure falls back to the deterministic reply.
-- AI calls are limited to 15 per minute and share the monthly Groq quota.
 - Daily email alerts are opt-in per user.
 - The digest lists recurring expense bills due within the reminder window (1 to 14 days, default 3) and budgets that reached the warning threshold (50 to 100%, default 80%) of their effective amount.
 - `AlertSend` prevents duplicate emails for the same bill occurrence or budget-month alert level.
@@ -361,13 +354,12 @@ Authenticated limits are keyed by user id. Unauthenticated ones fall back to the
 
 ## 10. AI features and quotas
 
-- AI monthly analysis and free-form chat are available to Pro, Pro+, and admins.
+- AI monthly analysis is available to Pro, Pro+, and admins.
 - Pro users consume the shared 5-call monthly quota.
 - The AI budget planner (`/api/budgets/ai-plan`) requires Pro+ or admin.
 - The deterministic budget planner (`/api/budgets/plan`) and template do not call Groq.
-- AI calls are limited to 15 per minute.
 - Regeneration of a monthly analysis is rate-limited to 3 per minute.
-- A missing key or Groq failure falls back to the deterministic reply.
+- A missing key or Groq failure returns an error on AI endpoints.
 
 ---
 
@@ -480,7 +472,6 @@ Business-logic modules worth knowing:
 | `budget-template.ts` | 50/30/20 allocation helper |
 | `budget-ai.ts` | Groq budget plans |
 | `analysis-generator.ts` | Monthly analysis snapshot, Groq prompt, persistence |
-| `chat-ai.ts` | Groq chat reply and compact financial snapshot |
 | `ai-usage-quota.ts` | Shared monthly Groq quota |
 | `recurring.ts` | Recurring schedule application and skipping |
 | `alerts.ts` | Daily alert selection, deduplication, email rendering |

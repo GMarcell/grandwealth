@@ -78,8 +78,8 @@ and the admin "potential MRR" figure, not for billing. A free trial lasts
 
 | Plan / role   | What it unlocks                                                                                                                                                                                                              |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Free**      | Dashboard, wallets and transfers, transactions, categories, settings, JSON backup, deterministic in-app assistant commands                                                                                                    |
-| **Pro**       | Everything in Free, plus budgets, recurring transactions, reports, debts, gold, stocks and stock sales, dividends, AI monthly analysis, and free-form AI chat. Pro is capped at **5 Groq invocations per calendar month**          |
+| **Free**      | Dashboard, wallets and transfers, transactions, categories, settings, JSON backup                                                                                                    |
+| **Pro**       | Everything in Free, plus budgets, recurring transactions, reports, debts, gold, stocks and stock sales, dividends, and AI monthly analysis. Pro is capped at **5 Groq invocations per calendar month**          |
 | **Pro+**      | Everything in Pro, plus the AI budget planner. Groq usage is unlimited                                                                                                                                                       |
 | **Admin**     | Admin console and interactive access to Pro and Pro+ features, including unlimited Groq usage, independent of the paid `plan` field                                                                                          |
 | **Suspended** | Cannot sign in, load dashboard pages, or call authenticated APIs |
@@ -101,7 +101,7 @@ Entitlement rules live in `src/lib/subscription.ts`:
   select accounts with an active `PRO` or `PRO_PLUS` plan, so an admin account
   used to test those jobs also needs an active paid plan.
 
-AI monthly analysis and free-form chat are available to Pro, Pro+, and admins;
+AI monthly analysis is available to Pro, Pro+, and admins;
 Pro users consume the shared 5-call monthly quota. The AI **budget planner**
 (`/api/budgets/ai-plan`) requires Pro+ or admin. The deterministic budget planner (`/api/budgets/plan`) and
 template are Pro features and do not call Groq.
@@ -215,21 +215,13 @@ template are Pro features and do not call Groq.
   cadence from Yahoo Finance history and project a calendar; estimates are
   skipped when data is missing or stale.
 
-### AI analysis, assistant, and alerts
+### AI analysis and alerts
 
 - **AI monthly analysis:** generates a Markdown report for a **completed**
   budget month only (never the in-progress month). The monthly cron generates
   reports for active paid accounts; users with Pro access can regenerate a
   completed month from the Analysis page. Regeneration is rate-limited to 3 per
   minute and consumes the Groq quota for Pro accounts.
-- **In-app assistant:** floating chat widget with deterministic flows for
-  greetings, help, plan/upgrade questions, feature navigation, adding a
-  transaction, cancelling, and undoing the last transaction it created.
-  Unmatched free-form questions are sent to Groq for Pro, Pro+, and admin
-  accounts using a compact snapshot of the current month; Free users receive
-  deterministic guidance. A missing key or Groq failure falls back to the
-  deterministic reply. AI calls are limited to 15 per minute and share the
-  monthly Groq quota.
 - **Daily email alerts:** opt-in per user. The digest lists recurring expense
   bills due within the reminder window (1–14 days, default 3) and budgets that
   reached the warning threshold (50–100%, default 80%) of their effective
@@ -410,7 +402,7 @@ Key architectural points:
 │   │   ├── suspended/         # Suspended-account page
 │   │   ├── offline/           # Offline fallback
 │   │   └── page.tsx           # Landing/redirect entry
-│   ├── components/            # UI primitives, layout, charts, chatbot, settings, forms
+│   ├── components/            # UI primitives, layout, charts, settings, forms
 │   ├── lib/                   # Business logic, auth, guards, rate limits, exports, AI
 │   ├── hooks/                 # Client hooks
 │   ├── const/                 # Predefined transaction categories/types
@@ -440,7 +432,6 @@ Business-logic modules worth knowing:
 | `budget-template.ts`                                  | 50/30/20 allocation helper                                      |
 | `budget-ai.ts`                                        | Groq budget plans                                               |
 | `analysis-generator.ts`                               | Monthly analysis snapshot, Groq prompt, persistence             |
-| `chat-ai.ts`                                          | Groq chat reply and compact financial snapshot                  |
 | `ai-usage-quota.ts`                                   | Shared monthly Groq quota                                       |
 | `recurring.ts`                                        | Recurring schedule application and skipping                     |
 | `alerts.ts`                                           | Daily alert selection, deduplication, email rendering           |
@@ -599,13 +590,12 @@ All endpoints return JSON unless noted. Access labels:
 | `POST`          | `/api/stocks/sales`         | Pro    | Record a stock sale                                  |
 | `PATCH/DELETE`  | `/api/stocks/sales/[id]`    | Pro    | Update or delete a stock sale                        |
 
-### AI, assistant, and cron
+### AI and cron
 
 | Method   | Endpoint                     | Access | Purpose                                                         |
 | -------- | ---------------------------- | ------ | --------------------------------------------------------------- |
 | `GET`    | `/api/analysis`              | Pro    | List analyses or fetch one month's analysis (`?month=YYYY-MM`)  |
 | `POST`   | `/api/analysis`              | Pro    | Regenerate a completed budget month's analysis (Groq quota)     |
-| `POST`   | `/api/chat`                  | User   | In-app assistant (deterministic; free-form Groq for paid plans) |
 | `GET`    | `/api/cron/apply-recurring`  | Cron   | Materialize due recurring transactions                          |
 | `GET`    | `/api/cron/update-prices`    | Cron   | Expire trials and refresh stock prices for active paid users    |
 | `GET`    | `/api/cron/monthly-analysis` | Cron   | Generate last-completed-month analyses for active paid users    |
@@ -788,34 +778,6 @@ Response (`200 OK`; `summary` and `rawData` truncated):
 }
 ```
 
-#### Ask the assistant
-
-`POST /api/chat` — User. Deterministic commands never call Groq and work on
-Free. Unmatched questions call Groq on Pro, Pro+, and admin accounts (Pro
-shares the 5-call monthly quota); Free falls back to built-in guidance.
-
-```http
-POST /api/chat
-Content-Type: application/json
-
-{
-  "messages": [{ "role": "user", "content": "help" }]
-}
-```
-
-Response (`200 OK`, deterministic Free response):
-
-```json
-{
-  "kind": "help",
-  "message": "GrandWealth has two free features:\n\n• [Dashboard](/dashboard)\n• [Transactions](/transactions)\n\nFor features like budgets, gold, stocks, and reports, you can upgrade to Pro. Type a feature name to try opening it.",
-  "suggestions": ["What is Pro?", "Upgrade", "Dashboard", "Transactions"],
-  "_state": {
-    "flow": "help"
-  }
-}
-```
-
 #### Generate an AI budget plan
 
 `POST /api/budgets/ai-plan` — Pro+ or admin. Regular Pro accounts receive
@@ -892,7 +854,6 @@ an in-memory, per-instance store.
 | `POST /api/dividends`                        | 30      | 1 minute   |
 | `POST /api/loans`                            | 30      | 1 minute   |
 | `POST /api/analysis` (regenerate)            | 3       | 1 minute   |
-| `POST /api/chat` (Groq calls)                | 15      | 1 minute   |
 | `GET/POST /api/wallets`                      | 60 / 20 | 1 minute   |
 | `GET/POST /api/transfers`                    | 60 / 30 | 1 minute   |
 | `GET/POST /api/stocks/sales`                 | 60 / 30 | 1 minute   |
@@ -942,8 +903,7 @@ overrides the default model (`openai/gpt-oss-120b`).
 Groq-powered features:
 
 - monthly analysis generation/regeneration (`/api/analysis` and the cron),
-- AI budget planner (`/api/budgets/ai-plan`),
-- free-form replies in the in-app assistant (`/api/chat`).
+- AI budget planner (`/api/budgets/ai-plan`).
 
 Quota behavior (`src/lib/ai-usage-quota.ts`):
 
@@ -954,12 +914,9 @@ Quota behavior (`src/lib/ai-usage-quota.ts`):
 - Quota is checked before calling Groq and consumed only after a successful
   call, so failures before generation do not burn quota.
 - Quota exhaustion returns `429` with `Retry-After` and `X-GroqQuota-*` headers
-  on the analysis/planner endpoints; chat replies with a quota message and
-  keeps deterministic commands available.
+  on the analysis/planner endpoints.
 - The monthly-analysis cron is server-initiated and not subject to the per-user
   quota. It requires `GROQ_API_KEY` and returns 500 if it is missing.
-- Deterministic assistant commands never call Groq and still work for Free
-  accounts, when the key is missing, or when Groq fails.
 
 ## Background jobs
 
@@ -991,7 +948,7 @@ status for `CRON_SECRET` and `GROQ_API_KEY`.
 | `AUTH_URL`                 | Optional    | Fallback base URL for password-reset links when `NEXTAUTH_URL` is unset; NextAuth also recognizes it                 |
 | `NEXT_PUBLIC_SITE_URL`     | Recommended | Canonical/public URL for metadata, sitemap, and alert links (defaults to `http://localhost:3000`) |
 | `CRON_SECRET`              | Production  | Shared bearer secret for all `/api/cron/*` endpoints                                                                 |
-| `GROQ_API_KEY`             | Optional    | Enables Groq analysis, planners, and free-form chat; cron analysis fails without it                                  |
+| `GROQ_API_KEY`             | Optional    | Enables Groq analysis and planners; cron analysis fails without it                                                  |
 | `GROQ_MODEL`               | Optional    | Overrides the default Groq model                                                                                     |
 | `RESEND_API_KEY`           | Optional    | Sends password-reset and daily-alert emails through Resend; without it emails log to console                         |
 | `EMAIL_FROM`               | Optional    | Verified sender address; defaults to `GrandWealth <onboarding@resend.dev>`                                           |
@@ -1064,7 +1021,7 @@ mock Prisma and the build renders data-backed routes dynamically.
 - **Email provider:** without `RESEND_API_KEY`, password-reset emails and alert
   digests are only logged to the server console; alert sends are not recorded
   unless Resend accepts them.
-- **AI provider:** Groq is optional for the user-facing chat/planners (they
+- **AI provider:** Groq is optional for the user-facing analysis/planners (they
   degrade or return errors), but `/api/cron/monthly-analysis` explicitly fails
   if `GROQ_API_KEY` is absent. Model availability can change independently of
   the app.
