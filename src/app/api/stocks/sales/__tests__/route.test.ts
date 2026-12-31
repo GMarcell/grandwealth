@@ -6,6 +6,7 @@ const mockFindWallet = vi.hoisted(() => vi.fn())
 const mockStockFindMany = vi.hoisted(() => vi.fn())
 const mockSaleFindMany = vi.hoisted(() => vi.fn())
 const mockSaleCreate = vi.hoisted(() => vi.fn())
+const mockTransactionCreate = vi.hoisted(() => vi.fn())
 const mockRateLimit = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
@@ -16,6 +17,13 @@ vi.mock("@/lib/prisma", () => ({
     wallet: { findUnique: mockFindWallet },
     stock: { findMany: mockStockFindMany },
     stockSale: { findMany: mockSaleFindMany, create: mockSaleCreate },
+    transaction: { create: mockTransactionCreate },
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        stockSale: { create: mockSaleCreate },
+        transaction: { create: mockTransactionCreate },
+      }),
+    ),
   },
 }))
 
@@ -48,6 +56,7 @@ function setupMocks() {
     { id: "buy-1", symbol: "BBCA", name: "Bank Central Asia", quantity: 5, buyPrice: 1_000_000 },
   ])
   mockSaleFindMany.mockResolvedValue([])
+  mockTransactionCreate.mockResolvedValue({ id: "tx-1" })
   mockSaleCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
     id: "sale-1",
     ...data,
@@ -99,10 +108,17 @@ describe("POST /api/stocks/sales — wallet links", () => {
     expect(mockSaleCreate).not.toHaveBeenCalled()
   })
 
-  it("does not create an income or expense transaction", async () => {
-    // The prisma mock has no transaction model, so any transaction write
-    // would throw and return 500.
+  it("creates one linked income transaction for the sale", async () => {
     const res = await POST(makeRequest(baseBody))
     expect(res.status).toBe(201)
+    expect(mockTransactionCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: "INCOME",
+        category: "INVESTMENT",
+        amount: 2_400_000,
+        walletId: "w1",
+        stockSaleId: "sale-1",
+      }),
+    })
   })
 })

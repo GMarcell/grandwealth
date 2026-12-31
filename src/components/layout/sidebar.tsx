@@ -4,17 +4,11 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useQuery } from "@tanstack/react-query"
-import { LogOut, Wallet, Sun, Moon, Monitor, Check, X, Search, Shield } from "lucide-react"
-import { useTheme } from "next-themes"
+import { LogOut, Wallet, X, Search, Shield } from "lucide-react"
 import { signOut, useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { NAV_ITEMS } from "@/lib/navigation"
 
 interface SidebarProps {
@@ -25,7 +19,6 @@ interface SidebarProps {
 
 export function Sidebar({ isMobileOpen, onMobileClose, onOpenCommandPalette }: SidebarProps) {
   const pathname = usePathname()
-  const { theme, setTheme } = useTheme()
   const { data: session } = useSession()
   const isAdmin = session?.user?.role === "ADMIN"
 
@@ -76,26 +69,32 @@ export function Sidebar({ isMobileOpen, onMobileClose, onOpenCommandPalette }: S
           key={item.href}
           href={item.href}
           onClick={onClick}
+          aria-current={isActive ? "page" : undefined}
           className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
+            "flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
             isActive
-              ? "bg-sidebar-accent text-sidebar-accent-foreground"
-              : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+              ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+              : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           )}
         >
-          <item.icon className="h-4 w-4" />
+          <item.icon
+            className={cn(
+              "h-[18px] w-[18px] shrink-0",
+              isActive ? "text-sidebar-primary-foreground" : "text-muted-icon",
+            )}
+          />
           <span className="flex-1">{item.label}</span>
           {item.href === "/budgets" && overBudgetCount > 0 && (
             <Badge
               variant="loss"
-              className="h-5 min-w-5 px-1 text-[10px] flex items-center justify-center"
+              className="flex h-5 min-w-5 items-center justify-center px-1 text-[10px]"
             >
               {overBudgetCount}
             </Badge>
           )}
           {item.href === "/admin" && pendingTrialCount > 0 && (
             <Badge
-              className="h-5 min-w-5 px-1 text-[10px] flex items-center justify-center"
+              className="flex h-5 min-w-5 items-center justify-center px-1 text-[10px]"
               title={`${pendingTrialCount} pending trial request${
                 pendingTrialCount === 1 ? "" : "s"
               }`}
@@ -112,7 +111,7 @@ export function Sidebar({ isMobileOpen, onMobileClose, onOpenCommandPalette }: S
       {/* Mobile backdrop */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden touch-none"
+          className="fixed inset-0 z-40 touch-none bg-overlay backdrop-blur-sm lg:hidden"
           onClick={onMobileClose}
         />
       )}
@@ -120,22 +119,26 @@ export function Sidebar({ isMobileOpen, onMobileClose, onOpenCommandPalette }: S
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed left-0 top-0 z-50 flex h-full w-64 max-w-[calc(100vw-3rem)] flex-col border-r bg-sidebar text-sidebar-foreground transition-transform duration-300 ease-in-out",
-          "lg:translate-x-0 lg:z-40",
+          "fixed left-0 top-0 z-50 flex h-full w-64 max-w-[calc(100vw-3rem)] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-300 ease-in-out",
+          "lg:z-40 lg:translate-x-0",
           isMobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         {/* Logo + Close button */}
         <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4 sm:px-6">
-          <div className="flex items-center gap-2">
-            <Wallet className="h-6 w-6 text-sidebar-primary" />
-            <span className="text-lg font-bold tracking-tight">GrandWealth</span>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+              <Wallet className="h-5 w-5" />
+            </span>
+            <span className="text-lg font-bold tracking-tight">
+              Grand<span className="text-primary">Wealth</span>
+            </span>
           </div>
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={onMobileClose}
-            className="lg:hidden text-sidebar-foreground/70 hover:text-sidebar-foreground min-w-[44px] min-h-[44px]"
+            className="min-h-[44px] min-w-[44px] text-sidebar-foreground/80 hover:text-sidebar-foreground lg:hidden"
             aria-label="Close sidebar menu"
           >
             <X className="h-5 w-5" />
@@ -147,10 +150,10 @@ export function Sidebar({ isMobileOpen, onMobileClose, onOpenCommandPalette }: S
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="mb-3 flex w-full items-center gap-2 rounded-lg border border-sidebar-border bg-sidebar-accent/40 px-3 py-2 text-xs text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+            className="mb-3 flex min-h-[44px] w-full items-center gap-2 rounded-lg border border-sidebar-border bg-background px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
             aria-label="Search pages and actions"
           >
-            <Search className="h-4 w-4 shrink-0" />
+            <Search className="h-4 w-4 shrink-0 text-muted-icon" />
             <span className="flex-1 truncate text-left">Search…</span>
             <kbd className="rounded border border-sidebar-border px-1.5 py-0.5 font-mono text-[10px] leading-none">
               ⌘K
@@ -160,54 +163,26 @@ export function Sidebar({ isMobileOpen, onMobileClose, onOpenCommandPalette }: S
         </nav>
 
         {/* User & Theme */}
-        <div className="border-t border-sidebar-border p-4 space-y-3">
-          <div className="flex items-center gap-3 px-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold">
+        <div className="space-y-3 border-t border-sidebar-border p-4">
+          <div className="flex items-center gap-3 px-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
               {session?.user?.name?.[0]?.toUpperCase() || "U"}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{session?.user?.name || "User"}</p>
-              <p className="text-xs text-sidebar-foreground/60 truncate">
-                {session?.user?.email || ""}
-              </p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{session?.user?.name || "User"}</p>
+              <p className="truncate text-xs text-muted-foreground">{session?.user?.email || ""}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
-                >
-                  <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-                  <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                  <span className="sr-only">Toggle theme</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="min-w-36">
-                <DropdownMenuItem onClick={() => setTheme("light")} className="gap-3">
-                  <Sun className="h-4 w-4" />
-                  Light
-                  {theme === "light" && <Check className="ml-auto h-3.5 w-3.5 text-primary" />}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("dark")} className="gap-3">
-                  <Moon className="h-4 w-4" />
-                  Dark
-                  {theme === "dark" && <Check className="ml-auto h-3.5 w-3.5 text-primary" />}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("system")} className="gap-3">
-                  <Monitor className="h-4 w-4" />
-                  System
-                  {theme === "system" && <Check className="ml-auto h-3.5 w-3.5 text-primary" />}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ThemeToggle
+              align="start"
+              className="min-h-[40px] min-w-[40px] border-sidebar-border bg-transparent shadow-none hover:bg-sidebar-accent"
+            />
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => signOut()}
-              className="text-sidebar-foreground/70 hover:text-sidebar-foreground ml-auto"
+              className="ml-auto min-h-[40px] min-w-[40px] text-muted-icon hover:text-foreground"
               aria-label="Sign out"
             >
               <LogOut className="h-4 w-4" />

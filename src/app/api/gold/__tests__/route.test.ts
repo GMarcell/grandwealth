@@ -6,6 +6,7 @@ const mockAuth = vi.hoisted(() => vi.fn())
 const mockFindMany = vi.hoisted(() => vi.fn())
 const mockCount = vi.hoisted(() => vi.fn())
 const mockCreate = vi.hoisted(() => vi.fn())
+const mockTransactionCreate = vi.hoisted(() => vi.fn())
 const mockRateLimit = vi.hoisted(() => vi.fn())
 const mockGetRateLimitKey = vi.hoisted(() => vi.fn())
 const mockFindUser = vi.hoisted(() => vi.fn())
@@ -22,6 +23,13 @@ vi.mock("@/lib/prisma", () => ({
       count: mockCount,
       create: mockCreate,
     },
+    transaction: { create: mockTransactionCreate },
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        goldDeposit: { create: mockCreate },
+        transaction: { create: mockTransactionCreate },
+      }),
+    ),
   },
 }))
 
@@ -67,10 +75,13 @@ function setupMocks() {
   mockFindUser.mockResolvedValue(PRO_USER)
   mockFindWallet.mockResolvedValue({ id: "w1", userId: "user-1", archived: false })
   mockRateLimit.mockResolvedValue({ allowed: true })
+  mockTransactionCreate.mockResolvedValue({ id: "tx-1" })
   mockCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
     ...deposit(data.type as "BUY" | "SELL", data.weightGram as number),
     walletId: (data.walletId as string | null | undefined) ?? null,
     alreadyOwned: (data.alreadyOwned as boolean | undefined) ?? false,
+    notes: (data.notes as string | null | undefined) ?? null,
+    syncTransaction: true,
   }))
 }
 
@@ -120,6 +131,15 @@ describe("POST /api/gold — oversell protection", () => {
     expect(res.status).toBe(201)
     expect(mockFindMany).not.toHaveBeenCalled()
     expect(mockCreate).toHaveBeenCalledTimes(1)
+    expect(mockTransactionCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: "EXPENSE",
+        category: "GOLD",
+        amount: 10_000_000,
+        walletId: "w1",
+        goldDepositId: "d-BUY-10",
+      }),
+    })
   })
 
   it("creates a SELL within current holdings", async () => {
@@ -129,6 +149,14 @@ describe("POST /api/gold — oversell protection", () => {
 
     expect(res.status).toBe(201)
     expect(mockCreate).toHaveBeenCalledTimes(1)
+    expect(mockTransactionCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: "INCOME",
+        category: "INVESTMENT",
+        amount: 4_000_000,
+        walletId: "w1",
+      }),
+    })
   })
 
   it("rejects a SELL larger than current holdings with 400", async () => {
@@ -213,6 +241,7 @@ describe("POST /api/gold — wallet links", () => {
       data: expect.objectContaining({ walletId: null, alreadyOwned: true }),
     })
     expect(body.walletId).toBeNull()
+    expect(mockTransactionCreate).not.toHaveBeenCalled()
   })
 
   it("rejects a wallet that is not owned by the user", async () => {

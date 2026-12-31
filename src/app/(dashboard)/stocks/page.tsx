@@ -71,6 +71,7 @@ interface Stock {
   alreadyOwned: boolean
   walletId: string | null
   walletName?: string | null
+  linkedTransactionId?: string | null
 }
 
 interface StockSale {
@@ -84,6 +85,7 @@ interface StockSale {
   notes: string | null
   walletId: string
   walletName: string | null
+  linkedTransactionId?: string | null
 }
 
 interface StockHolding {
@@ -1057,9 +1059,14 @@ export default function StocksPage() {
                           size="icon-sm"
                           onClick={async () => {
                             if (
-                              await confirmDialog({
-                                title: `Delete ${s.symbol} from portfolio?`,
-                              })
+                              await confirmDialog(
+                                s.linkedTransactionId
+                                  ? {
+                                      title: `Delete ${s.symbol} and its linked transaction?`,
+                                      description: "This also deletes the linked transaction.",
+                                    }
+                                  : { title: `Delete ${s.symbol} from portfolio?` },
+                              )
                             ) {
                               deleteMutation.mutate(s.id)
                             }
@@ -1133,7 +1140,16 @@ export default function StocksPage() {
                     variant="ghost"
                     size="icon-sm"
                     onClick={async () => {
-                      if (await confirmDialog({ title: "Delete this stock sale?" })) {
+                      if (
+                        await confirmDialog(
+                          s.linkedTransactionId
+                            ? {
+                                title: "Delete this stock sale and linked transaction?",
+                                description: "This also deletes the linked transaction.",
+                              }
+                            : { title: "Delete this stock sale?" },
+                        )
+                      ) {
                         deleteSaleMutation.mutate(s.id)
                       }
                     }}

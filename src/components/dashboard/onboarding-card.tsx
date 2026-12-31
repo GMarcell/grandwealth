@@ -85,16 +85,16 @@ export function OnboardingCard({
   }
 
   return (
-    <Card className="border-primary/20 bg-primary/[0.03]">
+    <Card className="border-primary/25 bg-primary-soft">
       <CardContent className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card">
               <Sparkles className="h-4 w-4 text-primary" />
             </div>
             <div>
               <p className="font-semibold leading-tight">Get started with GrandWealth</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {completed} of {steps.length} steps done — a few minutes now and your dashboard
                 tells the whole story.
               </p>
@@ -105,14 +105,14 @@ export function OnboardingCard({
             size="icon-sm"
             onClick={dismiss}
             aria-label="Dismiss getting-started checklist"
-            className="shrink-0 text-muted-foreground"
+            className="min-h-[44px] min-w-[44px] shrink-0 text-muted-icon hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </Button>
         </div>
 
         <div
-          className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-card"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={steps.length}
@@ -131,16 +131,18 @@ export function OnboardingCard({
               key={step.label}
               href={step.href}
               className={cn(
-                "group flex items-start gap-2.5 rounded-lg border p-2.5 transition-colors",
-                step.done ? "bg-muted/40 opacity-70" : "hover:border-primary/40 hover:bg-accent/50",
+                "group flex items-start gap-2.5 rounded-lg border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                step.done
+                  ? "border-border bg-muted/50 opacity-80"
+                  : "border-border bg-card hover:border-primary/50",
               )}
             >
               <span
                 className={cn(
                   "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
                   step.done
-                    ? "border-emerald-500 bg-emerald-500 text-white"
-                    : "border-muted-foreground/40 text-muted-foreground",
+                    ? "border-income bg-income text-income-foreground"
+                    : "border-border text-muted-icon",
                 )}
               >
                 {step.done ? <Check className="h-3 w-3" /> : <step.icon className="h-3 w-3" />}
@@ -159,7 +161,7 @@ export function OnboardingCard({
                 </span>
               </span>
               {!step.done && (
-                <ArrowRight className="ml-auto h-3.5 w-3.5 shrink-0 self-center text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                <ArrowRight className="ml-auto h-3.5 w-3.5 shrink-0 self-center text-muted-icon opacity-0 transition-opacity group-hover:opacity-100" />
               )}
             </Link>
           ))}

@@ -5,6 +5,7 @@ import { updateStockSchema, safeParseBody } from "@/lib/validation"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { findOversoldSymbol } from "@/lib/stocks"
 import { checkWalletForWrite } from "@/lib/wallet-access"
+import { STOCK_CATEGORY, stockTransactionDescription } from "@/lib/asset-transactions"
 
 export const PATCH = withProUser(PATCH_handler)
 
@@ -19,7 +20,10 @@ async function PATCH_handler(
     const replayed = await shortCircuitIdempotent(req, userId)
     if (replayed) return replayed
 
-    const existing = await prisma.stock.findUnique({ where: { id } })
+    const existing = await prisma.stock.findUnique({
+      where: { id },
+      include: { transaction: true },
+    })
     if (!existing || existing.userId !== userId) {
       return NextResponse.json({ error: "Not found" }, { status: 404 })
     }
@@ -83,7 +87,62 @@ async function PATCH_handler(
       )
     }
 
-    const updated = await prisma.stock.update({ where: { id }, data })
+    const nextSymbol = (data.symbol as string | undefined) ?? existing.symbol
+    const nextQuantity = (data.quantity as number | undefined) ?? existing.quantity
+    const nextBuyPrice = (data.buyPrice as number | undefined) ?? existing.buyPrice
+    const nextDate = (data.date as Date | undefined) ?? existing.date
+    const nextNotes = notes !== undefined ? (notes ?? null) : existing.notes
+    const nextWalletId = nextAlreadyOwned
+      ? null
+      : walletId !== undefined
+        ? (walletId ?? null)
+        : existing.walletId
+
+    if (!nextAlreadyOwned && !nextWalletId) {
+      return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+    }
+
+    const existingTransaction = (
+      existing as typeof existing & { transaction?: { id: string } | null }
+    ).transaction
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.stock.update({ where: { id }, data })
+
+      if (nextAlreadyOwned) {
+        if (existingTransaction) {
+          await tx.transaction.delete({ where: { id: existingTransaction.id } })
+        }
+      } else if (existingTransaction) {
+        await tx.transaction.update({
+          where: { id: existingTransaction.id },
+          data: {
+            type: "EXPENSE",
+            category: STOCK_CATEGORY,
+            amount: nextQuantity * nextBuyPrice,
+            description: stockTransactionDescription(nextSymbol, nextQuantity, nextNotes),
+            date: nextDate,
+            walletId: nextWalletId as string,
+          },
+        })
+      } else if (existing.syncTransaction) {
+        await tx.transaction.create({
+          data: {
+            type: "EXPENSE",
+            category: STOCK_CATEGORY,
+            amount: nextQuantity * nextBuyPrice,
+            description: stockTransactionDescription(nextSymbol, nextQuantity, nextNotes),
+            date: nextDate,
+            userId,
+            walletId: nextWalletId as string,
+            stockId: id,
+          },
+        })
+      }
+
+      return result
+    })
+
     await recordIdempotencyKey(req, userId)
     return NextResponse.json({
       id: updated.id,

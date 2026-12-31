@@ -77,7 +77,11 @@ export const createTransactionSchema = z.object({
   walletId: z.string().min(1, "Wallet is required"),
 })
 
-export const updateTransactionSchema = createTransactionSchema.partial()
+export const updateTransactionSchema = createTransactionSchema.partial().extend({
+  // Required when the amount of a gold-linked transaction changes: the user
+  // must say whether the weight or the price per gram moves.
+  goldAdjustment: z.enum(["WEIGHT", "PRICE_PER_GRAM"]).optional(),
+})
 
 // ─── Categories ──────────────────────────────
 export const createCategorySchema = z.object({

@@ -7,6 +7,11 @@ import { computeGoldPortfolio, validateGoldChange } from "@/lib/gold"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { parsePagination, paginatedResponse } from "@/lib/utils"
 import { checkWalletForWrite } from "@/lib/wallet-access"
+import {
+  goldTransactionCategory,
+  goldTransactionDescription,
+  goldTransactionType,
+} from "@/lib/asset-transactions"
 import type { Prisma } from "@prisma/client"
 
 export const GET = withProUser(GET_handler)
@@ -37,7 +42,10 @@ async function GET_handler(userId: string, req: Request) {
     const deposits = await prisma.goldDeposit.findMany({
       where,
       orderBy: { date: "desc" },
-      include: { wallet: { select: { name: true } } },
+      include: {
+        wallet: { select: { name: true } },
+        transaction: { select: { id: true } },
+      },
     })
     return NextResponse.json(
       deposits.map((d) => ({
@@ -51,6 +59,8 @@ async function GET_handler(userId: string, req: Request) {
         walletId: d.walletId,
         walletName: (d as { wallet?: { name: string } | null }).wallet?.name ?? null,
         notes: d.notes,
+        linkedTransactionId:
+          (d as { transaction?: { id: string } | null }).transaction?.id ?? null,
       })),
     )
   }
@@ -61,7 +71,10 @@ async function GET_handler(userId: string, req: Request) {
       orderBy: { date: "desc" },
       skip: (pagination.page - 1) * pagination.pageSize,
       take: pagination.pageSize,
-      include: { wallet: { select: { name: true } } },
+      include: {
+        wallet: { select: { name: true } },
+        transaction: { select: { id: true } },
+      },
     }),
     prisma.goldDeposit.count({ where }),
     prisma.goldDeposit.findMany({
@@ -88,6 +101,7 @@ async function GET_handler(userId: string, req: Request) {
     walletId: d.walletId,
     walletName: (d as { wallet?: { name: string } | null }).wallet?.name ?? null,
     notes: d.notes,
+    linkedTransactionId: (d as { transaction?: { id: string } | null }).transaction?.id ?? null,
   }))
 
   return NextResponse.json({
@@ -153,18 +167,36 @@ async function POST_handler(userId: string, req: Request) {
       }
     }
 
-    const deposit = await prisma.goldDeposit.create({
-      data: {
-        type,
-        weightGram,
-        pricePerGram,
-        totalAmount: totalAmount ?? weightGram * pricePerGram,
-        date: date ? new Date(date) : new Date(),
-        alreadyOwned: alreadyOwned ?? false,
-        walletId: resolvedWalletId,
-        notes: notes ?? null,
-        userId: userId,
-      },
+    const createData = {
+      type,
+      weightGram,
+      pricePerGram,
+      totalAmount: totalAmount ?? weightGram * pricePerGram,
+      date: date ? new Date(date) : new Date(),
+      alreadyOwned: alreadyOwned ?? false,
+      walletId: resolvedWalletId,
+      notes: notes ?? null,
+      userId: userId,
+      syncTransaction: true,
+    }
+
+    const deposit = await prisma.$transaction(async (tx) => {
+      const created = await tx.goldDeposit.create({ data: createData })
+      if (!created.alreadyOwned && created.walletId) {
+        await tx.transaction.create({
+          data: {
+            type: goldTransactionType(created.type),
+            category: goldTransactionCategory(created.type),
+            amount: created.totalAmount,
+            description: goldTransactionDescription(created.type, created.weightGram, created.notes),
+            date: created.date,
+            userId,
+            walletId: created.walletId,
+            goldDepositId: created.id,
+          },
+        })
+      }
+      return created
     })
 
     await recordIdempotencyKey(req, userId)
@@ -180,6 +212,7 @@ async function POST_handler(userId: string, req: Request) {
         alreadyOwned: deposit.alreadyOwned,
         walletId: deposit.walletId,
         notes: deposit.notes,
+        linkedTransactionId: null,
       },
       { status: 201 },
     )

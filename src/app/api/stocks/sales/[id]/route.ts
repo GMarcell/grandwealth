@@ -5,9 +5,13 @@ import { updateStockSaleSchema, safeParseBody } from "@/lib/validation"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { findOversoldSymbol } from "@/lib/stocks"
 import { checkWalletForWrite } from "@/lib/wallet-access"
+import { SALE_CATEGORY, stockSaleTransactionDescription } from "@/lib/asset-transactions"
 
 async function getOwnedSale(id: string, userId: string) {
-  const sale = await prisma.stockSale.findUnique({ where: { id } })
+  const sale = await prisma.stockSale.findUnique({
+    where: { id },
+    include: { transaction: true },
+  })
   if (!sale || sale.userId !== userId) return null
   return sale
 }
@@ -75,7 +79,49 @@ async function PATCH_handler(
     if (date !== undefined) data.date = new Date(date)
     if (notes !== undefined) data.notes = notes ?? null
 
-    const updated = await prisma.stockSale.update({ where: { id }, data })
+    const nextSymbol = symbol ?? existing.symbol
+    const nextLots = lots ?? existing.lots
+    const nextPrice = pricePerLot ?? existing.pricePerLot
+    const nextDate = (data.date as Date | undefined) ?? existing.date
+    const nextNotes = notes !== undefined ? (notes ?? null) : existing.notes
+    const nextWalletId = walletId ?? existing.walletId
+    const existingTransaction = (
+      existing as typeof existing & { transaction?: { id: string } | null }
+    ).transaction
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.stockSale.update({ where: { id }, data })
+
+      if (existingTransaction) {
+        await tx.transaction.update({
+          where: { id: existingTransaction.id },
+          data: {
+            type: "INCOME",
+            category: SALE_CATEGORY,
+            amount: nextLots * nextPrice,
+            description: stockSaleTransactionDescription(nextSymbol, nextLots, nextNotes),
+            date: nextDate,
+            walletId: nextWalletId,
+          },
+        })
+      } else if (existing.syncTransaction) {
+        await tx.transaction.create({
+          data: {
+            type: "INCOME",
+            category: SALE_CATEGORY,
+            amount: nextLots * nextPrice,
+            description: stockSaleTransactionDescription(nextSymbol, nextLots, nextNotes),
+            date: nextDate,
+            userId,
+            walletId: nextWalletId,
+            stockSaleId: id,
+          },
+        })
+      }
+
+      return result
+    })
+
     await recordIdempotencyKey(req, userId)
 
     return NextResponse.json({

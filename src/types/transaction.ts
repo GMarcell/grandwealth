@@ -11,6 +11,10 @@ export interface TransactionInterface {
   date: string
   walletId?: string
   walletName?: string | null
+  goldDepositId?: string | null
+  stockId?: string | null
+  stockSaleId?: string | null
+  linkedAsset?: "GOLD" | "STOCK" | "STOCK_SALE" | null
 }
 
 export type TransactionFormData = z.infer<typeof transactionFormSchema>

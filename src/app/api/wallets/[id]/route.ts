@@ -12,42 +12,26 @@ async function getOwnedWallet(id: string, userId: string) {
 }
 
 async function getWalletBalance(id: string, userId: string): Promise<number> {
-  const [wallet, transactions, goldDeposits, stocks, stockSales, transfers, walletEntries] =
-    await Promise.all([
-      prisma.wallet.findUnique({ where: { id } }),
-      prisma.transaction.findMany({
-        where: { userId, walletId: id },
-        select: { walletId: true, type: true, amount: true },
-      }),
-      prisma.goldDeposit.findMany({
-        where: { userId, walletId: id },
-        select: { walletId: true, type: true, totalAmount: true, alreadyOwned: true },
-      }),
-      prisma.stock.findMany({
-        where: { userId, walletId: id },
-        select: { walletId: true, quantity: true, buyPrice: true, alreadyOwned: true },
-      }),
-      prisma.stockSale.findMany({
-        where: { userId, walletId: id },
-        select: { walletId: true, lots: true, pricePerLot: true },
-      }),
-      prisma.transfer.findMany({
-        where: { userId, OR: [{ fromWalletId: id }, { toWalletId: id }] },
-        select: { fromWalletId: true, toWalletId: true, amount: true, fee: true },
-      }),
-      prisma.walletEntry.findMany({
-        where: { walletId: id, wallet: { userId } },
-        select: { walletId: true, amount: true, date: true },
-      }),
-    ])
+  const [wallet, transactions, transfers, walletEntries] = await Promise.all([
+    prisma.wallet.findUnique({ where: { id } }),
+    prisma.transaction.findMany({
+      where: { userId, walletId: id },
+      select: { walletId: true, type: true, amount: true },
+    }),
+    prisma.transfer.findMany({
+      where: { userId, OR: [{ fromWalletId: id }, { toWalletId: id }] },
+      select: { fromWalletId: true, toWalletId: true, amount: true, fee: true },
+    }),
+    prisma.walletEntry.findMany({
+      where: { walletId: id, wallet: { userId } },
+      select: { walletId: true, amount: true, date: true },
+    }),
+  ])
 
   if (!wallet) return 0
   const balances = computeWalletBalances({
     wallets: [wallet],
     transactions,
-    goldDeposits,
-    stocks,
-    stockSales,
     transfers,
     walletEntries,
   })

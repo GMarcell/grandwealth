@@ -290,7 +290,7 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(body.totalWealth).toBe(4_000_000)
   })
 
-  it("subtracts asset purchases from Cash on Hand and counts the asset value", async () => {
+  it("does not subtract gold records from wallet cash and still counts the asset", async () => {
     setupMocks({
       wallets: [{ id: "w1", type: "CASH", openingBalance: 20_000_000 }],
       allTimeCash: [],
@@ -308,11 +308,11 @@ describe("GET /api/dashboard — aggregation correctness", () => {
 
     const body = await (await GET()).json()
 
-    // 20jt opening − 10jt moved into gold.
-    expect(body.cashBalance).toBe(10_000_000)
-    expect(body.totalWallets).toBe(10_000_000)
+    // Gold records are assets only, so the wallet keeps its 20jt opening.
+    expect(body.cashBalance).toBe(20_000_000)
+    expect(body.totalWallets).toBe(20_000_000)
     expect(body.totalGoldValue).toBe(15_000_000)
-    expect(body.totalWealth).toBe(25_000_000)
+    expect(body.totalWealth).toBe(35_000_000)
   })
 
   it("marks gold at the live market price when a price is available", async () => {

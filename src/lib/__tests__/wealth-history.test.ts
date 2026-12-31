@@ -260,16 +260,16 @@ describe("computeNetWorthHistory", () => {
       endDate: new Date(2026, 0, 15),
     })
 
-    // Wallet starts at 10jt and pays 2jt for gold and 1jt for the stock lot,
-    // leaving 7jt. assets = 7jt wallet + 2jt gold + 1jt stock = 10jt,
-    // net worth = 10jt − 4jt debt = 6jt.
+    // Wallet starts at 10jt. Gold and stock records are assets only; they do
+    // not reduce the wallet. assets = 10jt wallet + 2jt gold + 1jt stock =
+    // 13jt, net worth = 13jt − 4jt debt = 9jt.
     expect(history[0]).toMatchObject({
-      cash: 7_000_000,
+      cash: 10_000_000,
       gold: 2_000_000,
       stocks: 1_000_000,
       debt: 4_000_000,
-      assets: 10_000_000,
-      total: 6_000_000,
+      assets: 13_000_000,
+      total: 9_000_000,
     })
   })
 

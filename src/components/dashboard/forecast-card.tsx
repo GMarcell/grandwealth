@@ -68,40 +68,40 @@ export function ForecastCard() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium flex items-center gap-1.5">
-          <CalendarClock className="h-4 w-4 text-muted-foreground" />
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
+        <CardTitle className="flex items-center gap-1.5 text-base">
+          <CalendarClock className="h-4 w-4 text-muted-icon" />
           {data.windowDays}-Day Cash Flow Forecast
         </CardTitle>
-        <Button variant="link" size="sm" className="text-xs h-auto p-0" asChild>
+        <Button variant="link" size="sm" className="h-auto p-0 text-xs" asChild>
           <Link href="/recurring">Manage recurring</Link>
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         {data.events.length === 0 ? (
-          <div className="text-center py-4">
-            <div className="flex h-10 w-10 mx-auto rounded-full bg-muted/50 items-center justify-center mb-2">
-              <CalendarClock className="h-5 w-5 text-muted-foreground/60" />
+          <div className="py-4 text-center">
+            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+              <CalendarClock className="h-5 w-5 text-muted-icon" />
             </div>
-            <p className="text-sm font-medium mb-1">
+            <p className="mb-1 text-sm font-medium">
               No recurring income or bills in the next {data.windowDays} days
             </p>
-            <p className="text-xs text-muted-foreground mb-3">
+            <p className="mb-3 text-xs text-muted-foreground">
               Set up recurring transactions to see where your cash will land.
             </p>
-            <Link href="/recurring">
-              <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/recurring">
                 Add recurring transaction
-                <ArrowRight className="h-3.5 w-3.5 ml-1" />
-              </Button>
-            </Link>
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Link>
+            </Button>
           </div>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Wallet className="h-3 w-3" />
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Wallet className="h-3 w-3 text-muted-icon" />
                   Cash today
                 </p>
                 <p className="text-sm font-semibold">
@@ -110,20 +110,20 @@ export function ForecastCard() {
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3 text-emerald-500" />
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <TrendingUp className="h-3 w-3 text-income" />
                   Projected in
                 </p>
-                <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                <p className="text-sm font-semibold text-income">
                   +{formatCompactIDR(data.projectedIncome)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <TrendingDown className="h-3 w-3 text-red-500" />
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <TrendingDown className="h-3 w-3 text-expense" />
                   Projected out
                 </p>
-                <p className="text-sm font-semibold text-red-600 dark:text-red-400">
+                <p className="text-sm font-semibold text-expense">
                   −{formatCompactIDR(data.projectedExpenses)}
                 </p>
               </div>
@@ -131,9 +131,7 @@ export function ForecastCard() {
                 <p className="text-xs text-muted-foreground">In {data.windowDays} days</p>
                 <p
                   className={`text-sm font-semibold ${
-                    data.endBalance >= 0
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-red-600 dark:text-red-400"
+                    data.endBalance >= 0 ? "text-income" : "text-expense"
                   }`}
                 >
                   {data.endBalance < 0 ? "−" : ""}
@@ -151,22 +149,20 @@ export function ForecastCard() {
               {upcoming.map((event) => (
                 <div
                   key={event.id}
-                  className="flex items-center justify-between rounded-md border px-3 py-1.5"
+                  className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs text-muted-foreground w-12 shrink-0">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="w-12 shrink-0 text-xs text-muted-foreground">
                       {format(new Date(event.date), "MMM d")}
                     </span>
-                    <span className="text-xs font-medium truncate">{event.description}</span>
-                    <span className="text-[10px] text-muted-foreground hidden sm:inline truncate">
+                    <span className="truncate text-xs font-medium">{event.description}</span>
+                    <span className="hidden truncate text-[10px] text-muted-foreground sm:inline">
                       {event.category.replace("_", " ")}
                     </span>
                   </div>
                   <span
-                    className={`text-xs font-medium shrink-0 ${
-                      event.type === "INCOME"
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-red-600 dark:text-red-400"
+                    className={`shrink-0 text-xs font-medium ${
+                      event.type === "INCOME" ? "text-income" : "text-expense"
                     }`}
                   >
                     {event.type === "INCOME" ? "+" : "−"}

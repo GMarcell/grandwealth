@@ -6,6 +6,7 @@ const mockFindWallet = vi.hoisted(() => vi.fn())
 const mockStockFindMany = vi.hoisted(() => vi.fn())
 const mockStockCount = vi.hoisted(() => vi.fn())
 const mockStockCreate = vi.hoisted(() => vi.fn())
+const mockTransactionCreate = vi.hoisted(() => vi.fn())
 const mockStockSaleFindMany = vi.hoisted(() => vi.fn())
 const mockFetchStockPrice = vi.hoisted(() => vi.fn())
 const mockRateLimit = vi.hoisted(() => vi.fn())
@@ -27,6 +28,13 @@ vi.mock("@/lib/prisma", () => ({
       create: mockStockCreate,
     },
     stockSale: { findMany: mockStockSaleFindMany },
+    transaction: { create: mockTransactionCreate },
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        stock: { create: mockStockCreate },
+        transaction: { create: mockTransactionCreate },
+      }),
+    ),
   },
 }))
 
@@ -61,6 +69,7 @@ function setupMocks() {
   mockFindWallet.mockResolvedValue({ id: "w1", userId: "user-1", archived: false })
   mockRateLimit.mockResolvedValue({ allowed: true })
   mockFetchStockPrice.mockResolvedValue(null)
+  mockTransactionCreate.mockResolvedValue({ id: "tx-1" })
   mockStockCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
     id: "stock-1",
     ...data,
@@ -122,10 +131,23 @@ describe("POST /api/stocks — wallet links", () => {
     expect(body.walletId).toBeNull()
   })
 
-  it("does not create an income or expense transaction", async () => {
-    // The prisma mock has no transaction model, so any transaction write
-    // would throw and return 500.
+  it("creates one linked expense transaction for a normal buy", async () => {
     const res = await POST(makeRequest({ ...baseBody, walletId: "w1" }))
     expect(res.status).toBe(201)
+    expect(mockTransactionCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        type: "EXPENSE",
+        category: "STOCKS",
+        amount: 2_000_000,
+        walletId: "w1",
+        stockId: "stock-1",
+      }),
+    })
+  })
+
+  it("creates no transaction for alreadyOwned stock", async () => {
+    const res = await POST(makeRequest({ ...baseBody, alreadyOwned: true }))
+    expect(res.status).toBe(201)
+    expect(mockTransactionCreate).not.toHaveBeenCalled()
   })
 })

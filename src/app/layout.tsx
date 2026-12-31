@@ -102,8 +102,8 @@ export const viewport: Viewport = {
   // available (WCAG 1.4.4). Blocking it also prevented phone users from
   // zooming back out when the layout felt too large.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbf9f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#26231b" },
+    { media: "(prefers-color-scheme: light)", color: "#faf9ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#24163d" },
   ],
 }
 

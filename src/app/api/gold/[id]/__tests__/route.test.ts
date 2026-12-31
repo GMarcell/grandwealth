@@ -6,6 +6,9 @@ const mockAuth = vi.hoisted(() => vi.fn())
 const mockFindUnique = vi.hoisted(() => vi.fn())
 const mockFindMany = vi.hoisted(() => vi.fn())
 const mockUpdate = vi.hoisted(() => vi.fn())
+const mockTransactionCreate = vi.hoisted(() => vi.fn())
+const mockTransactionUpdate = vi.hoisted(() => vi.fn())
+const mockTransactionDelete = vi.hoisted(() => vi.fn())
 const mockFindUser = vi.hoisted(() => vi.fn())
 const mockFindWallet = vi.hoisted(() => vi.fn())
 
@@ -20,6 +23,21 @@ vi.mock("@/lib/prisma", () => ({
       findMany: mockFindMany,
       update: mockUpdate,
     },
+    transaction: {
+      create: mockTransactionCreate,
+      update: mockTransactionUpdate,
+      delete: mockTransactionDelete,
+    },
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        goldDeposit: { update: mockUpdate },
+        transaction: {
+          create: mockTransactionCreate,
+          update: mockTransactionUpdate,
+          delete: mockTransactionDelete,
+        },
+      }),
+    ),
   },
 }))
 
@@ -91,6 +109,9 @@ function setupMocks(existing: DepositFixture, others: DepositFixture[]) {
       ...args.data,
     }),
   )
+  mockTransactionCreate.mockResolvedValue({ id: "tx-1" })
+  mockTransactionUpdate.mockResolvedValue({ id: "tx-1" })
+  mockTransactionDelete.mockResolvedValue({ id: "tx-1" })
 }
 
 // ─── Tests ───────────────────────────────────

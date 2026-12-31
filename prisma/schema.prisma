@@ -177,19 +177,23 @@ model Transfer {
 /// A stock sell record. Buys are stored in Stock; sells are stored here. Lots
 /// held and average cost are calculated across both tables per symbol.
 model StockSale {
-  id          String   @id @default(cuid())
-  symbol      String
-  name        String
-  lots        Int
-  pricePerLot Float
-  date        DateTime @default(now())
-  notes       String?
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  walletId    String
-  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String       @id @default(cuid())
+  symbol          String
+  name            String
+  lots            Int
+  pricePerLot     Float
+  date            DateTime     @default(now())
+  notes           String?
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId        String
+  wallet          Wallet       @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  // New records keep one linked income transaction. Existing records stay
+  // false so the data backfill does not create duplicate money records.
+  syncTransaction Boolean      @default(false)
+  transaction     Transaction?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   @@index([userId, symbol])
   @@index([userId, date])
@@ -277,23 +281,29 @@ enum TransactionType {
 }
 
 model Transaction {
-  id          String          @id @default(cuid())
-  type        TransactionType
-  category    String
-  amount      Float
-  description String
-  notes       String?
-  date        DateTime        @default(now())
-  userId      String
-  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  walletId    String
-  wallet      Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  transferId  String?         @unique
-  transfer    Transfer?       @relation(fields: [transferId], references: [id], onDelete: Cascade)
-  dividendId  String?         @unique
-  dividend    Dividend?       @relation(fields: [dividendId], references: [id], onDelete: Cascade)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id            String          @id @default(cuid())
+  type          TransactionType
+  category      String
+  amount        Float
+  description   String
+  notes         String?
+  date          DateTime        @default(now())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId      String
+  wallet        Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  transferId    String?         @unique
+  transfer      Transfer?       @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  dividendId    String?         @unique
+  dividend      Dividend?       @relation(fields: [dividendId], references: [id], onDelete: Cascade)
+  goldDepositId String?         @unique
+  goldDeposit   GoldDeposit?    @relation(fields: [goldDepositId], references: [id], onDelete: Cascade)
+  stockId       String?         @unique
+  stock         Stock?          @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  stockSaleId   String?         @unique
+  stockSale     StockSale?      @relation(fields: [stockSaleId], references: [id], onDelete: Cascade)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
   @@index([userId, walletId])
   @@index([userId, date])
@@ -342,22 +352,26 @@ enum GoldType {
 }
 
 model GoldDeposit {
-  id           String   @id @default(cuid())
-  type         GoldType
-  weightGram   Float
-  pricePerGram Float
-  totalAmount  Float
-  date         DateTime @default(now())
+  id              String       @id @default(cuid())
+  type            GoldType
+  weightGram      Float
+  pricePerGram    Float
+  totalAmount     Float
+  date            DateTime     @default(now())
   // Bought before tracking began: hold it as an asset, but don't treat the
   // cost as cash leaving the tracked cash balance.
-  alreadyOwned Boolean  @default(false)
-  notes        String?
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  walletId     String?
-  wallet       Wallet?  @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  alreadyOwned    Boolean      @default(false)
+  notes           String?
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId        String?
+  wallet          Wallet?      @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  // New records keep one linked transaction unless alreadyOwned is true.
+  // Existing records stay false so the backfill creates no transactions.
+  syncTransaction Boolean      @default(false)
+  transaction     Transaction?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   @@index([userId, date])
   @@index([userId, notes])
@@ -366,25 +380,29 @@ model GoldDeposit {
 }
 
 model Stock {
-  id               String     @id @default(cuid())
+  id               String       @id @default(cuid())
   symbol           String
   name             String
   quantity         Int
   buyPrice         Float
   currentPrice     Float?
   lastPriceUpdated DateTime?
-  date             DateTime   @default(now())
+  date             DateTime     @default(now())
   // Bought before tracking began: hold it as an asset, but don't treat the
   // cost as cash leaving the tracked cash balance.
-  alreadyOwned     Boolean    @default(false)
+  alreadyOwned     Boolean      @default(false)
   notes            String?
   userId           String
-  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   walletId         String?
-  wallet           Wallet?    @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  wallet           Wallet?      @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  // New records keep one linked transaction unless alreadyOwned is true.
+  // Existing records stay false so the backfill creates no transactions.
+  syncTransaction  Boolean      @default(false)
+  transaction      Transaction?
   dividends        Dividend[]
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
   @@index([userId, date])
   @@index([userId, symbol])
@@ -399,22 +417,22 @@ enum RecurringFrequency {
 }
 
 model RecurringTransaction {
-  id            String             @id @default(cuid())
-  type          TransactionType
-  category      String
-  amount        Float
-  description   String
-  frequency     RecurringFrequency
-  startDate     DateTime
-  endDate       DateTime?
-  nextDate      DateTime
-  active        Boolean            @default(true)
-  userId        String
-  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  walletId      String
-  wallet        Wallet             @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  id          String             @id @default(cuid())
+  type        TransactionType
+  category    String
+  amount      Float
+  description String
+  frequency   RecurringFrequency
+  startDate   DateTime
+  endDate     DateTime?
+  nextDate    DateTime
+  active      Boolean            @default(true)
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId    String
+  wallet      Wallet             @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   @@index([userId, walletId])
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest"
+import { describe, expect, it } from "vitest"
 import {
   computeCashOnHand,
   computeWalletBalances,
@@ -26,32 +26,15 @@ describe("computeWalletBalances", () => {
     expect(balances.get("wa")).toBe(1_200_000)
   })
 
-  it("deducts gold buys and adds gold sells", () => {
+  it("ignores gold records in wallet balances", () => {
     const balances = computeWalletBalances({
       wallets: [walletA],
       goldDeposits: [
         { type: "BUY", totalAmount: 2_000_000, walletId: "wa", date: new Date("2026-01-02") },
         { type: "SELL", totalAmount: 750_000, walletId: "wa", date: new Date("2026-01-03") },
-      ],
-    })
-    expect(balances.get("wa")).toBe(-250_000)
-  })
-
-  it("ignores alreadyOwned gold and stock records", () => {
-    const balances = computeWalletBalances({
-      wallets: [walletA],
-      goldDeposits: [
         {
           type: "BUY",
-          totalAmount: 2_000_000,
-          walletId: "wa",
-          alreadyOwned: true,
-        },
-      ],
-      stocks: [
-        {
-          quantity: 10,
-          buyPrice: 100_000,
+          totalAmount: 5_000_000,
           walletId: "wa",
           alreadyOwned: true,
         },
@@ -60,17 +43,23 @@ describe("computeWalletBalances", () => {
     expect(balances.get("wa")).toBe(1_000_000)
   })
 
-  it("deducts stock buys and adds stock sale proceeds", () => {
+  it("ignores stock buys and stock sales in wallet balances", () => {
     const balances = computeWalletBalances({
       wallets: [walletA],
       stocks: [
         { quantity: 2, buyPrice: 500_000, walletId: "wa", date: new Date("2026-01-02") },
+        {
+          quantity: 10,
+          buyPrice: 100_000,
+          walletId: "wa",
+          alreadyOwned: true,
+        },
       ],
       stockSales: [
         { lots: 1, pricePerLot: 800_000, walletId: "wa", date: new Date("2026-01-03") },
       ],
     })
-    expect(balances.get("wa")).toBe(800_000)
+    expect(balances.get("wa")).toBe(1_000_000)
   })
 
   it("moves transfer amounts between wallets", () => {
@@ -84,19 +73,29 @@ describe("computeWalletBalances", () => {
     expect(balances.get("wb")).toBe(750_000)
   })
 
-  it("reflects edits and deletes because balances come from records", () => {
-    const buy = { quantity: 2, buyPrice: 500_000, walletId: "wa", date: new Date("2026-01-02") }
-    const before = computeWalletBalances({ wallets: [walletA], stocks: [buy] })
+  it("reflects linked transaction edits and deletes without reading asset records", () => {
+    const buy = {
+      type: "EXPENSE" as const,
+      amount: 1_000_000,
+      walletId: "wa",
+      date: new Date("2026-01-02"),
+    }
+    const before = computeWalletBalances({ wallets: [walletA], transactions: [buy] })
     const edited = computeWalletBalances({
       wallets: [walletA],
-      stocks: [{ ...buy, quantity: 1 }],
+      transactions: [{ ...buy, amount: 500_000 }],
     })
-    const deleted = computeWalletBalances({ wallets: [walletA] })
+    const deleted = computeWalletBalances({ wallets: [walletA], transactions: [] })
     const afterSale = computeWalletBalances({
       wallets: [walletA],
-      stocks: [buy],
-      stockSales: [
-        { lots: 1, pricePerLot: 600_000, walletId: "wa", date: new Date("2026-01-03") },
+      transactions: [
+        buy,
+        {
+          type: "INCOME",
+          amount: 600_000,
+          walletId: "wa",
+          date: new Date("2026-01-03"),
+        },
       ],
     })
 
@@ -129,8 +128,8 @@ describe("wallet totals", () => {
     goldDeposits: [{ type: "BUY" as const, totalAmount: 200_000, walletId: "wa" }],
   }
 
-  it("totalWalletBalance sums all wallets", () => {
-    expect(totalWalletBalance(input)).toBe(1_300_000)
+  it("totalWalletBalance sums all wallets and ignores gold records", () => {
+    expect(totalWalletBalance(input)).toBe(1_500_000)
   })
 
   it("computeCashOnHand sums only CASH wallets", () => {

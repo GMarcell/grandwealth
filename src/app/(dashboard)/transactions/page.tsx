@@ -61,6 +61,7 @@ import {
 import { getBudgetAlert } from "@/lib/helper/transaction"
 import { apiMutate, isQueuedResult } from "@/lib/api-mutate"
 import { buyShortcutHref } from "@/lib/wallet-shortcuts"
+import { assetLabel } from "@/lib/asset-transactions"
 import { PREDEFINED_EXPENSE, PREDEFINED_INCOME, TRANSACTION_TYPES } from "@/const/transaction"
 import TransactionSkeleton from "@/components/dashboard/transaction/skeleton"
 
@@ -71,6 +72,7 @@ type TransactionPayload = {
   description: string
   date: string
   walletId: string
+  goldAdjustment?: "WEIGHT" | "PRICE_PER_GRAM"
 }
 
 interface WalletOption {
@@ -92,6 +94,7 @@ export default function TransactionsPage() {
   const [page, setPage] = useState(1)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingTransaction, setEditingTransaction] = useState<TransactionInterface | null>(null)
+  const [goldAdjustment, setGoldAdjustment] = useState<"WEIGHT" | "PRICE_PER_GRAM" | "">("")
   const [importReport, setImportReport] = useState<{
     imported: number
     total: number
@@ -408,6 +411,7 @@ export default function TransactionsPage() {
 
   function resetForm() {
     setEditingTransaction(null)
+    setGoldAdjustment("")
     reset({
       type: "EXPENSE",
       category: "",
@@ -421,6 +425,7 @@ export default function TransactionsPage() {
 
   function openEdit(tx: TransactionInterface) {
     setEditingTransaction(tx)
+    setGoldAdjustment("")
     reset({
       type: tx.type as "INCOME" | "EXPENSE",
       category: tx.category,
@@ -433,16 +438,28 @@ export default function TransactionsPage() {
   }
 
   function onFormSubmit(data: TransactionFormData) {
-    const payload = {
+    const amount = parseFloat(data.amount)
+    const payload: TransactionPayload = {
       type: data.type,
       category: data.category,
-      amount: parseFloat(data.amount),
+      amount,
       description: data.description,
       date: new Date(data.date).toISOString(),
       walletId: data.walletId,
     }
 
     if (editingTransaction) {
+      if (
+        editingTransaction.linkedAsset === "GOLD" &&
+        amount !== editingTransaction.amount &&
+        !goldAdjustment
+      ) {
+        toast.error("Choose whether the amount change updates the weight or the price per gram")
+        return
+      }
+      if (editingTransaction.linkedAsset === "GOLD" && goldAdjustment) {
+        payload.goldAdjustment = goldAdjustment
+      }
       updateMutation.mutate({ id: editingTransaction.id, ...payload })
     } else {
       createMutation.mutate(payload)
@@ -658,10 +675,16 @@ export default function TransactionsPage() {
                                 variant="ghost"
                                 size="icon-sm"
                                 onClick={async () => {
+                                  const linked = tx.linkedAsset
                                   if (
-                                    await confirmDialog({
-                                      title: "Delete this transaction?",
-                                    })
+                                    await confirmDialog(
+                                      linked
+                                        ? {
+                                            title: "Delete this transaction and linked record?",
+                                            description: `This also deletes the linked ${assetLabel(linked)}.`,
+                                          }
+                                        : { title: "Delete this transaction?" },
+                                    )
                                   ) {
                                     deleteMutation.mutate(tx.id)
                                   }
@@ -849,6 +872,7 @@ export default function TransactionsPage() {
                           type="button"
                           variant={field.value === t ? "default" : "outline"}
                           size="sm"
+                          disabled={!!editingTransaction?.linkedAsset}
                           onClick={() => {
                             field.onChange(t)
                             setValue("category", "")
@@ -875,7 +899,12 @@ export default function TransactionsPage() {
                   name="category"
                   control={control}
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange} required>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={!!editingTransaction?.linkedAsset}
+                      required
+                    >
                       <SelectTrigger {...fieldErrorProps(errors, "category")}>
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
@@ -904,6 +933,27 @@ export default function TransactionsPage() {
                 />
                 <FormError errors={errors} name="amount" />
               </div>
+
+              {editingTransaction?.linkedAsset === "GOLD" && (
+                <div className="space-y-2">
+                  <Label>If the amount changes, what should change?</Label>
+                  <Select
+                    value={goldAdjustment}
+                    onValueChange={(v) => setGoldAdjustment(v as "WEIGHT" | "PRICE_PER_GRAM")}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose weight or price per gram" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="WEIGHT">Gold weight (grams)</SelectItem>
+                      <SelectItem value="PRICE_PER_GRAM">Price per gram</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    The server needs this choice only when the amount changes.
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>

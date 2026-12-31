@@ -57,6 +57,7 @@ interface GoldDeposit {
   alreadyOwned: boolean
   walletId: string | null
   walletName?: string | null
+  linkedTransactionId?: string | null
 }
 
 type GoldFormData = z.infer<typeof goldFormSchema>
@@ -654,7 +655,16 @@ export default function GoldPage() {
                       variant="ghost"
                       size="icon-sm"
                       onClick={async () => {
-                        if (await confirmDialog({ title: "Delete this gold record?" })) {
+                        if (
+                          await confirmDialog(
+                            d.linkedTransactionId
+                              ? {
+                                  title: "Delete this gold record and linked transaction?",
+                                  description: "This also deletes the linked transaction.",
+                                }
+                              : { title: "Delete this gold record?" },
+                          )
+                        ) {
                           deleteMutation.mutate(d.id)
                         }
                       }}

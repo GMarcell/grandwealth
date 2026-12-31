@@ -40,7 +40,7 @@ export function FormError({ errors, name, className, id }: FormErrorProps) {
       id={id ?? `${name}-error`}
       role="alert"
       className={cn(
-        "text-xs text-red-500 mt-1.5 animate-in fade-in slide-in-from-top-1 duration-150 ease-out",
+        "text-xs text-expense mt-1.5 animate-in fade-in slide-in-from-top-1 duration-150 ease-out",
         className,
       )}
     >

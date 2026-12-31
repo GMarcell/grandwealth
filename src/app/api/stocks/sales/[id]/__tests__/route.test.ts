@@ -8,6 +8,9 @@ const mockSaleFindMany = vi.hoisted(() => vi.fn())
 const mockSaleUpdate = vi.hoisted(() => vi.fn())
 const mockSaleDelete = vi.hoisted(() => vi.fn())
 const mockStockFindMany = vi.hoisted(() => vi.fn())
+const mockTransactionCreate = vi.hoisted(() => vi.fn())
+const mockTransactionUpdate = vi.hoisted(() => vi.fn())
+const mockTransactionDelete = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
 vi.mock("@/lib/prisma", () => ({
@@ -21,6 +24,21 @@ vi.mock("@/lib/prisma", () => ({
       update: mockSaleUpdate,
       delete: mockSaleDelete,
     },
+    transaction: {
+      create: mockTransactionCreate,
+      update: mockTransactionUpdate,
+      delete: mockTransactionDelete,
+    },
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({
+        stockSale: { update: mockSaleUpdate, delete: mockSaleDelete },
+        transaction: {
+          create: mockTransactionCreate,
+          update: mockTransactionUpdate,
+          delete: mockTransactionDelete,
+        },
+      }),
+    ),
   },
 }))
 
@@ -67,6 +85,9 @@ function setupMocks() {
     async ({ data }: { data: Record<string, unknown> }) => ({ ...existing, ...data }),
   )
   mockSaleDelete.mockResolvedValue(existing)
+  mockTransactionCreate.mockResolvedValue({ id: "tx-1" })
+  mockTransactionUpdate.mockResolvedValue({ id: "tx-1" })
+  mockTransactionDelete.mockResolvedValue({ id: "tx-1" })
 }
 
 describe("PATCH/DELETE /api/stocks/sales/[id] — wallet links", () => {

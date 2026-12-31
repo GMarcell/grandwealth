@@ -70,8 +70,10 @@ function beforeCutoff(date: Date | undefined, cutoff: Date | undefined): boolean
  * Calculate every wallet's balance from records. Balances are never stored, so
  * editing or deleting a record updates the balance automatically.
  *
- * Transfer records move only `amount`. The transfer fee is a linked expense
- * transaction in the source wallet, so it is subtracted once as an expense.
+ * Transactions are the source of truth for money. Gold and stock records are
+ * assets only and never change a wallet balance directly — a linked
+ * transaction carries their money. Transfer records move only `amount`, and
+ * the transfer fee is a linked expense transaction in the source wallet.
  */
 export function computeWalletBalances(
   input: WalletBalanceInput,
@@ -91,23 +93,6 @@ export function computeWalletBalances(
   for (const tx of input.transactions ?? []) {
     if (!beforeCutoff(tx.date, cutoff)) continue
     add(tx.walletId, tx.type === "INCOME" ? tx.amount : -tx.amount)
-  }
-
-  for (const gold of input.goldDeposits ?? []) {
-    if (gold.alreadyOwned) continue
-    if (!beforeCutoff(gold.date, cutoff)) continue
-    add(gold.walletId, gold.type === "BUY" ? -gold.totalAmount : gold.totalAmount)
-  }
-
-  for (const stock of input.stocks ?? []) {
-    if (stock.alreadyOwned) continue
-    if (!beforeCutoff(stock.date, cutoff)) continue
-    add(stock.walletId, -(stock.quantity * stock.buyPrice))
-  }
-
-  for (const sale of input.stockSales ?? []) {
-    if (!beforeCutoff(sale.date, cutoff)) continue
-    add(sale.walletId, sale.lots * sale.pricePerLot)
   }
 
   for (const transfer of input.transfers ?? []) {

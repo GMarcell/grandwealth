@@ -8,6 +8,7 @@ import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { parsePagination, paginatedResponse } from "@/lib/utils"
 import { computeStockPortfolio } from "@/lib/stocks"
 import { checkWalletForWrite } from "@/lib/wallet-access"
+import { STOCK_CATEGORY, stockTransactionDescription } from "@/lib/asset-transactions"
 import type { Prisma } from "@prisma/client"
 
 export const GET = withProUser(GET_handler)
@@ -43,7 +44,10 @@ async function GET_handler(userId: string, req: Request) {
     const stocks = await prisma.stock.findMany({
       where,
       orderBy: { date: "desc" },
-      include: { wallet: { select: { name: true } } },
+      include: {
+        wallet: { select: { name: true } },
+        transaction: { select: { id: true } },
+      },
     })
     return NextResponse.json(
       stocks.map((s) => ({
@@ -59,6 +63,8 @@ async function GET_handler(userId: string, req: Request) {
         walletId: s.walletId,
         walletName: (s as { wallet?: { name: string } | null }).wallet?.name ?? null,
         notes: s.notes,
+        linkedTransactionId:
+          (s as { transaction?: { id: string } | null }).transaction?.id ?? null,
       })),
     )
   }
@@ -69,7 +75,10 @@ async function GET_handler(userId: string, req: Request) {
       orderBy: { date: "desc" },
       skip: (pagination.page - 1) * pagination.pageSize,
       take: pagination.pageSize,
-      include: { wallet: { select: { name: true } } },
+      include: {
+        wallet: { select: { name: true } },
+        transaction: { select: { id: true } },
+      },
     }),
     prisma.stock.count({ where }),
     prisma.stock.findMany({ where: { userId }, orderBy: { date: "asc" } }),
@@ -89,6 +98,7 @@ async function GET_handler(userId: string, req: Request) {
     walletId: s.walletId,
     walletName: (s as { wallet?: { name: string } | null }).wallet?.name ?? null,
     notes: s.notes,
+    linkedTransactionId: (s as { transaction?: { id: string } | null }).transaction?.id ?? null,
   }))
 
   const portfolio = computeStockPortfolio(allBuys, allSales)
@@ -140,19 +150,43 @@ async function POST_handler(userId: string, req: Request) {
       resolvedWalletId = walletId
     }
 
-    // Create the stock record
-    const stock = await prisma.stock.create({
-      data: {
-        symbol,
-        name,
-        quantity,
-        buyPrice,
-        date: date ? new Date(date) : new Date(),
-        alreadyOwned: alreadyOwned ?? false,
-        walletId: resolvedWalletId,
-        notes: notes ?? null,
-        userId: userId,
-      },
+    // Create the stock record and its linked expense in one database transaction.
+    const stock = await prisma.$transaction(async (tx) => {
+      const created = await tx.stock.create({
+        data: {
+          symbol,
+          name,
+          quantity,
+          buyPrice,
+          date: date ? new Date(date) : new Date(),
+          alreadyOwned: alreadyOwned ?? false,
+          walletId: resolvedWalletId,
+          notes: notes ?? null,
+          userId: userId,
+          syncTransaction: true,
+        },
+      })
+
+      if (!created.alreadyOwned && created.walletId) {
+        await tx.transaction.create({
+          data: {
+            type: "EXPENSE",
+            category: STOCK_CATEGORY,
+            amount: created.quantity * created.buyPrice,
+            description: stockTransactionDescription(
+              created.symbol,
+              created.quantity,
+              created.notes,
+            ),
+            date: created.date,
+            userId,
+            walletId: created.walletId,
+            stockId: created.id,
+          },
+        })
+      }
+
+      return created
     })
 
     // Auto-fetch live price from Yahoo Finance
@@ -192,6 +226,7 @@ async function POST_handler(userId: string, req: Request) {
         alreadyOwned: stock.alreadyOwned,
         walletId: stock.walletId,
         notes: stock.notes,
+        linkedTransactionId: null,
       },
       { status: 201 },
     )

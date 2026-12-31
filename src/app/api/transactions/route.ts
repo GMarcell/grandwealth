@@ -10,6 +10,7 @@ import { computeMonthlyBalanceChain } from "@/lib/monthly-balance"
 import { isValidRuleType } from "@/lib/rule-type"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { checkWalletForWrite } from "@/lib/wallet-access"
+import { linkedAssetKind } from "@/lib/asset-transactions"
 import type { Prisma } from "@prisma/client"
 
 export const GET = withUser(GET_handler)
@@ -118,6 +119,10 @@ async function GET_handler(userId: string, req: Request) {
     walletName: (tx as { wallet?: { name: string } }).wallet?.name ?? null,
     transferId: tx.transferId ?? null,
     dividendId: tx.dividendId ?? null,
+    goldDepositId: tx.goldDepositId ?? null,
+    stockId: tx.stockId ?? null,
+    stockSaleId: tx.stockSaleId ?? null,
+    linkedAsset: linkedAssetKind(tx),
   }))
 
   const summary = {

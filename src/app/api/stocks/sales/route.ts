@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { heldLotsForSymbol } from "@/lib/stocks"
 import { checkWalletForWrite } from "@/lib/wallet-access"
+import { SALE_CATEGORY, stockSaleTransactionDescription } from "@/lib/asset-transactions"
 
 export const GET = withProUser(GET_handler)
 
@@ -15,7 +16,10 @@ async function GET_handler(userId: string) {
       where: { userId },
       orderBy: { date: "desc" },
       take: 100,
-      include: { wallet: { select: { name: true } } },
+      include: {
+        wallet: { select: { name: true } },
+        transaction: { select: { id: true } },
+      },
     })
 
     return NextResponse.json({
@@ -30,6 +34,8 @@ async function GET_handler(userId: string) {
         notes: s.notes,
         walletId: s.walletId,
         walletName: (s as { wallet?: { name: string } | null }).wallet?.name ?? null,
+        linkedTransactionId:
+          (s as { transaction?: { id: string } | null }).transaction?.id ?? null,
       })),
     })
   } catch (error) {
@@ -79,17 +85,39 @@ async function POST_handler(userId: string, req: Request) {
     )
     const name = matchingBuy?.name ?? symbol
 
-    const sale = await prisma.stockSale.create({
-      data: {
-        symbol,
-        name,
-        lots,
-        pricePerLot,
-        date: date ? new Date(date) : new Date(),
-        notes: notes ?? null,
-        walletId,
-        userId,
-      },
+    const sale = await prisma.$transaction(async (tx) => {
+      const created = await tx.stockSale.create({
+        data: {
+          symbol,
+          name,
+          lots,
+          pricePerLot,
+          date: date ? new Date(date) : new Date(),
+          notes: notes ?? null,
+          walletId,
+          userId,
+          syncTransaction: true,
+        },
+      })
+
+      await tx.transaction.create({
+        data: {
+          type: "INCOME",
+          category: SALE_CATEGORY,
+          amount: created.lots * created.pricePerLot,
+          description: stockSaleTransactionDescription(
+            created.symbol,
+            created.lots,
+            created.notes,
+          ),
+          date: created.date,
+          userId,
+          walletId: created.walletId,
+          stockSaleId: created.id,
+        },
+      })
+
+      return created
     })
 
     await recordIdempotencyKey(req, userId)
@@ -105,6 +133,7 @@ async function POST_handler(userId: string, req: Request) {
         date: sale.date.toISOString(),
         notes: sale.notes,
         walletId: sale.walletId,
+        linkedTransactionId: null,
       },
       { status: 201 },
     )

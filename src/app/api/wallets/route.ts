@@ -10,44 +10,28 @@ export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
   try {
-    const [wallets, transactions, goldDeposits, stocks, stockSales, transfers, walletEntries] =
-      await Promise.all([
-        prisma.wallet.findMany({
-          where: { userId },
-          orderBy: [{ archived: "asc" }, { name: "asc" }],
-        }),
-        prisma.transaction.findMany({
-          where: { userId },
-          select: { walletId: true, type: true, amount: true },
-        }),
-        prisma.goldDeposit.findMany({
-          where: { userId },
-          select: { walletId: true, type: true, totalAmount: true, alreadyOwned: true },
-        }),
-        prisma.stock.findMany({
-          where: { userId },
-          select: { walletId: true, quantity: true, buyPrice: true, alreadyOwned: true },
-        }),
-        prisma.stockSale.findMany({
-          where: { userId },
-          select: { walletId: true, lots: true, pricePerLot: true },
-        }),
-        prisma.transfer.findMany({
-          where: { userId },
-          select: { fromWalletId: true, toWalletId: true, amount: true, fee: true },
-        }),
-        prisma.walletEntry.findMany({
-          where: { wallet: { userId } },
-          select: { walletId: true, amount: true, date: true },
-        }),
-      ])
+    const [wallets, transactions, transfers, walletEntries] = await Promise.all([
+      prisma.wallet.findMany({
+        where: { userId },
+        orderBy: [{ archived: "asc" }, { name: "asc" }],
+      }),
+      prisma.transaction.findMany({
+        where: { userId },
+        select: { walletId: true, type: true, amount: true },
+      }),
+      prisma.transfer.findMany({
+        where: { userId },
+        select: { fromWalletId: true, toWalletId: true, amount: true, fee: true },
+      }),
+      prisma.walletEntry.findMany({
+        where: { wallet: { userId } },
+        select: { walletId: true, amount: true, date: true },
+      }),
+    ])
 
     const balances = computeWalletBalances({
       wallets,
       transactions,
-      goldDeposits,
-      stocks,
-      stockSales,
       transfers,
       walletEntries,
     })
@@ -67,9 +51,6 @@ async function GET_handler(userId: string) {
     const cashOnHand = computeCashOnHand({
       wallets,
       transactions,
-      goldDeposits,
-      stocks,
-      stockSales,
       transfers,
       walletEntries,
     })

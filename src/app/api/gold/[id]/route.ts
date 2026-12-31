@@ -5,6 +5,11 @@ import { updateGoldSchema, safeParseBody } from "@/lib/validation"
 import { validateGoldChange } from "@/lib/gold"
 import { shortCircuitIdempotent, recordIdempotencyKey } from "@/lib/idempotency"
 import { checkWalletForWrite } from "@/lib/wallet-access"
+import {
+  goldTransactionCategory,
+  goldTransactionDescription,
+  goldTransactionType,
+} from "@/lib/asset-transactions"
 
 export const PATCH = withProUser(PATCH_handler)
 
@@ -19,7 +24,10 @@ async function PATCH_handler(
     const replayed = await shortCircuitIdempotent(req, userId)
     if (replayed) return replayed
 
-    const existing = await prisma.goldDeposit.findUnique({ where: { id } })
+    const existing = await prisma.goldDeposit.findUnique({
+      where: { id },
+      include: { transaction: true },
+    })
     if (!existing || existing.userId !== userId) {
       return NextResponse.json({ error: "Not found" }, { status: 404 })
     }
@@ -84,9 +92,63 @@ async function PATCH_handler(
       }
     }
 
-    const updated = await prisma.goldDeposit.update({
-      where: { id },
-      data,
+    const nextType = (data.type as "BUY" | "SELL" | undefined) ?? existing.type
+    const nextWeight = (data.weightGram as number | undefined) ?? existing.weightGram
+    const nextTotal = (data.totalAmount as number | undefined) ?? existing.totalAmount
+    const nextDate = (data.date as Date | undefined) ?? existing.date
+    const nextNotes = notes !== undefined ? (notes ?? null) : existing.notes
+    const nextWalletId = nextAlreadyOwned
+      ? null
+      : walletId !== undefined
+        ? (walletId ?? null)
+        : existing.walletId
+
+    if (!nextAlreadyOwned && !nextWalletId) {
+      return NextResponse.json({ error: "Wallet is required" }, { status: 400 })
+    }
+
+    const existingTransaction = (
+      existing as typeof existing & { transaction?: { id: string } | null }
+    ).transaction
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.goldDeposit.update({
+        where: { id },
+        data,
+      })
+
+      if (nextAlreadyOwned) {
+        if (existingTransaction) {
+          await tx.transaction.delete({ where: { id: existingTransaction.id } })
+        }
+      } else if (existingTransaction) {
+        await tx.transaction.update({
+          where: { id: existingTransaction.id },
+          data: {
+            type: goldTransactionType(nextType),
+            category: goldTransactionCategory(nextType),
+            amount: nextTotal,
+            description: goldTransactionDescription(nextType, nextWeight, nextNotes),
+            date: nextDate,
+            walletId: nextWalletId as string,
+          },
+        })
+      } else if (existing.syncTransaction) {
+        await tx.transaction.create({
+          data: {
+            type: goldTransactionType(nextType),
+            category: goldTransactionCategory(nextType),
+            amount: nextTotal,
+            description: goldTransactionDescription(nextType, nextWeight, nextNotes),
+            date: nextDate,
+            userId,
+            walletId: nextWalletId as string,
+            goldDepositId: id,
+          },
+        })
+      }
+
+      return result
     })
 
     await recordIdempotencyKey(req, userId)
