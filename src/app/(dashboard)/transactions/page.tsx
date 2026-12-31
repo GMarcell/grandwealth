@@ -1207,7 +1207,7 @@ export default function TransactionsPage() {
               {/* Income Section */}
               {transactionList.length > 0 && (
                 <div>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between my-3 ">
                     <h3 className="text-sm font-semibold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                       <TrendingUp className="h-4 w-4" />
                       Transactions

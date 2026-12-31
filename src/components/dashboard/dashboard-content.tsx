@@ -491,10 +491,7 @@ export function DashboardContent() {
               className="h-auto min-h-[44px] justify-start p-3 text-sm"
             >
               <Link href="/gold">
-                <CircleDollarSign
-                  className="h-4 w-4 shrink-0 text-muted-icon"
-                  aria-hidden="true"
-                />
+                <CircleDollarSign className="h-4 w-4 shrink-0 text-muted-icon" aria-hidden="true" />
                 <span className="sm:hidden">Gold</span>
                 <span className="hidden sm:inline">Record gold</span>
               </Link>
@@ -668,19 +665,17 @@ export function DashboardContent() {
                   >
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        (data.budgetSummary.totalEffective ||
-                          data.budgetSummary.totalBudgeted) > 0 &&
+                        (data.budgetSummary.totalEffective || data.budgetSummary.totalBudgeted) >
+                          0 &&
                         data.budgetSummary.totalSpent /
-                          (data.budgetSummary.totalEffective ||
-                            data.budgetSummary.totalBudgeted) >
+                          (data.budgetSummary.totalEffective || data.budgetSummary.totalBudgeted) >
                           0.8
                           ? "bg-gold"
                           : "bg-income"
                       }`}
                       style={{
                         width: `${
-                          (data.budgetSummary.totalEffective ||
-                          data.budgetSummary.totalBudgeted) >
+                          (data.budgetSummary.totalEffective || data.budgetSummary.totalBudgeted) >
                           0
                             ? Math.min(
                                 (data.budgetSummary.totalSpent /
@@ -820,9 +815,7 @@ export function DashboardContent() {
                             {formatCompactIDR(data.budget5050.needs.target)}
                           </span>
                           <Badge
-                            variant={
-                              data.budget5050.needs.percent <= 50 ? "secondary" : "loss"
-                            }
+                            variant={data.budget5050.needs.percent <= 50 ? "secondary" : "loss"}
                           >
                             {data.budget5050.needs.percent.toFixed(1)}%
                           </Badge>
@@ -873,9 +866,7 @@ export function DashboardContent() {
                             {formatCompactIDR(data.budget5050.wants.target)}
                           </span>
                           <Badge
-                            variant={
-                              data.budget5050.wants.percent <= 30 ? "secondary" : "loss"
-                            }
+                            variant={data.budget5050.wants.percent <= 30 ? "secondary" : "loss"}
                           >
                             {data.budget5050.wants.percent.toFixed(1)}%
                           </Badge>
@@ -991,7 +982,7 @@ export function DashboardContent() {
           >
             <Card className="border-primary/25 transition-colors group-hover:border-primary/50">
               <CardContent className="p-5">
-                <div className="mb-3 flex items-start justify-between gap-3">
+                <div className="mb-3 flex items-start justify-between gap-3 pt-3">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft">
                       <Brain className="h-4 w-4 text-primary" />

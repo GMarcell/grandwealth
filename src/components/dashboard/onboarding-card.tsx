@@ -29,11 +29,7 @@ interface OnboardingCardProps {
  * records. Dismissal is remembered locally, and the card disappears on its own
  * once every step is complete.
  */
-export function OnboardingCard({
-  hasTransactions,
-  hasBudget,
-  hasInvestment,
-}: OnboardingCardProps) {
+export function OnboardingCard({ hasTransactions, hasBudget, hasInvestment }: OnboardingCardProps) {
   // `null` means "not read yet". Starting hidden avoids rendering the card for
   // users who previously dismissed it and then popping it away after mount.
   const [dismissed, setDismissed] = useState<boolean | null>(null)
@@ -87,7 +83,7 @@ export function OnboardingCard({
   return (
     <Card className="border-primary/25 bg-primary-soft">
       <CardContent className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 mt-3">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card">
               <Sparkles className="h-4 w-4 text-primary" />
