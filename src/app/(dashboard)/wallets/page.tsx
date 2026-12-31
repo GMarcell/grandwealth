@@ -14,6 +14,7 @@ import {
   Banknote,
   Landmark,
   Smartphone,
+  Scale,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -36,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { WalletReconcileDialog } from "@/components/wallets/wallet-reconcile-dialog"
 import { formatIDR, formatDate } from "@/lib/utils"
 import { apiGet } from "@/lib/api-get"
 import { apiMutate, isQueuedResult } from "@/lib/api-mutate"
@@ -93,6 +95,7 @@ export default function WalletsPage() {
     archived: boolean
   }>({ name: "", type: "BANK", openingBalance: "0", archived: false })
   const [walletError, setWalletError] = useState("")
+  const [reconcileWallet, setReconcileWallet] = useState<Wallet | null>(null)
 
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
   const [editingTransfer, setEditingTransfer] = useState<Transfer | null>(null)
@@ -125,6 +128,7 @@ export default function WalletsPage() {
     queryClient.invalidateQueries({ queryKey: ["transfers"] })
     queryClient.invalidateQueries({ queryKey: ["transactions"] })
     queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+    queryClient.invalidateQueries({ queryKey: ["net-worth"] })
     queryClient.invalidateQueries({ queryKey: ["gold"] })
     queryClient.invalidateQueries({ queryKey: ["stocks"] })
     queryClient.invalidateQueries({ queryKey: ["dividends"] })
@@ -449,6 +453,16 @@ export default function WalletsPage() {
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      onClick={() => setReconcileWallet(wallet)}
+                      aria-label={wallet.archived ? "View adjustments" : "Reconcile wallet"}
+                      title={wallet.archived ? "View adjustments" : "Reconcile wallet"}
+                      className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+                    >
+                      <Scale className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => openEditWallet(wallet)}
                       aria-label="Edit wallet"
                       className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
@@ -660,6 +674,14 @@ export default function WalletsPage() {
           )}
         </CardContent>
       </Card>
+
+      {reconcileWallet && (
+        <WalletReconcileDialog
+          wallet={reconcileWallet}
+          onClose={() => setReconcileWallet(null)}
+          onChanged={invalidate}
+        />
+      )}
     </div>
   )
 }

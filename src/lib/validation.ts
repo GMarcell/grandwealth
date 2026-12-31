@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { isFutureJakartaDate, parseJakartaDateKey } from "@/lib/jakarta-date"
 
 // ─── Shared fields ───────────────────────────
 
@@ -40,6 +41,19 @@ export const updateWalletSchema = z.object({
   type: z.enum(["CASH", "BANK", "EWALLET"], { message: "Type must be CASH, BANK, or EWALLET" }).optional(),
   openingBalance: z.number().finite().optional(),
   archived: z.boolean().optional(),
+})
+
+export const walletReconcileDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format")
+  .refine((value) => parseJakartaDateKey(value) !== null, "Invalid date")
+  .refine((value) => !isFutureJakartaDate(value), "Date cannot be in the future")
+
+export const reconcileWalletSchema = z.object({
+  realBalance: z.number().finite("Real balance must be a number"),
+  date: walletReconcileDateSchema,
+  note: z.string().trim().max(500, "Note must be 500 characters or less").optional(),
+  expectedRecordedBalance: z.number().finite("Recorded balance must be a number"),
 })
 
 export const createTransferSchema = z.object({

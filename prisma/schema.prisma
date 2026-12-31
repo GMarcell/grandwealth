@@ -127,15 +127,25 @@ model Wallet {
   @@index([userId])
 }
 
-/// A dated wallet balance change that is not income or expense. Used for
-/// migrated savings movements so balances and history keep their original dates.
+enum WalletEntryKind {
+  MIGRATED_SAVINGS
+  RECONCILIATION
+}
+
+/// A dated wallet balance change that is not income or expense. Migrated
+/// savings entries keep their original data. Reconciliation entries record the
+/// balance the user saw and the real balance they entered.
 model WalletEntry {
-  id        String   @id @default(cuid())
-  amount    Float
-  date      DateTime
-  walletId  String
-  wallet    Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  id              String          @id @default(cuid())
+  amount          Float
+  date            DateTime
+  walletId        String
+  wallet          Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  kind            WalletEntryKind @default(MIGRATED_SAVINGS)
+  recordedBalance Float?
+  realBalance     Float?
+  note            String?
+  createdAt       DateTime        @default(now())
 
   @@index([walletId, date])
 }
