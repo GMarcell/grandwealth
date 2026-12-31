@@ -216,7 +216,7 @@ export async function generateAnalysisForUserAndMonth(
 
   // Gold — shared accounting helper (BUY adds weight + cost, SELL removes
   // weight + average-cost share) so the reported value matches the gold page,
-  // dashboard, and net-worth history.
+  // and dashboard.
   const goldDeposits = await prisma.goldDeposit.findMany({
     where: { userId },
   })

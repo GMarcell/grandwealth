@@ -43,7 +43,7 @@ async function GET_handler(userId: string) {
         },
       }),
       // Current cash position: all-time income minus expenses, the same cash
-      // definition the dashboard hero and net-worth chart use.
+      // definition the dashboard and gold page use.
       prisma.transaction.groupBy({
         by: ["type"],
         where: { userId, date: { lte: now } },

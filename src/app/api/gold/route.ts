@@ -74,7 +74,7 @@ async function GET_handler(userId: string, req: Request) {
 
   // Compute aggregate summaries from ALL records (not just current page)
   // using the shared gold accounting helper so BUY/SELL cost-basis handling is
-  // identical to the dashboard, net-worth history, and AI analysis.
+  // identical to the dashboard and AI analysis.
   const { totalWeight, totalInvested } = computeGoldPortfolio(allDeposits)
 
   const mapped = deposits.map((d) => ({

@@ -1,23 +1,14 @@
 /**
  * Internal money movements: cash ↔ tracked assets.
  *
- * Depositing into savings, buying gold, or buying stocks moves money OUT of
- * cash; withdrawing from savings or selling gold moves it back IN. These are
- * transfers, not income or expenses — they must never change the income and
- * expense totals, budgets, or the savings rate. A transfer leaves net wealth
- * unchanged: cash falls by the amount the asset rises (and vice versa).
+ * Buying gold or stocks moves money OUT of cash; selling gold moves it back
+ * IN. These are transfers, not income or expenses — they must never change
+ * the income and expense totals, budgets, or the savings rate. A transfer only
+ * moves money between cash and assets.
  *
  * "Cash" is therefore all-time net cash flow (income − expenses) minus the net
  * amount moved into tracked assets.
  */
-
-export type SavingsTransferLike = {
-  type: "DEPOSIT" | "WITHDRAWAL"
-  amount: number
-  date: Date
-  /** Balance that existed before tracking began — not a cash transfer. */
-  alreadyOwned?: boolean
-}
 
 export type GoldTransferLike = {
   type: "BUY" | "SELL"
@@ -37,7 +28,6 @@ export type StockTransferLike = {
 }
 
 export interface CashTransferInput {
-  bankSavings?: SavingsTransferLike[]
   goldDeposits?: GoldTransferLike[]
   stocks?: StockTransferLike[]
 }
@@ -46,17 +36,10 @@ export interface CashTransferInput {
  * Net cash moved INTO tracked assets. Positive means cash was spent on assets
  * (so cash on hand is lower); negative means assets returned cash.
  *
- * When `cutoff` is given, only transfers dated on or before it are counted,
- * which is what the month-by-month net-worth series needs.
+ * When `cutoff` is given, only transfers dated on or before it are counted.
  */
 export function computeNetCashTransfers(input: CashTransferInput, cutoff?: Date): number {
   let net = 0
-
-  for (const saving of input.bankSavings ?? []) {
-    if (saving.alreadyOwned) continue
-    if (cutoff && saving.date > cutoff) continue
-    net += saving.type === "DEPOSIT" ? saving.amount : -saving.amount
-  }
 
   for (const gold of input.goldDeposits ?? []) {
     if (gold.alreadyOwned) continue
@@ -74,7 +57,7 @@ export function computeNetCashTransfers(input: CashTransferInput, cutoff?: Date)
   return net
 }
 
-/** Cash on hand: net cash flow minus what was moved into savings, gold, stocks. */
+/** Cash on hand: net cash flow minus what was moved into gold and stocks. */
 export function computeCashBalance(
   netCashflow: number,
   input: CashTransferInput,

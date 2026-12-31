@@ -142,20 +142,6 @@ export const createStockSaleSchema = z.object({
 
 export const updateStockSaleSchema = createStockSaleSchema.partial()
 
-// ─── Bank Savings ────────────────────────────
-export const createBankSavingSchema = z.object({
-  type: z.enum(["DEPOSIT", "WITHDRAWAL"], { message: "Type must be DEPOSIT or WITHDRAWAL" }),
-  accountName: z.string().min(1, "Account name is required").max(100),
-  amount: z.number().positive("Amount must be positive").finite(),
-  date: dateString.optional(),
-  // Balance that existed before tracking began: count it as savings, but don't
-  // reduce the tracked cash balance.
-  alreadyOwned: z.boolean().optional(),
-  notes: z.string().max(500).optional(),
-})
-
-export const updateBankSavingSchema = createBankSavingSchema.partial()
-
 // ─── Recurring Transactions ──────────────────
 export const createRecurringSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE"]),
@@ -168,43 +154,9 @@ export const createRecurringSchema = z.object({
   nextDate: dateString,
   active: z.boolean().optional(),
   walletId: z.string().min(1, "Wallet is required"),
-  // Optional savings goal: each time the recurring fires, the amount is also
-  // added to the goal's saved amount (e.g. a monthly "savings transfer").
-  savingsGoalId: z.string().optional().nullable(),
 })
 
 export const updateRecurringSchema = createRecurringSchema.partial()
-
-// ─── Savings Goals ───────────────────────────────
-export const createGoalSchema = z.object({
-  name: z.string().min(1, "Goal name is required").max(100),
-  targetAmount: z.number().positive("Target amount must be positive").finite(),
-  savedAmount: z.number().nonnegative("Saved amount must be >= 0").finite().optional(),
-  targetDate: dateString.optional().nullable(),
-  color: z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex color (e.g. #6366f1)")
-    .optional(),
-})
-
-export const updateGoalSchema = createGoalSchema.partial()
-
-export const contributeGoalSchema = z.object({
-  // Positive adds to the goal; negative withdraws from it. The handler clamps
-  // the resulting balance at zero.
-  amount: z.number().finite(),
-})
-
-// ─── AI Goal Plan (admin-only) ────────────────────
-export const aiGoalPlanSchema = z.object({
-  goalId: z.string().min(1, "Goal is required"),
-  // The deadline to plan against. Optional only when the goal already has one.
-  deadline: dateString.optional(),
-  // User-selected options to include in the plan. All three default to true.
-  includeSavings: z.boolean().optional().default(true),
-  includeGold: z.boolean().optional().default(true),
-  includeSellStocks: z.boolean().optional().default(true),
-})
 
 // ─── Loans / Debts ────────────────────────────────
 export const createLoanSchema = z.object({
@@ -391,19 +343,6 @@ export const recurringFormSchema = z.object({
   endDate: z.string().optional(),
   nextDate: z.string().min(1, "Next date is required"),
   walletId: z.string().min(1, "Wallet is required"),
-  savingsGoalId: z.string().optional(),
-})
-
-export const savingsFormSchema = z.object({
-  type: z.enum(["DEPOSIT", "WITHDRAWAL"], { message: "Type must be DEPOSIT or WITHDRAWAL" }),
-  accountName: z.string().min(1, "Account name is required").max(100),
-  amount: z
-    .string()
-    .min(1, "Amount is required")
-    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Amount must be a positive number"),
-  date: z.string().min(1, "Date is required"),
-  alreadyOwned: z.boolean().optional(),
-  notes: z.string().max(500).optional(),
 })
 
 export const categoryFormSchema = z.object({
@@ -433,20 +372,6 @@ export const stockFormSchema = z.object({
   alreadyOwned: z.boolean().optional(),
   walletId: z.string().optional(),
   notes: z.string().max(500).optional(),
-})
-
-export const goalFormSchema = z.object({
-  name: z.string().min(1, "Goal name is required").max(100),
-  targetAmount: z
-    .string()
-    .min(1, "Target amount is required")
-    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, "Target amount must be a positive number"),
-  savedAmount: z.string().optional(),
-  targetDate: z.string().optional(),
-  color: z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex color")
-    .optional(),
 })
 
 export const loanFormSchema = z.object({

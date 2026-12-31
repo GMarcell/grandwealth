@@ -129,10 +129,10 @@ describe("labels & constants", () => {
     expect(PRO_PLUS_PRICE_IDR).toBeGreaterThan(0)
   })
 
-  it("lists the two AI planners as Pro+ features", () => {
+  it("lists the AI budget planner as a Pro+ feature", () => {
     const names = PRO_PLUS_ONLY_FEATURES.map((f) => f.name)
     expect(names).toContain("AI budget planner")
-    expect(names).toContain("AI goal planner")
+    expect(names).not.toContain("AI goal planner")
   })
 
   it("grants a 30-day trial", () => {

@@ -6,13 +6,11 @@ import { useSession } from "next-auth/react"
 import { useTheme } from "next-themes"
 import {
   CircleDollarSign,
-  Landmark,
   Moon,
   PiggyBank,
   Plus,
   Shield,
   Sun,
-  Target,
   TrendingDown,
   TrendingUp,
 } from "lucide-react"
@@ -65,20 +63,9 @@ const QUICK_ACTIONS: QuickAction[] = [
     icon: TrendingUp,
   },
   {
-    href: "/savings",
-    query: "?add=1",
-    label: "Record savings deposit",
-    icon: Landmark,
-  },
-  {
     href: "/budgets",
     label: "Set monthly budgets",
     icon: PiggyBank,
-  },
-  {
-    href: "/goals",
-    label: "Create a savings goal",
-    icon: Target,
   },
 ]
 

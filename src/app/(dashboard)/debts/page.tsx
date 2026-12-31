@@ -105,7 +105,6 @@ export default function DebtsPage() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["loans"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
@@ -127,7 +126,6 @@ export default function DebtsPage() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["loans"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result)
           ? "Saved offline — will sync when you reconnect"
@@ -144,7 +142,6 @@ export default function DebtsPage() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["loans"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] })
       toast[isQueuedResult(result) ? "info" : "success"](
         isQueuedResult(result) ? "Deleted offline — will sync when you reconnect" : "Loan removed",
       )
@@ -212,7 +209,7 @@ export default function DebtsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Debts &amp; Loans</h1>
           <p className="text-sm text-muted-foreground">
-            Track liabilities so your net wealth is always accurate
+            Track liabilities so your financial position is always accurate
           </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -398,7 +395,7 @@ export default function DebtsPage() {
             </div>
             <p className="text-sm font-medium mb-1">No loans tracked</p>
             <p className="text-xs text-muted-foreground mb-4">
-              Add your mortgage, vehicle loans, or other debts to see your true net wealth.
+              Add your mortgage, vehicle loans, or other debts to see your full financial picture.
             </p>
             <Button size="sm" onClick={() => setIsDialogOpen(true)}>
               <Plus className="h-4 w-4 mr-1" />

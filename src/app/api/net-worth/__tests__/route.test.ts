@@ -7,7 +7,7 @@ const mockFindUser = vi.hoisted(() => vi.fn())
 const mockFindTransactions = vi.hoisted(() => vi.fn())
 const mockFindGold = vi.hoisted(() => vi.fn())
 const mockFindStocks = vi.hoisted(() => vi.fn())
-const mockFindSavings = vi.hoisted(() => vi.fn())
+const mockFindWalletEntries = vi.hoisted(() => vi.fn())
 const mockFindLoans = vi.hoisted(() => vi.fn())
 const mockFindWallets = vi.hoisted(() => vi.fn())
 const mockFindStockSales = vi.hoisted(() => vi.fn())
@@ -22,7 +22,7 @@ vi.mock("@/lib/prisma", () => ({
     transaction: { findMany: mockFindTransactions },
     goldDeposit: { findMany: mockFindGold },
     stock: { findMany: mockFindStocks },
-    bankSaving: { findMany: mockFindSavings },
+    walletEntry: { findMany: mockFindWalletEntries },
     loan: { findMany: mockFindLoans },
     wallet: { findMany: mockFindWallets },
     stockSale: { findMany: mockFindStockSales },
@@ -57,7 +57,12 @@ interface NetWorthMockOptions {
     totalAmount: number
     date: Date
   }>
-  transactions?: Array<{ type: "INCOME" | "EXPENSE"; amount: number; date: Date; walletId?: string }>
+  transactions?: Array<{
+    type: "INCOME" | "EXPENSE"
+    amount: number
+    date: Date
+    walletId?: string
+  }>
   /** Live gold price to return, or "error" to force the cost-basis fallback. */
   goldPricePerGram?: number | "error"
   /** Budget start day returned by the user lookup. Default 1 (calendar). */
@@ -70,7 +75,7 @@ function setupMocks(options: NetWorthMockOptions = {}) {
   mockFindTransactions.mockResolvedValue(options.transactions ?? [])
   mockFindGold.mockResolvedValue(options.goldDeposits ?? [])
   mockFindStocks.mockResolvedValue([])
-  mockFindSavings.mockResolvedValue([])
+  mockFindWalletEntries.mockResolvedValue([])
   mockFindLoans.mockResolvedValue([])
   mockFindWallets.mockResolvedValue([
     { id: "w1", type: "CASH", openingBalance: 0, archived: false },

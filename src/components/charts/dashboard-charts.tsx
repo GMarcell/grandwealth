@@ -136,7 +136,6 @@ export interface NetWorthPoint {
   cash: number
   gold: number
   stocks: number
-  savings: number
   debt: number
   assets: number
   total: number
@@ -165,7 +164,7 @@ export function NetWorthChart({ data }: { data: NetWorthPoint[] }) {
       <CardHeader>
         <CardTitle>Net Wealth Trend</CardTitle>
         <p className="text-xs text-muted-foreground">
-          Gold + stocks + savings &minus; debt, month by month
+          Wallets + gold + stocks &minus; debt, month by month
         </p>
       </CardHeader>
       <CardContent>

@@ -10,7 +10,7 @@ export const GET = withUser(GET_handler)
 
 async function GET_handler(userId: string) {
   try {
-    const [wallets, transactions, goldDeposits, stocks, stockSales, transfers] =
+    const [wallets, transactions, goldDeposits, stocks, stockSales, transfers, walletEntries] =
       await Promise.all([
         prisma.wallet.findMany({
           where: { userId },
@@ -36,6 +36,10 @@ async function GET_handler(userId: string) {
           where: { userId },
           select: { fromWalletId: true, toWalletId: true, amount: true, fee: true },
         }),
+        prisma.walletEntry.findMany({
+          where: { wallet: { userId } },
+          select: { walletId: true, amount: true, date: true },
+        }),
       ])
 
     const balances = computeWalletBalances({
@@ -45,6 +49,7 @@ async function GET_handler(userId: string) {
       stocks,
       stockSales,
       transfers,
+      walletEntries,
     })
 
     const payload = wallets.map((wallet) => ({
@@ -66,6 +71,7 @@ async function GET_handler(userId: string) {
       stocks,
       stockSales,
       transfers,
+      walletEntries,
     })
 
     return NextResponse.json({ wallets: payload, totalWalletBalance, cashOnHand })

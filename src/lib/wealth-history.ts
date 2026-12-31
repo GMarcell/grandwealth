@@ -5,14 +5,13 @@
  *
  *   - wallets = all wallet balances at month end (balances are derived from
  *               opening balances, transactions, gold, stocks, stock sales,
- *               and transfers). `cash` is kept as a legacy alias for the same
- *               wallet total.
+ *               transfers, and dated wallet entries). Archived wallets are
+ *               included. `cash` is kept as a legacy alias for the same total.
  *   - gold    = weight held at month end × current price/gram (or cost basis)
  *   - stocks  = remaining lots at month end × (current price or average cost)
- *   - savings = cumulative bank deposits - withdrawals
  *   - debt    = sum of remaining loan balances for loans started by month end
  *
- *   net worth = wallets + gold + stocks + savings - debt
+ *   net worth = wallets + gold + stocks - debt
  */
 
 import { computeGoldPortfolio } from "./gold"
@@ -41,13 +40,6 @@ export type GoldDepositLike = {
   walletId?: string | null
 }
 
-export type BankSavingLike = {
-  type: "DEPOSIT" | "WITHDRAWAL"
-  amount: number
-  date: Date
-  alreadyOwned?: boolean
-}
-
 export type LoanLike = {
   startDate: Date
   remainingBalance: number
@@ -61,7 +53,6 @@ export interface WealthPoint {
   wallets: number
   gold: number
   stocks: number
-  savings: number
   debt: number
   assets: number
   total: number
@@ -72,7 +63,6 @@ export interface WealthHistoryInput extends WalletBalanceInput {
   goldDeposits: GoldDepositLike[]
   stocks: StockBuyLike[]
   stockSales?: StockSaleLike[]
-  bankSavings: BankSavingLike[]
   loans: LoanLike[]
   /** Current live gold price in IDR/gram. Falls back to cost basis when null. */
   goldPricePerGram: number | null
@@ -112,6 +102,7 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
         stocks: input.stocks,
         stockSales: input.stockSales ?? [],
         transfers: input.transfers ?? [],
+        walletEntries: input.walletEntries ?? [],
       },
       cutoff,
     )
@@ -122,12 +113,6 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
     const portfolio = computeStockPortfolio(input.stocks, input.stockSales ?? [], cutoff)
     const stocksValue = portfolio.totalMarketValue
 
-    let savings = 0
-    for (const b of input.bankSavings) {
-      if (b.date > cutoff) continue
-      savings += b.type === "DEPOSIT" ? b.amount : -b.amount
-    }
-
     let debt = 0
     for (const l of input.loans) {
       if (l.startDate <= cutoff) debt += l.remainingBalance
@@ -136,7 +121,7 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
     const goldValue =
       input.goldPricePerGram != null ? goldWeight * input.goldPricePerGram : goldCost
 
-    const assets = wallets + goldValue + stocksValue + savings
+    const assets = wallets + goldValue + stocksValue
     const total = assets - debt
 
     return {
@@ -146,7 +131,6 @@ export function computeNetWorthHistory(input: WealthHistoryInput): WealthPoint[]
       wallets,
       gold: goldValue,
       stocks: stocksValue,
-      savings,
       debt,
       assets,
       total,

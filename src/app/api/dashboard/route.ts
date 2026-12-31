@@ -50,12 +50,11 @@ async function GET_handler(userId: string) {
     const chainMonths = [...generateBudgetMonths(13, startDay)].reverse()
 
     // Both the fetch window and the "all-time" cutoff follow the budget-month
-    // cycle so they line up exactly with /api/net-worth, the budgets page, and
-    // the reports — a mid-month start day (e.g. the 15th) must not be split on
-    // calendar-month boundaries here.
+    // cycle so they line up exactly with the budgets page and the reports — a
+    // mid-month start day (e.g. the 15th) must not be split on calendar-month
+    // boundaries here.
     //   - fetch from the START of the oldest budget month in the chain
-    //   - cap "all-time" cash at the END (last day) of the current budget month,
-    //     which is how net-worth caps its latest cash point
+    //   - cap "all-time" cash at the END (last day) of the current budget month
     const windowStart = getBudgetMonthRangeInclusive(chainMonths[0], startDay).start
     const endOfCurrentBudgetMonth = monthEnd
 
@@ -68,10 +67,10 @@ async function GET_handler(userId: string) {
       stockSales,
       wallets,
       transfers,
+      walletEntries,
       allBudgets,
       latestAnalysis,
       categories,
-      bankSavings,
       loans,
     ] = await Promise.all([
       // Fetch the full 13-month window — do NOT cap with `take`. Capping meant
@@ -135,7 +134,14 @@ async function GET_handler(userId: string) {
       }),
       prisma.stockSale.findMany({
         where: { userId },
-        select: { symbol: true, name: true, lots: true, pricePerLot: true, date: true, walletId: true },
+        select: {
+          symbol: true,
+          name: true,
+          lots: true,
+          pricePerLot: true,
+          date: true,
+          walletId: true,
+        },
       }),
       prisma.wallet.findMany({
         where: { userId },
@@ -144,6 +150,10 @@ async function GET_handler(userId: string) {
       prisma.transfer.findMany({
         where: { userId },
         select: { fromWalletId: true, toWalletId: true, amount: true, fee: true, date: true },
+      }),
+      prisma.walletEntry.findMany({
+        where: { wallet: { userId } },
+        select: { walletId: true, amount: true, date: true },
       }),
       // All budgets across the carry-over chain (the last 13 budget months)
       // so rollover can compound month over month.
@@ -170,10 +180,6 @@ async function GET_handler(userId: string) {
         where: { userId, ruleType: { not: null } },
         select: { name: true, ruleType: true },
       }),
-      prisma.bankSaving.findMany({
-        where: { userId },
-        select: { type: true, amount: true, accountName: true, date: true, alreadyOwned: true },
-      }),
       prisma.loan.findMany({
         where: { userId },
         select: { remainingBalance: true },
@@ -195,21 +201,19 @@ async function GET_handler(userId: string) {
 
     // All-time net cash flow over the user's full transaction history (not just
     // the 13-month window shown in the chart). Used for the Cash stat card and
-    // the carried balance, NOT for Total Net Wealth (cash is excluded there).
+    // the carried balance.
     const incomeSum = allTimeCashByType.find((t) => t.type === "INCOME")?._sum.amount ?? 0
     const expenseSum = allTimeCashByType.find((t) => t.type === "EXPENSE")?._sum.amount ?? 0
     const allTimeNetCashflow = incomeSum - expenseSum
 
     // Gold calculations — shared accounting helper (BUY adds weight + cost,
     // SELL removes weight + average-cost share) so gold figures never diverge
-    // from the gold page, net-worth history, or AI analysis.
+    // from the gold page or AI analysis.
     const { totalWeight: totalGoldWeight, totalInvested: totalGoldInvested } =
       computeGoldPortfolio(goldDeposits)
 
-    // Mark gold to the current market price when the user holds any — the same
-    // definition /api/net-worth uses — so the dashboard's gold value (and
-    // therefore total net wealth) matches the net-worth chart on the same page.
-    // Falls back to the cost basis when the market fetch fails.
+    // Mark gold to the current market price when the user holds any. Falls back
+    // to the cost basis when the market fetch fails.
     let goldPricePerGram: number | null = null
     if (totalGoldWeight > 0) {
       try {
@@ -227,17 +231,8 @@ async function GET_handler(userId: string) {
     const stockPortfolio = computeStockPortfolio(stocks, stockSales)
     const totalStockValue = stockPortfolio.totalMarketValue
 
-    // Bank savings calculations
-    let totalSavingsDeposits = 0
-    let totalSavingsWithdrawals = 0
-    for (const s of bankSavings) {
-      if (s.type === "DEPOSIT") totalSavingsDeposits += s.amount
-      else totalSavingsWithdrawals += s.amount
-    }
-    const totalSavingsValue = totalSavingsDeposits - totalSavingsWithdrawals
-
     // Wallet balances are calculated from records. Cash on Hand is physical
-    // cash wallets only; all wallets count toward net worth.
+    // cash wallets only.
     const walletBalanceInput = {
       wallets,
       transactions: allTimeTransactions,
@@ -245,6 +240,7 @@ async function GET_handler(userId: string) {
       stocks,
       stockSales,
       transfers,
+      walletEntries,
     }
     const walletBalances = computeWalletBalances(walletBalanceInput)
     const totalWallets = [...walletBalances.values()].reduce((sum, v) => sum + v, 0)
@@ -297,7 +293,7 @@ async function GET_handler(userId: string) {
     // Compounded carry-over across the whole chain. The global switch gates it
     // for every category; a per-budget cap still applies when set. Carry-over
     // is purely a budgeting figure — it is never added as income or a
-    // transaction, so net wealth (assets − debt) is unaffected.
+    // transaction, so wallet balances are unaffected.
     const carryOverChain = computeCarryOverChain({
       months: chainMonths,
       budgets: allBudgets,
@@ -456,14 +452,11 @@ async function GET_handler(userId: string) {
       totalStockValue,
       stockCount: stockPortfolio.holdings.length,
       totalWallets,
-      // Net worth = wallets + gold + stocks + savings − debt. Savings remain
-      // until they are removed in the next change.
-      totalWealth: totalWallets + totalGoldValue + totalStockValue + totalSavingsValue - totalDebt,
+      // Net worth = wallets + gold + stocks − debt. Migrated savings live in
+      // their own wallets, so their balances are already in totalWallets.
+      totalWealth: totalWallets + totalGoldValue + totalStockValue - totalDebt,
       totalDebt,
       loanCount: loans.length,
-      totalSavings: totalSavingsValue,
-      savingsAccountCount:
-        bankSavings.length > 0 ? new Set(bankSavings.map((s) => s.accountName)).size : 0,
       recentTransactions,
       monthlyData,
       budgetSummary,

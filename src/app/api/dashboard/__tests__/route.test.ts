@@ -12,11 +12,11 @@ const mockFindStocks = vi.hoisted(() => vi.fn())
 const mockFindBudgets = vi.hoisted(() => vi.fn())
 const mockFindAnalysis = vi.hoisted(() => vi.fn())
 const mockFindCategories = vi.hoisted(() => vi.fn())
-const mockFindSavings = vi.hoisted(() => vi.fn())
 const mockFindLoans = vi.hoisted(() => vi.fn())
 const mockFindWallets = vi.hoisted(() => vi.fn())
 const mockFindStockSales = vi.hoisted(() => vi.fn())
 const mockFindTransfers = vi.hoisted(() => vi.fn())
+const mockFindWalletEntries = vi.hoisted(() => vi.fn())
 const mockFetchGoldPrice = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }))
@@ -33,11 +33,11 @@ vi.mock("@/lib/prisma", () => ({
     budget: { findMany: mockFindBudgets },
     monthlyAnalysis: { findFirst: mockFindAnalysis },
     category: { findMany: mockFindCategories },
-    bankSaving: { findMany: mockFindSavings },
     loan: { findMany: mockFindLoans },
     wallet: { findMany: mockFindWallets },
     stockSale: { findMany: mockFindStockSales },
     transfer: { findMany: mockFindTransfers },
+    walletEntry: { findMany: mockFindWalletEntries },
   },
 }))
 
@@ -77,7 +77,12 @@ interface DashboardMockOptions {
   /** Deficit-carry switch on the user. Default true (deficits carry). */
   carryDeficitEnabled?: boolean
   /** Wallets the user has. Default none. */
-  wallets?: Array<{ id: string; type: "CASH" | "BANK" | "EWALLET"; openingBalance: number; archived?: boolean }>
+  wallets?: Array<{
+    id: string
+    type: "CASH" | "BANK" | "EWALLET"
+    openingBalance: number
+    archived?: boolean
+  }>
   /** All-time transactions used to compute wallet balances. */
   allTimeTransactions?: Array<{
     walletId: string
@@ -97,6 +102,8 @@ interface DashboardMockOptions {
   /** Result of the all-time groupBy (income/expense sums). */
   allTimeCash?: Array<{ type: "INCOME" | "EXPENSE"; _sum: { amount: number } }>
   goldDeposits?: GoldFixture[]
+  /** Dated wallet entries that are not income or expense. */
+  walletEntries?: Array<{ walletId: string; amount: number; date?: Date }>
   /** Live gold price to return (or "error" to force the fallback path). */
   goldPricePerGram?: number | "error"
   /** Current-month budgets and previous-month budgets. */
@@ -127,11 +134,11 @@ function setupMocks(options: DashboardMockOptions = {}) {
   mockFindBudgets.mockResolvedValue([...(options.budgets ?? []), ...(options.prevBudgets ?? [])])
   mockFindAnalysis.mockResolvedValue(null)
   mockFindCategories.mockResolvedValue([])
-  mockFindSavings.mockResolvedValue([])
   mockFindLoans.mockResolvedValue([])
   mockFindWallets.mockResolvedValue(options.wallets ?? [])
   mockFindStockSales.mockResolvedValue([])
   mockFindTransfers.mockResolvedValue([])
+  mockFindWalletEntries.mockResolvedValue(options.walletEntries ?? [])
 
   const goldPrice = options.goldPricePerGram
   if (goldPrice === "error") {
@@ -230,7 +237,7 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(body.recentTransactions).toHaveLength(5)
   })
 
-  it("uses all-time net cash flow (groupBy) for total wealth, not the 13-month window", async () => {
+  it("uses all-time net cash flow (groupBy) for carried balance, not the 13-month window", async () => {
     setupMocks({
       // Window only shows the last 13 months; the groupBy covers all history.
       windowTransactions: [tx("recent-income", "INCOME", "SALARY", 5_000_000, CURRENT_MONTH)],
@@ -247,9 +254,9 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(body.allTimeNetCashflow).toBe(90_000_000) // full history
     // The carried balance ends at the all-time figure (window net + opening).
     expect(body.carriedBalance).toBe(90_000_000)
-    // No gold/stocks/savings/debt in this fixture → wealth is 0: cash is not
-    // part of net wealth.
     expect(body.totalWealth).toBe(0)
+    expect(body).not.toHaveProperty("totalSavings")
+    expect(body).not.toHaveProperty("savingsAccountCount")
   })
 
   it("adds the opening cash balance to Cash on Hand", async () => {
@@ -265,8 +272,22 @@ describe("GET /api/dashboard — aggregation correctness", () => {
 
     // 2jt opening + (5jt income − 1jt expenses); no asset transfers.
     expect(body.cashBalance).toBe(6_000_000)
-    // Wallet balances are part of net wealth.
+    expect(body.totalWallets).toBe(6_000_000)
     expect(body.totalWealth).toBe(6_000_000)
+  })
+
+  it("includes wallet entries in wallet balances and net worth", async () => {
+    setupMocks({
+      wallets: [{ id: "w1", type: "BANK", openingBalance: 0, archived: true }],
+      walletEntries: [{ walletId: "w1", amount: 4_000_000, date: CURRENT_MONTH }],
+      allTimeCash: [],
+      allTimeTransactions: [],
+    })
+
+    const body = await (await GET()).json()
+
+    expect(body.totalWallets).toBe(4_000_000)
+    expect(body.totalWealth).toBe(4_000_000)
   })
 
   it("subtracts asset purchases from Cash on Hand and counts the asset value", async () => {
@@ -289,7 +310,8 @@ describe("GET /api/dashboard — aggregation correctness", () => {
 
     // 20jt opening − 10jt moved into gold.
     expect(body.cashBalance).toBe(10_000_000)
-    // 10jt wallet + gold (10g × 1.5jt) = 25jt.
+    expect(body.totalWallets).toBe(10_000_000)
+    expect(body.totalGoldValue).toBe(15_000_000)
     expect(body.totalWealth).toBe(25_000_000)
   })
 
@@ -313,8 +335,6 @@ describe("GET /api/dashboard — aggregation correctness", () => {
     expect(mockFetchGoldPrice).toHaveBeenCalledTimes(1)
     expect(body.totalGoldWeight).toBe(10)
     expect(body.totalGoldValue).toBe(15_000_000) // 10g × 1.5jt — not cost basis
-    // Cash is not part of net wealth, so the buy does not produce a negative
-    // total: 10g × 1.5jt = 15jt.
     expect(body.totalWealth).toBe(15_000_000)
   })
 
@@ -490,7 +510,7 @@ describe("GET /api/dashboard — budget month rollover with non-1st start day", 
     expect(fetchStart).toEqual(getBudgetMonthRange(oldestKey, 28).start)
 
     // "All-time" cash is capped at the END (last day) of the current budget
-    // month — 28 Aug – 27 Sep — matching /api/net-worth's latest cash point.
+    // month — 28 Aug – 27 Sep.
     const cutoff = mockGroupByTransactions.mock.calls[0][0].where.date.lte
     expect(cutoff.getFullYear()).toBe(2026)
     expect(cutoff.getMonth()).toBe(8) // September

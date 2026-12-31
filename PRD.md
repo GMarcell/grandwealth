@@ -2,7 +2,7 @@
 
 ## 1. Purpose and scope
 
-GrandWealth is a personal wealth management dashboard. Users track wallets and transfers, cash flow, budgets, savings, goals, debts, gold, stocks and stock sales, dividends, and recurring transactions in one place. It is a Next.js PWA that installs on the home screen.
+GrandWealth is a personal wealth management dashboard. Users track wallets and transfers, cash flow, budgets, debts, gold, stocks and stock sales, dividends, and recurring transactions in one place. It is a Next.js PWA that installs on the home screen.
 
 The project is GrandWealth. It is built with Next.js 16, React 19, TypeScript 5, Prisma 5, PostgreSQL, NextAuth, TanStack Query, Tailwind CSS 4, Radix UI, Recharts, and optional Groq, Yahoo Finance, Resend, and Upstash Redis integrations. This document summarizes what the app does, how it behaves, and the rules it follows.
 
@@ -11,7 +11,7 @@ The project is GrandWealth. It is built with Next.js 16, React 19, TypeScript 5,
 ## 2. Users and plans
 
 ### Free
-- Dashboard and net worth view
+- Dashboard
 - Wallets, balances, and transfers between wallets
 - Transactions and categories
 - Settings (budget start day, carry-over and alert switches, JSON backup)
@@ -23,7 +23,7 @@ The project is GrandWealth. It is built with Next.js 16, React 19, TypeScript 5,
   - Budgets (monthly, per category)
   - Recurring transactions
   - Reports (date-range filtering, monthly and category breakdowns, Excel/PDF export)
-  - Savings, goals, debts (loans)
+  - Debts (loans)
   - Gold deposits (buys and sells)
   - Stock holdings, stock sales, and dividends
   - AI monthly analysis
@@ -33,7 +33,6 @@ The project is GrandWealth. It is built with Next.js 16, React 19, TypeScript 5,
 ### Pro+
 - Everything in Pro, plus:
   - AI budget planner (`/api/budgets/ai-plan`)
-  - AI goal planner (`/api/goals/ai-plan`)
 - Groq usage is unlimited for Pro+.
 
 ### Admin
@@ -53,18 +52,9 @@ Subscription state is read from the database on each request, not trusted from t
 
 ### Budget months
 - A user sets a budget start day from 1 to 28 in Settings → Budget settings.
-- Every surface in the app uses the same rule: accounts, budgets, analysis, transactions, and net worth all bucket dates by the same budget month.
+- Every surface in the app uses the same rule: wallets, budgets, analysis, and transactions all bucket dates by the same budget month.
 - A budget month is keyed by the calendar month it starts in, but labelled after the month it ends in. For example, with a start day of 28, the period 28 Aug to 27 Sep is keyed `2026-08` and labelled "Sep 2026".
 - The inclusive end of a budget month is 23:59:59.999 on the last day.
-
-### Net worth
-- Net worth = wallet balances + gold value + stock value + savings − debt.
-- Gold is valued at the latest market price when it can be fetched; otherwise it falls back to cost basis.
-- Wallet balances are derived from opening balances, transactions, gold buys/sells, stock buys/sells, and transfers. They are never stored.
-- Cash on hand is the total of CASH-type wallets only.
-- The dashboard shows a Total Net Wealth hero plus six KPI cards: income, expenses, net cash flow, cash on hand, carried balance, and total assets.
-- Savings, gold, and stock movements are transfers between cash and assets, not income or expenses.
-- Records marked "already owned" on savings, gold, and stock forms are counted as assets as-is and do not affect wallet balances. Use this for holdings the user had before tracking began.
 
 ### Carry-over
 - Unused budget rolls into the next month.
@@ -84,16 +74,18 @@ Subscription state is read from the database on each request, not trusted from t
 
 ### Wallets and transfers
 - A user can create wallets of type CASH, BANK, or EWALLET with a name and opening balance.
-- Balances are computed from records: opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transferred in − transferred out − transfer fees.
+- Balances are computed from records: opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transferred in − transferred out − transfer fees + wallet entries.
 - Transactions, recurring schedules, gold records, stock buys, stock sales, and dividends belong to a wallet. The wallet can be changed or the record edited, and balances update automatically.
 - Transfers move money between two different wallets. A transfer fee creates one linked `ADMIN_FEE` expense transaction in the source wallet, so only the fee counts as an expense.
 - A wallet can be archived only when its balance is zero. Archived wallets cannot receive new records.
 - The default Bank wallet is created on registration and migration.
 
 ### Dashboard and reports
-- Total Net Wealth hero plus KPI cards for income, expenses, net cash flow, cash on hand, carried balance, and total assets.
+- KPI cards for income, expenses, net cash flow, cash on hand, carried balance, and total assets.
+- Total net wealth = wallets + gold + stocks − debt.
+- Monthly net worth history chart for the last 12 months, using archived and active wallets.
 - Monthly cash flow chart for the last 13 budget months.
-- Wealth breakdown and a reconstructed net-worth history.
+- Wealth breakdown for gold and stocks.
 - Budget summary with rollover, remaining amounts, over-budget and near-limit indicators.
 - 50/30/20 breakdown for the current budget month.
 - Latest completed AI monthly analysis, recent transactions, and quick links.
@@ -116,17 +108,14 @@ Subscription state is read from the database on each request, not trusted from t
 - AI budget plan (`POST /api/budgets/ai-plan`): a Pro+ or admin feature. Groq generates a plan from the prior month's actuals. It supports `apply: true` and respects existing budgets marked `canReduce: false`.
 
 ### Recurring transactions
-- Weekly, monthly, or yearly income or expense schedules with: start date, optional end date, next occurrence, active flag, and an optional link to a savings goal.
+- Weekly, monthly, or yearly income or expense schedules with: start date, optional end date, next occurrence, and active flag.
 - The daily cron materializes every due occurrence, including missed ones, in one database transaction per schedule and advances `nextDate`.
-- If a schedule is linked to a goal, each occurrence increments the goal's `savedAmount`.
 - Schedules are deactivated once the next occurrence passes `endDate`.
 - Skip next advances `nextDate` by one interval without creating a transaction. It deactivates the schedule if that moves past `endDate`.
 - Recurring automation is skipped for users without an active Pro or Pro+ plan.
 
-### Savings, goals, and debts
-- Bank savings: deposits and withdrawals per named account. Total savings is deposits minus withdrawals. Supports `alreadyOwned` opening balances.
-- Savings goals: name, target amount, saved amount, optional target date and color. Supports manual contributions and withdrawals and linked recurring deposits.
-- Loans and debts: name, principal, remaining balance, optional interest rate and monthly payment, start date, notes. Total remaining balance reduces net worth.
+### Debts
+- Loans and debts: name, principal, remaining balance, optional interest rate and monthly payment, start date, notes.
 
 ### Gold
 - Buy and sell records with: weight in grams, price per gram, total amount, date, notes, and an `alreadyOwned` flag.
@@ -160,7 +149,7 @@ Subscription state is read from the database on each request, not trusted from t
 - Emails go through Resend. Without a key, they are logged to the server console in development and are not recorded as sent.
 
 ### Backup and offline support
-- JSON backup: Settings → Download backup calls `GET /api/user/export` and downloads `grandwealth-backup-YYYY-MM-DD.json` with `formatVersion: 1`.
+- JSON backup: Settings → Download backup calls `GET /api/user/export` and downloads `grandwealth-backup-YYYY-MM-DD.json` with `formatVersion: 1`. It includes wallet entries.
 - It contains profile, plan, preference fields, and financial records.
 - It excludes passwords, auth tables, idempotency keys, and alert bookkeeping.
 - Export is one-way. There is no restore or import flow for the backup.
@@ -195,20 +184,12 @@ Subscription state is read from the database on each request, not trusted from t
 
 ### Cash on hand and wallets
 - Each wallet has an opening balance that covers money that existed before tracking began.
-- A wallet balance = opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transfers in − transfers out.
+- A wallet balance = opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transfers in − transfers out + wallet entries.
+- Net worth = wallets (active and archived) + gold + stocks − debt. History counts each wallet entry from its date.
+- Wallet entries are dated wallet balance changes that are not income or expenses. They keep the dates of migrated savings movements.
 - Transfer fees appear as a linked `ADMIN_FEE` expense in the source wallet.
 - Cash on hand is the total balance of CASH-type wallets only.
 - Records marked `alreadyOwned` are assets but do not affect wallet balances.
-- Wallet balances are part of net worth. Cash on hand is shown separately for reference.
-
-### Net worth
-- Net worth = gold value + stock value + savings − debt.
-- Gold value uses held weight × current price per gram when available, otherwise the cost basis of held gold.
-- Stock value uses `quantity × (currentPrice × 100)` when a current price is stored, otherwise `quantity × buyPrice`.
-- Savings is cumulative deposits minus withdrawals.
-- Debt is the sum of loan remaining balances for loans started by the point in time.
-- Cash is intentionally excluded.
-- The net-worth history series reconstructs each budget month's cutoff values from records dated on or before that month's end.
 
 ### Carry-over and 50/30/20
 - Per-category unused budget carries forward and compounds.
@@ -258,6 +239,9 @@ Account, `role` (USER or ADMIN), `plan` (FREE, PRO, or PRO_PLUS), subscription s
 ### Wallet
 User-owned money account: name, type (CASH, BANK, EWALLET), opening balance, archived flag. Unique per user and name.
 
+### WalletEntry
+Dated wallet balance change that is not income or expense: signed `amount`, `date`, and `walletId`. Deleted with its wallet and user. Included in backup export.
+
 ### Transfer
 Moves `amount` from `fromWalletId` to `toWalletId`. Optional `fee` is represented by one linked `ADMIN_FEE` expense transaction in the source wallet.
 
@@ -288,14 +272,8 @@ Symbol, name, quantity in lots, buy price per lot, optional current price and up
 ### Dividend
 Dividend amount, date, notes, linked to a stock and user.
 
-### BankSaving
-DEPOSIT or WITHDRAWAL. Account name, amount, date, `alreadyOwned`, notes.
-
-### SavingsGoal
-Name, target amount, saved amount, target date, color. Linked to recurring transactions.
-
 ### RecurringTransaction
-Recurring income or expense schedule. Type, category, amount, description, frequency, start date, optional end date, next date, active flag, optional savings goal link.
+Recurring income or expense schedule. Type, category, amount, description, frequency, start date, optional end date, next date, active flag.
 
 ### Loan
 Name, principal, remaining balance, optional interest rate and monthly payment, start date, notes.
@@ -327,14 +305,11 @@ Persisted Markdown report and metrics per `YYYY-MM` month. Unique on `(userId, m
 | budgets/plan POST | 10 | 1 minute |
 | budgets/template POST | 10 | 1 minute |
 | budgets/ai-plan POST | 5 | 1 minute |
-| savings GET / POST | 60 / 20 | 1 minute |
 | gold GET / POST | 60 / 20 | 1 minute |
 | stocks GET / POST | 60 / 20 | 1 minute |
 | stocks/search GET | 30 | 1 minute |
 | categories GET / POST | 60 / 20 | 1 minute |
 | recurring-transactions GET / POST | 60 / 20 | 1 minute |
-| goals POST | 30 | 1 minute |
-| goals/ai-plan POST | 5 | 1 minute |
 | loans POST | 30 | 1 minute |
 | dividends POST | 30 | 1 minute |
 | dividends/upcoming GET | 20 | 1 minute |
@@ -354,6 +329,8 @@ Authenticated limits are keyed by user id. Unauthenticated ones fall back to the
 ### Wallets and transfers
 
 `GET /api/wallets` returns every wallet with its computed balance plus `totalWalletBalance` and `cashOnHand`.
+
+`GET /api/net-worth?months=12` returns the month-by-month net worth history and latest point. Net worth = wallets + gold + stocks − debt.
 
 `POST /api/wallets`, `PATCH /api/wallets/[id]`, `GET/POST /api/transfers`, and `PATCH/DELETE /api/transfers/[id]` manage wallets and transfers.
 
@@ -386,7 +363,7 @@ Authenticated limits are keyed by user id. Unauthenticated ones fall back to the
 
 - AI monthly analysis and free-form chat are available to Pro, Pro+, and admins.
 - Pro users consume the shared 5-call monthly quota.
-- The AI budget planner (`/api/budgets/ai-plan`) and AI goal planner (`/api/goals/ai-plan`) require Pro+ or admin.
+- The AI budget planner (`/api/budgets/ai-plan`) requires Pro+ or admin.
 - The deterministic budget planner (`/api/budgets/plan`) and template do not call Groq.
 - AI calls are limited to 15 per minute.
 - Regeneration of a monthly analysis is rate-limited to 3 per minute.
@@ -396,7 +373,7 @@ Authenticated limits are keyed by user id. Unauthenticated ones fall back to the
 
 ## 11. Background jobs
 
-- Daily cron: materializes recurring transactions, advances `nextDate`, deactivates expired schedules, and links occurrences to savings goals.
+- Daily cron: materializes recurring transactions, advances `nextDate`, and deactivates expired schedules.
 - Daily cron: sends opt-in daily email alerts.
 - Scheduled cron: refreshes stock prices for active Pro or Pro+ accounts.
 - Monthly cron: generates AI monthly analysis reports for active paid accounts and expires lapsed trials.
@@ -444,7 +421,7 @@ Useful commands:
 - Stock symbols default to the Indonesian exchange (IDX).
 - A Next.js PWA can be installed on the home screen. It does not provide native home-screen widgets.
 - Wallet opening balances cover money that existed before tracking began, so starting mid-stream does not make a balance negative.
-- Wallet balances are calculated from records on every read and are part of net worth. Cash on hand is the CASH-wallet subtotal.
+- Wallet balances are calculated from records on every read. Cash on hand is the CASH-wallet subtotal.
 - Subscription state is managed manually by administrators today. There is no online checkout or payment gateway.
 - Prices in `src/lib/subscription.ts` (`PRO_PRICE_IDR = 39,000` and `PRO_PLUS_PRICE_IDR = 79,000`) are used for display and the admin "potential MRR" figure, not for billing.
 - A free trial lasts `PRO_TRIAL_DAYS = 30` days.
@@ -492,16 +469,16 @@ Business-logic modules worth knowing:
 | `budget-months.ts` | Budget-cycle keys, ranges, labels, completed-month helpers |
 | `budget-carry-over.ts` | Compounded per-category rollover chains and spent-by-month maps |
 | `monthly-balance.ts` | Overall monthly surplus and deficit carry chain |
-| `wallets.ts` | Wallet balance, total balance, and cash-on-hand calculations |
+| `wallets.ts` | Wallet balance, total balance, cash-on-hand, and wallet entry calculations |
+| `wealth-history.ts` | Month-by-month net worth history from wallets, gold, stocks, and debt |
 | `wallet-access.ts` | Wallet ownership, write checks, and default wallet lookup |
 | `stocks.ts` | Stock buy/sell portfolio accounting and oversell checks |
-| `wealth-history.ts` | Historical net-worth series |
 | `gold.ts` | Gold portfolio cost-basis accounting and oversell validation |
 | `prices.ts` | Yahoo Finance gold and stock price fetching |
 | `dividends.ts` | Dividend history, cadence inference, projections |
 | `budget-planner.ts` | Deterministic budget plan from prior spending |
 | `budget-template.ts` | 50/30/20 allocation helper |
-| `budget-ai.ts` and `goal-ai.ts` | Groq budget and goal plans |
+| `budget-ai.ts` | Groq budget plans |
 | `analysis-generator.ts` | Monthly analysis snapshot, Groq prompt, persistence |
 | `chat-ai.ts` | Groq chat reply and compact financial snapshot |
 | `ai-usage-quota.ts` | Shared monthly Groq quota |

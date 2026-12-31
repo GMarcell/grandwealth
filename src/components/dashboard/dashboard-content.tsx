@@ -61,7 +61,7 @@ interface DashboardData {
   netCashflow: number
   /**
    * Cash on hand: the opening balance plus recorded cash flow, minus money
-   * moved into savings, gold, and stocks. Not part of net wealth.
+   * moved into gold and stocks.
    */
   cashBalance: number
   /** Running balance carried into the next month (all-time net cash flow). */
@@ -70,8 +70,6 @@ interface DashboardData {
   totalGoldWeight: number
   totalStockValue: number
   stockCount: number
-  totalSavings: number
-  savingsAccountCount: number
   totalWealth: number
   totalDebt: number
   loanCount: number
@@ -169,7 +167,6 @@ export function DashboardContent() {
       cash: number
       gold: number
       stocks: number
-      savings: number
       debt: number
       assets: number
       total: number
@@ -194,9 +191,8 @@ export function DashboardContent() {
       [
         { name: "Gold", value: data?.totalGoldValue ?? 0 },
         { name: "Stocks", value: data?.totalStockValue ?? 0 },
-        { name: "Savings", value: Math.max(0, data?.totalSavings ?? 0) },
       ].filter((d) => d.value > 0),
-    [data?.totalGoldValue, data?.totalStockValue, data?.totalSavings],
+    [data?.totalGoldValue, data?.totalStockValue],
   )
 
   // Show a seeded skeleton while the dashboard first loads. The static header
@@ -233,7 +229,12 @@ export function DashboardContent() {
   }
 
   const hasAnyData =
-    data && (data.totalIncome > 0 || data.totalExpenses > 0 || data.totalWealth > 0)
+    data &&
+    (data.totalIncome > 0 ||
+      data.totalExpenses > 0 ||
+      data.totalGoldWeight > 0 ||
+      data.stockCount > 0 ||
+      data.totalDebt > 0)
 
   return (
     <>
@@ -242,7 +243,6 @@ export function DashboardContent() {
           hasTransactions={data.recentTransactions.length > 0}
           hasBudget={data.budgetSummary.budgetCount > 0}
           hasInvestment={data.totalGoldWeight > 0 || data.stockCount > 0}
-          hasSavings={data.savingsAccountCount > 0}
         />
       )}
 
@@ -253,7 +253,7 @@ export function DashboardContent() {
             <CardTitle className="text-sm font-medium">Quick Actions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
               <Link href="/transactions?add=1" className="block">
                 <Button variant="outline" className="w-full justify-start h-auto p-3" size="sm">
                   <ArrowLeftRight className="mr-2 h-4 w-4 shrink-0" />
@@ -278,12 +278,6 @@ export function DashboardContent() {
                   <span className="text-sm">Add Stock</span>
                 </Button>
               </Link>
-              <Link href="/savings" className="block">
-                <Button variant="outline" className="w-full justify-start h-auto p-3" size="sm">
-                  <Landmark className="mr-2 h-4 w-4 shrink-0" />
-                  <span className="text-sm">Record Savings</span>
-                </Button>
-              </Link>
             </div>
           </CardContent>
         </Card>
@@ -306,9 +300,7 @@ export function DashboardContent() {
                 {formatCompactIDR(data?.totalWealth ?? 0)}
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-2">
-                <p className="text-xs text-muted-foreground">
-                  Wallets + gold + stocks + savings − debt
-                </p>
+                <p className="text-xs text-muted-foreground">Wallets + gold + stocks − debt</p>
                 {data && data.totalDebt > 0 && (
                   <Badge variant="loss" className="text-[10px]">
                     {formatCompactIDR(data.totalDebt)} debt
@@ -425,11 +417,7 @@ export function DashboardContent() {
           </CardHeader>
           <CardContent className="space-y-1">
             <div className="text-2xl font-bold">
-              {formatCompactIDR(
-                (data?.totalGoldValue ?? 0) +
-                  (data?.totalStockValue ?? 0) +
-                  (data?.totalSavings ?? 0),
-              )}
+              {formatCompactIDR((data?.totalGoldValue ?? 0) + (data?.totalStockValue ?? 0))}
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -440,13 +428,6 @@ export function DashboardContent() {
                 <TrendingUp className="h-3 w-3" />
                 {data?.stockCount ?? 0} stocks
               </span>
-              {data?.savingsAccountCount != null && data.savingsAccountCount > 0 && (
-                <span className="flex items-center gap-1">
-                  <PiggyBank className="h-3 w-3" />
-                  {data.savingsAccountCount}{" "}
-                  {data.savingsAccountCount === 1 ? "account" : "accounts"}
-                </span>
-              )}
               {data?.loanCount ? (
                 <span className="flex items-center gap-1">
                   <Scale className="h-3 w-3" />

@@ -9,7 +9,6 @@
  * the user — currently:
  *   - POST /api/analysis                 (monthly analysis generation)
  *   - POST /api/budgets/ai-plan         (AI budget plan)
- *   - POST /api/goals/ai-plan           (AI goal plan)
  *   - POST /api/chat                     (free-form assistant replies only;
  *                                         deterministic chat commands skip Groq)
  *

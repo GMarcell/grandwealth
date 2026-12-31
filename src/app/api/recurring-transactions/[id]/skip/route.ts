@@ -55,7 +55,6 @@ async function POST_handler(
         nextDate: skip.nextDate,
         active: skip.finished ? false : existing.active,
       },
-      include: { savingsGoal: { select: { name: true } } },
     })
 
     await recordIdempotencyKey(req, userId)
@@ -71,8 +70,6 @@ async function POST_handler(
       endDate: updated.endDate?.toISOString() ?? null,
       nextDate: updated.nextDate.toISOString(),
       active: updated.active,
-      savingsGoalId: updated.savingsGoalId,
-      savingsGoalName: updated.savingsGoal?.name ?? null,
       skippedDate: skip.skippedDate.toISOString(),
       finished: skip.finished,
     })

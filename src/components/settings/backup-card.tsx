@@ -56,8 +56,7 @@ export function BackupCard() {
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
           One JSON file with your wallets, transfers, transactions, budgets, gold and stock
-          holdings, savings, loans, goals, recurring schedules, and monthly analyses. Passwords are
-          never included.
+          holdings, loans, recurring schedules, and monthly analyses. Passwords are never included.
         </p>
         <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting}>
           {exporting ? (

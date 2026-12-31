@@ -38,7 +38,6 @@ async function PATCH_handler(
       endDate,
       nextDate,
       active,
-      savingsGoalId,
       walletId,
     } = parsed.data
     const updateData: Record<string, unknown> = {}
@@ -61,21 +60,11 @@ async function PATCH_handler(
       }
       updateData.walletId = walletId
     }
-    if (savingsGoalId !== undefined) {
-      // When (re)linking, verify the goal belongs to the user.
-      if (savingsGoalId) {
-        const goal = await prisma.savingsGoal.findUnique({ where: { id: savingsGoalId } })
-        if (!goal || goal.userId !== userId) {
-          return NextResponse.json({ error: "Savings goal not found" }, { status: 404 })
-        }
-      }
-      updateData.savingsGoalId = savingsGoalId ?? null
-    }
 
     const updated = await prisma.recurringTransaction.update({
       where: { id },
       data: updateData,
-      include: { savingsGoal: { select: { name: true } }, wallet: { select: { name: true } } },
+      include: { wallet: { select: { name: true } } },
     })
 
     await recordIdempotencyKey(req, userId)
@@ -91,8 +80,6 @@ async function PATCH_handler(
       endDate: updated.endDate?.toISOString() ?? null,
       nextDate: updated.nextDate.toISOString(),
       active: updated.active,
-      savingsGoalId: updated.savingsGoalId,
-      savingsGoalName: updated.savingsGoal?.name ?? null,
       walletId: updated.walletId,
       walletName: (updated as { wallet?: { name: string } }).wallet?.name ?? null,
     })

@@ -22,8 +22,6 @@ export const middleware = auth((req) => {
     nextUrl.pathname.startsWith("/stocks") ||
     nextUrl.pathname.startsWith("/budgets") ||
     nextUrl.pathname.startsWith("/settings") ||
-    nextUrl.pathname.startsWith("/savings") ||
-    nextUrl.pathname.startsWith("/goals") ||
     nextUrl.pathname.startsWith("/debts") ||
     nextUrl.pathname.startsWith("/analysis")
 

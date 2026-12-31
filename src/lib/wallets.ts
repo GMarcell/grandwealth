@@ -45,6 +45,12 @@ export type WalletTransferLike = {
   date?: Date
 }
 
+export type WalletEntryLike = {
+  amount: number
+  walletId?: string | null
+  date?: Date
+}
+
 export interface WalletBalanceInput {
   wallets?: WalletLike[]
   transactions?: WalletTransactionLike[]
@@ -52,6 +58,7 @@ export interface WalletBalanceInput {
   stocks?: WalletStockLike[]
   stockSales?: WalletStockSaleLike[]
   transfers?: WalletTransferLike[]
+  walletEntries?: WalletEntryLike[]
 }
 
 function beforeCutoff(date: Date | undefined, cutoff: Date | undefined): boolean {
@@ -107,6 +114,11 @@ export function computeWalletBalances(
     if (!beforeCutoff(transfer.date, cutoff)) continue
     add(transfer.fromWalletId, -transfer.amount)
     add(transfer.toWalletId, transfer.amount)
+  }
+
+  for (const entry of input.walletEntries ?? []) {
+    if (!beforeCutoff(entry.date, cutoff)) continue
+    add(entry.walletId, entry.amount)
   }
 
   return balances

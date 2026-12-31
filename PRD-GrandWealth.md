@@ -54,14 +54,13 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
 - **Cash flow management** (income/expense tracking)
 - **Investment tracking** (Stocks on IDX, Gold investments)
 - **Budgeting** (with rollover and custom budget cycles)
-- **Bank savings tracking**
 - **Recurring transaction management**
 - **Financial reporting & analysis** (including AI-powered monthly insights)
 - **Live market prices** (via Yahoo Finance integration)
 
 ### 2.3 Key Differentiators
 
-1. **Unified Dashboard** — Net wealth calculation combining cash, gold, and stocks in one view
+1. **Unified Dashboard** — Combined view of wallets, gold, and stocks in one place
 2. **Live Market Data** — Real-time gold and stock prices via Yahoo Finance
 3. **Budget Rollover** — Unused budget carries forward month-to-month with configurable caps
 4. **Custom Budget Cycle** — Configurable start day (1-28) for personalized budget periods
@@ -116,7 +115,7 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
   - No unified view of total wealth
   - Struggles with budget discipline
 - **Goals:**
-  - See total net worth at a glance
+  - See wallets, gold, and stocks at a glance
   - Track gold and stock investments alongside cash
   - Stay within monthly budgets
   - Get automated financial insights
@@ -137,7 +136,7 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
 - **Goals:**
   - Clear budget progress indicators
   - Rollover budgeting to save unused amounts
-  - Track savings account growth
+  - Track gold, stock, and wallet growth
   - See spending patterns through charts
 
 ---
@@ -158,11 +157,11 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
 
 | Feature                    | Priority | Description                                                |
 | -------------------------- | -------- | ---------------------------------------------------------- |
-| Total Net Wealth           | P0       | Combined view of cash, gold, and stocks in IDR             |
+| Wallet & Asset Overview    | P0       | Combined view of wallets, gold, and stocks in IDR          |
 | Income & Expenses Summary  | P0       | Monthly income/expense with surplus/deficit badge          |
 | Gold & Stocks Snapshot     | P0       | Total gold weight/value, stock count                       |
 | Monthly Cash Flow Chart    | P0       | Line chart showing income vs expenses over time (Recharts) |
-| Wealth Breakdown Pie Chart | P0       | Donut chart for cash/gold/stocks allocation                |
+| Wealth Breakdown Pie Chart | P0       | Donut chart for gold/stocks allocation                     |
 | Budget Summary Card        | P0       | Overall budget progress with alerts                        |
 | Recent Transactions        | P0       | Last 5 transactions displayed inline                       |
 | Quick Actions              | P1       | One-click links to add data                                |
@@ -226,17 +225,6 @@ GrandWealth solves this by offering an all-in-one personal wealth management pla
 | Budget Allocation Chart  | P1       | Pie chart showing budget distribution                 |
 | Rollover History         | P1       | Month-over-month rollover data table                  |
 | Month Selector           | P0       | View/edit budgets for any of last 12 months           |
-
-### 4.7 Bank Savings Tracking
-
-| Feature                      | Priority | Description                         |
-| ---------------------------- | -------- | ----------------------------------- |
-| Deposit/Withdrawal Recording | P0       | Track savings account activity      |
-| Account Name                 | P0       | Support multiple savings accounts   |
-| Amount & Date                | P0       | Record amounts with dates           |
-| Notes                        | P1       | Optional notes per entry            |
-| Summary Stats                | P1       | Total saved across accounts         |
-| Transaction History          | P0       | Chronological list with type badges |
 
 ### 4.8 Recurring Transactions
 
@@ -385,7 +373,6 @@ grandwealth/
 │   │   │   ├── budgets/       # Budget management
 │   │   │   ├── gold/          # Gold tracking
 │   │   │   ├── stocks/        # Stock portfolio
-│   │   │   ├── savings/       # Bank savings
 │   │   │   ├── reports/       # Financial reports
 │   │   │   ├── analysis/      # AI analysis
 │   │   │   ├── recurring/     # Recurring transactions
@@ -527,7 +514,6 @@ User (1) ──── (N) Category
 User (1) ──── (N) Budget
 User (1) ──── (N) GoldDeposit
 User (1) ──── (N) Stock
-User (1) ──── (N) BankSaving
 User (1) ──── (N) RecurringTransaction
 User (1) ──── (N) MonthlyAnalysis
 User (1) ──── (N) Account (NextAuth)
@@ -545,7 +531,7 @@ User (1) ──── (N) Session (NextAuth)
 | email            | String (unique)         | Login identifier                                                                              |
 | password         | String?                 | bcrypt hashed                                                                                 |
 | budgetStartDay   | Int (default: 1)        | 1-28                                                                                          |
-| carryOverEnabled | Boolean (default: true) | Global switch: roll unused budget into the next month (budget-only; never affects net wealth) |
+| carryOverEnabled | Boolean (default: true) | Global switch: roll unused budget into the next month (budget-only; never affects wallet balances) |
 
 **Transaction**
 
@@ -669,7 +655,6 @@ User (1) ──── (N) Session (NextAuth)
 | Gold         | CircleDollarSign | /gold         |
 | Stocks       | TrendingUp       | /stocks       |
 | Budgets      | PiggyBank        | /budgets      |
-| Savings      | Wallet           | /savings      |
 | Reports      | BarChart3        | /reports      |
 | Analysis     | Sparkles         | /analysis     |
 | Recurring    | Repeat           | /recurring    |
@@ -733,7 +718,6 @@ Every data-driven component supports these states:
 ### Phase 2 (Short-term)
 
 - [ ] **Bank Account Reconciliation** — Link bank accounts via Plaid/connect
-- [ ] **Goal Tracking** — Set savings goals with progress tracking
 - [ ] **Multi-currency Support** — Track expenses in different currencies
 - [ ] **Expense Splitting** — Split transactions across categories
 - [ ] **Budget Templates** — Pre-built budget templates (50/30/20, zero-based)
@@ -778,7 +762,7 @@ Every data-driven component supports these states:
 
 **Description:** Main wealth overview showing:
 
-- **Top row:** Total Net Wealth card, Income/Expense summary, Gold snapshot, Stocks snapshot
+- **Top row:** Income/Expense summary, Gold snapshot, Stocks snapshot, Total Assets
 - **Middle:** Monthly Cash Flow line chart (left), Wealth Breakdown pie chart (right)
 - **Bottom:** Budget Summary card, Recent Transactions list, Quick Actions buttons
 
@@ -831,16 +815,6 @@ Every data-driven component supports these states:
 - Add Budget dialog
 
 **To capture:** Navigate to `/budgets`, take full-page screenshot.
-
-### 12.8 Savings (`/savings`)
-
-**Description:** Bank savings tracking page with:
-
-- Total saved summary card
-- Deposit/Withdrawal list with account names
-- Add Deposit/Withdrawal dialog
-
-**To capture:** Navigate to `/savings`, take full-page screenshot.
 
 ### 12.9 Reports (`/reports`)
 

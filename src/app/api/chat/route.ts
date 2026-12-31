@@ -32,7 +32,7 @@ export interface ChatState {
 }
 
 const FREE_FEATURES = [
-  { name: "Dashboard & net worth", href: "/dashboard", proOnly: false },
+  { name: "Dashboard", href: "/dashboard", proOnly: false },
   { name: "Transactions", href: "/transactions", proOnly: false },
 ]
 
@@ -40,8 +40,6 @@ const PRO_FEATURES = [
   { name: "Monthly budgets", href: "/budgets", proOnly: true },
   { name: "Gold tracking", href: "/gold", proOnly: true },
   { name: "Stock portfolio", href: "/stocks", proOnly: true },
-  { name: "Bank savings", href: "/savings", proOnly: true },
-  { name: "Savings goals", href: "/goals", proOnly: true },
   { name: "Loans & debt", href: "/debts", proOnly: true },
   { name: "Recurring transactions", href: "/recurring", proOnly: true },
   { name: "Reports", href: "/reports", proOnly: true },
@@ -54,10 +52,6 @@ const FEATURE_KEYWORDS: Record<string, { href: string; label: string; proOnly: b
   gold: { href: "/gold", label: "Gold tracking", proOnly: true },
   stock: { href: "/stocks", label: "Stock portfolio", proOnly: true },
   stocks: { href: "/stocks", label: "Stock portfolio", proOnly: true },
-  savings: { href: "/savings", label: "Bank savings", proOnly: true },
-  goal: { href: "/goals", label: "Savings goals", proOnly: true },
-  goals: { href: "/goals", label: "Savings goals", proOnly: true },
-  target: { href: "/goals", label: "Savings goals", proOnly: true },
   debt: { href: "/debts", label: "Loans & debt", proOnly: true },
   debts: { href: "/debts", label: "Loans & debt", proOnly: true },
   recurring: { href: "/recurring", label: "Recurring transactions", proOnly: true },
@@ -66,7 +60,7 @@ const FEATURE_KEYWORDS: Record<string, { href: string; label: string; proOnly: b
   analysis: { href: "/analysis", label: "AI monthly analysis", proOnly: true },
   analyze: { href: "/analysis", label: "AI monthly analysis", proOnly: true },
   ai: { href: "/analysis", label: "AI monthly analysis", proOnly: true },
-  dashboard: { href: "/dashboard", label: "Dashboard & net worth", proOnly: false },
+  dashboard: { href: "/dashboard", label: "Dashboard", proOnly: false },
   transaction: { href: "/transactions", label: "Transactions", proOnly: false },
   transactions: { href: "/transactions", label: "Transactions", proOnly: false },
   income: { href: "/transactions", label: "Transactions", proOnly: false },
@@ -529,7 +523,7 @@ async function POST_handler(userId: string, request: Request) {
         message:
           pro || admin
             ? `GrandWealth has many features. You can access:\n\n${featureList}\n\nType a feature name (e.g. "budget", "gold", "stocks") to open it directly. Or ask me anything you'd like to know.`
-            : `GrandWealth has two free features:\n\n• [Dashboard & net worth](/dashboard)\n• [Transactions](/transactions)\n\nFor features like budgets, gold, stocks, and reports, you can upgrade to Pro. Type a feature name to try opening it.`,
+            : `GrandWealth has two free features:\n\n• [Dashboard](/dashboard)\n• [Transactions](/transactions)\n\nFor features like budgets, gold, stocks, and reports, you can upgrade to Pro. Type a feature name to try opening it.`,
         suggestions:
           pro || admin
             ? ["Help me get started", "What is Pro?", "Budget", "Stocks"]
@@ -561,7 +555,7 @@ async function POST_handler(userId: string, request: Request) {
     return jsonResponse(
       {
         kind: "upgrade",
-        message: `GrandWealth has the ${plan} plan.\n\n**Free plan** includes Dashboard and Transactions.\n\n**Pro** unlocks: budgets, gold, stocks, savings, goals, debts, recurring, reports, and AI analysis.\n\nIf you want to try Pro features, you can start from the upgrade page.`,
+        message: `GrandWealth has the ${plan} plan.\n\n**Free plan** includes Dashboard and Transactions.\n\n**Pro** unlocks: budgets, gold, stocks, debts, recurring, reports, and AI analysis.\n\nIf you want to try Pro features, you can start from the upgrade page.`,
         action: { label: "View upgrade", href: "/upgrade" },
         suggestions: [
           "What Pro features are there?",
@@ -613,13 +607,11 @@ async function POST_handler(userId: string, request: Request) {
       "/budgets": ["Carrying over budget", "50/30/20", "Set a budget"],
       "/gold": ["Gold price", "Gold journal", "Portfolio value"],
       "/stocks": ["Stock price", "Dividends", "Portfolio"],
-      "/savings": ["Savings", "Calculate savings"],
       "/reports": ["This month's report", "Top category"],
       "/analysis": ["Last month's analysis", "Generate analysis"],
-      "/goals": ["Create a goal", "Goal progress"],
       "/debts": ["Calculate debt", "Check remaining debt"],
       "/recurring": ["Create recurring", "Check recurring"],
-      "/dashboard": ["Total net worth", "Cash flow", "Budget"],
+      "/dashboard": ["Cash flow", "Budget", "Transactions"],
     }
 
     const hints = followUpHints[meta.href] ?? ["Help", "Other features"]
@@ -689,7 +681,7 @@ async function POST_handler(userId: string, request: Request) {
   // Fallback.
   const defaultMessage =
     pro || admin
-      ? `I can help you find features in GrandWealth. Try asking about budgets, gold, stocks, savings, reports, dashboard, or transactions. Or type "help" to see all features. You're on ${plan}.`
+      ? `I can help you find features in GrandWealth. Try asking about budgets, gold, stocks, debts, reports, dashboard, or transactions. Or type "help" to see all features. You're on ${plan}.`
       : `I can help answer questions about GrandWealth. Try asking about the dashboard, transactions, or Pro features like budgets, gold, stocks, and reports. You're on ${plan}.`
   const newState: ChatState = { flow: "idle" }
   return jsonResponse(

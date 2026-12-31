@@ -175,11 +175,6 @@ export function Chatbot() {
                       onClick={handleQuickAction}
                     />
                     <QuickActionChip
-                      label="Add savings"
-                      href="/savings?add=1"
-                      onClick={handleQuickAction}
-                    />
-                    <QuickActionChip
                       label="Add stock"
                       href="/stocks?add=1"
                       onClick={handleQuickAction}

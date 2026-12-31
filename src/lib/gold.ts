@@ -1,7 +1,7 @@
 /**
  * Gold portfolio accounting — single source of truth.
  *
- * Every screen that values the user's gold (gold page, dashboard, net-worth
+ * Every screen that values the user's gold (gold page, dashboard,
  * history, AI analysis) must use the same convention so figures never drift
  * apart:
  *

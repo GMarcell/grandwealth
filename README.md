@@ -38,7 +38,7 @@ npm run test:e2e
 ```
 src/app
   (dashboard)/     Authenticated pages: transactions, budgets, gold, stocks,
-                   savings, goals, debts, recurring, analysis, settings, …
+                   debts, recurring, analysis, settings, …
   api/             Next.js route handlers (including /api/widget/data)
   app/             Landing page + root layout
 src/lib            Business logic, validation, Prisma client, auth, rate limits
@@ -55,31 +55,23 @@ e2e                Playwright end-to-end tests
 ### Budget months
 
 Budget months can start on any day (1–28), set in **Settings → Budget settings**.
-Every surface in the app (accounts, budgets, analysis, transactions, net worth)
-follows the same rule, so a mid-month start day never shows a transaction in
-the wrong month. Each budget month is named after the calendar month it
+Every surface in the app (wallets, budgets, analysis, transactions) follows
+the same rule, so a mid-month start day never shows a transaction in the wrong
+month. Each budget month is named after the calendar month it
 _ends_ in.
 
-### Net worth
+### Wallets and assets
 
-Net wealth = **gold value** + **stock value** + **savings** − **debt**.
-
-- Gold is valued at the latest market price whenever it can be fetched;
-  falls back to cost basis.
-- **Cash is not part of net wealth.** Cash on hand = the opening balance set in
-  **Settings → Cash on Hand** + recorded income − expenses − the net amount
-  moved into savings, gold, and stocks. The opening balance covers money that
-  existed before tracking began, so starting mid-stream no longer makes the
-  figure negative. Cash stays out of net wealth because it is reconstructed
-  from recorded activity rather than held as its own asset.
-- The dashboard shows the Total Net Wealth hero plus six KPI cards: income,
-  expenses, net cash flow, cash on hand, carried balance, and total assets
-  (gold + stocks + savings, net of debt).
-- Those savings/gold/stock movements are transfers between cash and assets —
-  they are not income or expenses.
-- Records marked **already owned** on the savings, gold, and stock forms are
-  counted as assets as-is. Use this for holdings you had before you started
-  tracking.
+- Wallet balances are derived from opening balances, transactions, gold buys and
+  sells, stock buys and sells, and transfers. They are never stored.
+- Cash on hand is the total of CASH-type wallets only.
+- Gold and stock buys and sells move money between wallets and assets. They are
+  not income or expenses.
+- Total Assets on the dashboard is gold value + stock value. Gold uses the live
+  market price when available, otherwise cost basis. Stocks use the current
+  price when stored, otherwise buy price.
+- Records marked **already owned** on the gold and stock forms are assets as-is
+  and do not affect wallet balances.
 
 ### Carry-over
 
@@ -101,14 +93,11 @@ Unused budget rolls into the next month. A month's _overall_ deficit (expenses
 | `budgets/plan` POST                 | 10      | 1 minute   |
 | `budgets/template` POST             | 10      | 1 minute   |
 | `budgets/ai-plan` POST              | 5       | 1 minute   |
-| `savings` GET / POST                | 60 / 20 | 1 minute   |
 | `gold` GET / POST                   | 60 / 20 | 1 minute   |
 | `stocks` GET / POST                 | 60 / 20 | 1 minute   |
 | `stocks/search` GET                 | 30      | 1 minute   |
 | `categories` GET / POST             | 60 / 20 | 1 minute   |
 | `recurring-transactions` GET / POST | 60 / 20 | 1 minute   |
-| `goals` POST                        | 30      | 1 minute   |
-| `goals/ai-plan` POST                | 5       | 1 minute   |
 | `loans` POST                        | 30      | 1 minute   |
 | `dividends` POST                    | 30      | 1 minute   |
 | `dividends/upcoming` GET            | 20      | 1 minute   |
@@ -195,7 +184,6 @@ compact JSON object:
   "remainingBudget": 120000,
   "totalBudgeted": 200000,
   "totalSpent": 80000,
-  "netWorth": 12345678,
   "updatedAt": "2026-08-14T00:00:00.000Z"
 }
 ```
@@ -212,13 +200,12 @@ compact JSON object:
    })
    const data = await response.json()
 
-   const netWorth = data.netWorth
    const netCashflow = data.netCashflow
    const remainingBudget = data.remainingBudget
 
-   const text = `${netWorth.toLocaleString()}   Net worth`
-   const detail = `${netCashflow >= 0 ? "+" : ""}${netCashflow.toLocaleString()}  this month`
-   const annotation = `${remainingBudget >= 0 ? "+" : ""}${remainingBudget.toLocaleString()}  left this month`
+   const text = `${netCashflow >= 0 ? "+" : ""}${netCashflow.toLocaleString()}  this month`
+   const detail = `${remainingBudget >= 0 ? "+" : ""}${remainingBudget.toLocaleString()}  left this month`
+   const annotation = ""
 
    Script.setWidgetProperty("title", "GrandWealth")
    Script.setWidgetProperty("text", text)
@@ -242,7 +229,6 @@ compact JSON object:
    - Header: `x-widget-token` = `PASTE_YOUR_TOKEN_HERE`
    - Method: `GET`
 5. Map the fields:
-   - `netWorth` → Number
    - `netCashflow` → Number
    - `remainingBudget` → Number
 6. Save, then **Done**. Add the widget to your home screen.
@@ -253,8 +239,8 @@ You can leave KWGT's built-in **Calculator** fields for each mapped number, or
 add an **HTML** widget that draws one line:
 
 ```html
-<div style="font-size:20px;font-weight:bold">Net worth Rp12.345.678</div>
-<div style="font-size:14px">This month +Rp150.000 &middot; Rp120.000 left</div>
+<div style="font-size:20px;font-weight:bold">This month +Rp150.000</div>
+<div style="font-size:14px">Rp120.000 left</div>
 ```
 
 **KWGT HTML widget** does not support JS, so you must pre-format each number

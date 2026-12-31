@@ -9,7 +9,7 @@ import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
  * Permanently deletes the authenticated user's account and all associated data.
  * The Prisma schema uses `onDelete: Cascade` on all user relations, so all
  * transactions, categories, budgets, gold deposits, stocks, recurring
- * transactions, bank savings, sessions, and accounts are removed automatically.
+ * transactions, sessions, and accounts are removed automatically.
  *
  * This action is irreversible.
  */

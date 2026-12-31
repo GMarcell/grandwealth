@@ -82,10 +82,9 @@ export async function applyDueRecurringTransactions(
 
   for (const recurring of due) {
     try {
-      // Each schedule is applied atomically: the transaction creation, the
-      // savings-goal credit, and the nextDate/active update all commit (or all
-      // roll back) together, so a partial failure can never double-materialize
-      // a transaction or double-credit a goal on the next run.
+      // Each schedule is applied atomically: the transaction creation and the
+      // nextDate/active update all commit (or all roll back) together, so a
+      // partial failure can never double-materialize a transaction on the next run.
       const result = await prisma.$transaction(async (tx) => {
         let cursor = new Date(recurring.nextDate)
         let createdForThis = 0
@@ -105,18 +104,6 @@ export async function applyDueRecurringTransactions(
               walletId: recurring.walletId,
             },
           })
-
-          // If the schedule is linked to a savings goal, credit the goal with
-          // the same amount (e.g. a monthly "savings transfer" item).
-          if (recurring.savingsGoalId) {
-            await tx.savingsGoal.updateMany({
-              where: {
-                id: recurring.savingsGoalId,
-                userId: recurring.userId,
-              },
-              data: { savedAmount: { increment: recurring.amount } },
-            })
-          }
 
           createdForThis++
           cursor = advanceRecurringDate(cursor, recurring.frequency)

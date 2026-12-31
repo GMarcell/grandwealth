@@ -12,7 +12,7 @@ import { getBudgetMonthKey } from "./budget-months"
  * not jump across a gap where the user wasn't budgeting that category.
  *
  * Carry-over is purely a budgeting figure: it is never added as income or a
- * transaction, so it does not affect net wealth / cash flow.
+ * transaction, so it does not affect wallet balances or cash flow.
  */
 
 export interface CarryOverBudgetInput {

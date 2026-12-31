@@ -66,9 +66,7 @@ async function GET_handler(userId: string) {
       budgets,
       goldDeposits,
       stocks,
-      bankSavings,
       loans,
-      savingsGoals,
       recurringTransactions,
       monthlyAnalyses,
       aiUsages,
@@ -76,6 +74,7 @@ async function GET_handler(userId: string) {
       wallets,
       transfers,
       stockSales,
+      walletEntries,
     ] = await Promise.all([
       prisma.transaction.findMany({
         where: { userId },
@@ -98,17 +97,9 @@ async function GET_handler(userId: string) {
         include: { dividends: { orderBy: { date: "asc" } } },
         orderBy: { date: "asc" },
       }),
-      prisma.bankSaving.findMany({
-        where: { userId },
-        orderBy: { date: "asc" },
-      }),
       prisma.loan.findMany({
         where: { userId },
         orderBy: { startDate: "asc" },
-      }),
-      prisma.savingsGoal.findMany({
-        where: { userId },
-        orderBy: { createdAt: "asc" },
       }),
       prisma.recurringTransaction.findMany({
         where: { userId },
@@ -147,6 +138,10 @@ async function GET_handler(userId: string) {
         where: { userId },
         orderBy: { date: "asc" },
       }),
+      prisma.walletEntry.findMany({
+        where: { wallet: { userId } },
+        orderBy: [{ date: "asc" }, { id: "asc" }],
+      }),
     ])
 
     const exportedAt = new Date()
@@ -160,9 +155,7 @@ async function GET_handler(userId: string) {
       budgets,
       goldDeposits,
       stocks,
-      bankSavings,
       loans,
-      savingsGoals,
       recurringTransactions,
       monthlyAnalyses,
       aiUsages,
@@ -170,6 +163,7 @@ async function GET_handler(userId: string) {
       wallets,
       transfers,
       stockSales,
+      walletEntries,
     }
 
     return new NextResponse(JSON.stringify(backup, null, 2), {

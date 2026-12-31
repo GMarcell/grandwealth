@@ -10,7 +10,6 @@ describe("computeNetWorthHistory", () => {
       transactions: [],
       goldDeposits: [],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 6,
@@ -33,7 +32,6 @@ describe("computeNetWorthHistory", () => {
       ],
       goldDeposits: [],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 3,
@@ -53,7 +51,6 @@ describe("computeNetWorthHistory", () => {
         { type: "SELL", weightGram: 2, totalAmount: 3_200_000, date: new Date(2026, 1, 5) },
       ],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: 2_000_000, // 2jt per gram
       months: 3,
@@ -71,7 +68,6 @@ describe("computeNetWorthHistory", () => {
         { type: "BUY", weightGram: 10, totalAmount: 15_000_000, date: new Date(2026, 0, 5) },
       ],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 2,
@@ -89,7 +85,6 @@ describe("computeNetWorthHistory", () => {
         { type: "SELL", weightGram: 4, totalAmount: 6_400_000, date: new Date(2026, 1, 5) }, // sold at 1.6jt/g
       ],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 2,
@@ -110,7 +105,6 @@ describe("computeNetWorthHistory", () => {
         { type: "SELL", weightGram: 10, totalAmount: 12_000_000, date: new Date(2026, 1, 5) },
       ],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 2,
@@ -128,7 +122,6 @@ describe("computeNetWorthHistory", () => {
         { type: "SELL", weightGram: 3, totalAmount: 3_600_000, date: new Date(2026, 1, 10) },
       ],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 3,
@@ -156,7 +149,6 @@ describe("computeNetWorthHistory", () => {
         },
       ],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: 2_000_000,
       months: 1,
@@ -183,7 +175,6 @@ describe("computeNetWorthHistory", () => {
           date: new Date(2026, 0, 5),
         },
       ],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 2,
@@ -199,7 +190,6 @@ describe("computeNetWorthHistory", () => {
       transactions: [],
       goldDeposits: [],
       stocks: [],
-      bankSavings: [],
       loans: [
         { startDate: new Date(2026, 1, 1), remainingBalance: 50_000_000 }, // Feb
       ],
@@ -222,7 +212,6 @@ describe("computeNetWorthHistory", () => {
       ],
       goldDeposits: [],
       stocks: [],
-      bankSavings: [],
       loans: [],
       goldPricePerGram: null,
       months: 2,
@@ -265,7 +254,6 @@ describe("computeNetWorthHistory", () => {
           walletId: "w1",
         },
       ],
-      bankSavings: [{ type: "DEPOSIT", amount: 3_000_000, date: new Date(2026, 0, 8) }],
       loans: [{ startDate: new Date(2026, 0, 1), remainingBalance: 4_000_000 }],
       goldPricePerGram: 2_000_000,
       months: 1,
@@ -273,17 +261,39 @@ describe("computeNetWorthHistory", () => {
     })
 
     // Wallet starts at 10jt and pays 2jt for gold and 1jt for the stock lot,
-    // leaving 7jt. The 3jt savings deposit is a separate asset record.
-    // assets = 7jt wallet + 2jt gold + 1jt stock + 3jt savings = 13jt,
-    // net worth = 13jt − 4jt debt = 9jt.
+    // leaving 7jt. assets = 7jt wallet + 2jt gold + 1jt stock = 10jt,
+    // net worth = 10jt − 4jt debt = 6jt.
     expect(history[0]).toMatchObject({
       cash: 7_000_000,
       gold: 2_000_000,
       stocks: 1_000_000,
-      savings: 3_000_000,
       debt: 4_000_000,
-      assets: 13_000_000,
-      total: 9_000_000,
+      assets: 10_000_000,
+      total: 6_000_000,
     })
+  })
+
+  it("includes dated wallet entries and archived wallets from their dates", () => {
+    const history = computeNetWorthHistory({
+      wallets: [
+        { id: "w1", type: "BANK", openingBalance: 0 },
+        { id: "w2", type: "BANK", openingBalance: 0, archived: true },
+      ],
+      transactions: [],
+      walletEntries: [
+        { amount: 3_000_000, walletId: "w2", date: new Date(2026, 0, 8) },
+        { amount: -1_000_000, walletId: "w2", date: new Date(2026, 1, 8) },
+      ],
+      goldDeposits: [],
+      stocks: [],
+      loans: [],
+      goldPricePerGram: null,
+      months: 3,
+      endDate: new Date(2026, 2, 15),
+    })
+
+    expect(history[0].wallets).toBe(3_000_000) // Jan: deposit counted
+    expect(history[1].wallets).toBe(2_000_000) // Feb: withdrawal counted
+    expect(history[2].wallets).toBe(2_000_000) // Mar: unchanged
   })
 })

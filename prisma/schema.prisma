@@ -60,7 +60,7 @@ model User {
   budgetStartDay        Int                    @default(1)
   // Global switch: when true, a budget's unused amount automatically carries
   // over to the next month. Purely a budgeting concept — it never creates
-  // income or transactions, so it does not affect net wealth.
+  // income or transactions, so it does not affect wallet balances.
   carryOverEnabled      Boolean                @default(true)
   // Global switch: when true, a month's OVERALL deficit (expenses > income)
   // carries as a negative balance into the next month's carried balance.
@@ -82,8 +82,6 @@ model User {
   budgets               Budget[]
   recurringTransactions RecurringTransaction[]
   monthlyAnalyses       MonthlyAnalysis[]
-  bankSavings           BankSaving[]
-  savingsGoals          SavingsGoal[]
   loans                 Loan[]
   dividends             Dividend[]
   accounts              Account[]
@@ -121,11 +119,25 @@ model Wallet {
   dividends      Dividend[]
   transfersFrom  Transfer[]             @relation("TransferFromWallet")
   transfersTo    Transfer[]             @relation("TransferToWallet")
+  entries        WalletEntry[]
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
 
   @@unique([userId, name])
   @@index([userId])
+}
+
+/// A dated wallet balance change that is not income or expense. Used for
+/// migrated savings movements so balances and history keep their original dates.
+model WalletEntry {
+  id        String   @id @default(cuid())
+  amount    Float
+  date      DateTime
+  walletId  String
+  wallet    Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([walletId, date])
 }
 
 /// A transfer between two wallets. `fee` is represented by one linked ADMIN_FEE
@@ -387,8 +399,6 @@ model RecurringTransaction {
   endDate       DateTime?
   nextDate      DateTime
   active        Boolean            @default(true)
-  savingsGoalId String?
-  savingsGoal   SavingsGoal?       @relation(fields: [savingsGoalId], references: [id], onDelete: SetNull)
   userId        String
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   walletId      String
@@ -396,49 +406,7 @@ model RecurringTransaction {
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
-  @@index([savingsGoalId])
   @@index([userId, walletId])
-}
-
-enum SavingType {
-  DEPOSIT
-  WITHDRAWAL
-}
-
-model BankSaving {
-  id           String     @id @default(cuid())
-  type         SavingType
-  accountName  String
-  amount       Float
-  date         DateTime   @default(now())
-  // Balance that already existed before tracking began: count it as savings,
-  // but don't treat it as cash leaving the tracked cash balance.
-  alreadyOwned Boolean    @default(false)
-  notes        String?
-  userId       String
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-
-  @@index([userId, date])
-  @@index([userId, accountName])
-  @@index([userId, notes])
-}
-
-model SavingsGoal {
-  id                    String                 @id @default(cuid())
-  name                  String
-  targetAmount          Float
-  savedAmount           Float                  @default(0)
-  targetDate            DateTime?
-  color                 String                 @default("#6366f1")
-  userId                String
-  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  recurringTransactions RecurringTransaction[]
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
-
-  @@index([userId])
 }
 
 model Loan {

@@ -562,7 +562,7 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">
                 Automatically roll each month&apos;s unused budget into the next month. This only
                 changes your budget limits — it never creates income or transactions, so it
-                doesn&apos;t affect net wealth.
+                doesn&apos;t change wallet balances.
               </p>
             </div>
             <Switch
@@ -970,8 +970,8 @@ export default function SettingsPage() {
               <p className="text-sm font-semibold text-red-800 dark:text-red-300">Delete Account</p>
               <p className="text-xs text-red-700 dark:text-red-400 mt-1">
                 Permanently delete your account and all associated data — transactions, categories,
-                budgets, gold holdings, stocks, recurring transactions, and bank savings. This
-                action cannot be undone.
+                budgets, gold holdings, stocks, and recurring transactions. This action cannot be
+                undone.
               </p>
             </div>
             <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
@@ -1001,7 +1001,6 @@ export default function SettingsPage() {
                       <li>All transactions and recurring transactions</li>
                       <li>All budgets and categories</li>
                       <li>Gold holdings and stock portfolio records</li>
-                      <li>Bank savings records</li>
                       <li>Monthly analysis reports</li>
                       <li>Your account and session</li>
                     </ul>

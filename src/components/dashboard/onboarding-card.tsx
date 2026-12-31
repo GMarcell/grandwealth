@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Check,
   CircleDollarSign,
-  Landmark,
   PiggyBank,
   Sparkles,
   X,
@@ -22,7 +21,6 @@ interface OnboardingCardProps {
   hasTransactions: boolean
   hasBudget: boolean
   hasInvestment: boolean
-  hasSavings: boolean
 }
 
 /**
@@ -35,7 +33,6 @@ export function OnboardingCard({
   hasTransactions,
   hasBudget,
   hasInvestment,
-  hasSavings,
 }: OnboardingCardProps) {
   // `null` means "not read yet". Starting hidden avoids rendering the card for
   // users who previously dismissed it and then popping it away after mount.
@@ -70,13 +67,6 @@ export function OnboardingCard({
       href: "/gold?add=1",
       icon: CircleDollarSign,
       done: hasInvestment,
-    },
-    {
-      label: "Add a savings account",
-      description: "Log deposits so they count toward your net worth.",
-      href: "/savings?add=1",
-      icon: Landmark,
-      done: hasSavings,
     },
   ]
 

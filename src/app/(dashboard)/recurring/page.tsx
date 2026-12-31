@@ -19,7 +19,6 @@ import {
   TrendingDown,
   ToggleLeft,
   ToggleRight,
-  Target,
   SkipForward,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -60,8 +59,6 @@ interface RecurringTransaction {
   endDate: string | null
   nextDate: string
   active: boolean
-  savingsGoalId: string | null
-  savingsGoalName: string | null
   walletId: string
   walletName: string | null
 }
@@ -77,7 +74,6 @@ type RecurringPayload = {
   startDate: string
   endDate: string | null
   nextDate: string
-  savingsGoalId: string | null
   walletId: string
 }
 
@@ -165,7 +161,6 @@ export default function RecurringPage() {
       startDate: new Date().toISOString().split("T")[0],
       endDate: "",
       nextDate: new Date().toISOString().split("T")[0],
-      savingsGoalId: "",
       walletId: "",
     },
   })
@@ -185,17 +180,6 @@ export default function RecurringPage() {
     queryKey: ["recurring-transactions"],
     queryFn: async () => {
       return apiGet<RecurringTransaction[]>("/api/recurring-transactions")
-    },
-  })
-
-  const { data: goals } = useQuery<
-    Array<{ id: string; name: string; targetAmount: number; savedAmount: number }>
-  >({
-    queryKey: ["goals"],
-    queryFn: async () => {
-      return apiGet<Array<{ id: string; name: string; targetAmount: number; savedAmount: number }>>(
-        "/api/goals",
-      )
     },
   })
 
@@ -296,7 +280,6 @@ export default function RecurringPage() {
       startDate: new Date().toISOString().split("T")[0],
       endDate: "",
       nextDate: new Date().toISOString().split("T")[0],
-      savingsGoalId: "",
       walletId: "",
     })
     setIsDialogOpen(false)
@@ -313,7 +296,6 @@ export default function RecurringPage() {
       startDate: new Date(item.startDate).toISOString().split("T")[0],
       endDate: item.endDate ? new Date(item.endDate).toISOString().split("T")[0] : "",
       nextDate: new Date(item.nextDate).toISOString().split("T")[0],
-      savingsGoalId: item.savingsGoalId ?? "",
       walletId: item.walletId,
     })
     setIsDialogOpen(true)
@@ -329,7 +311,6 @@ export default function RecurringPage() {
       startDate: new Date(data.startDate).toISOString(),
       endDate: data.endDate ? new Date(data.endDate).toISOString() : null,
       nextDate: new Date(data.nextDate).toISOString(),
-      savingsGoalId: data.savingsGoalId || null,
       walletId: data.walletId,
     }
 
@@ -544,35 +525,6 @@ export default function RecurringPage() {
                 <FormError errors={errors} name="walletId" />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="savingsGoalId">
-                  Savings goal <span className="text-xs text-muted-foreground">(optional)</span>
-                </Label>
-                <Controller
-                  name="savingsGoalId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="savingsGoalId">
-                        <SelectValue placeholder="No goal — just a transaction" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="">No goal</SelectItem>
-                        {(goals ?? []).map((g) => (
-                          <SelectItem key={g.id} value={g.id}>
-                            {g.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Each time this fires, the amount is also added to the selected goal&apos;s
-                  progress.
-                </p>
-              </div>
-
               <Button
                 type="submit"
                 className="w-full"
@@ -691,12 +643,6 @@ export default function RecurringPage() {
                           <Badge variant="secondary" className="text-[10px] leading-none shrink-0">
                             {frequencyLabel(r.frequency)}
                           </Badge>
-                          {r.savingsGoalId && r.savingsGoalName && (
-                            <Badge variant="profit" className="text-[10px] leading-none shrink-0">
-                              <Target className="h-2.5 w-2.5 mr-0.5" />
-                              {r.savingsGoalName}
-                            </Badge>
-                          )}
                           {!r.active && (
                             <Badge
                               variant="secondary"

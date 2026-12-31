@@ -113,8 +113,8 @@ export interface FeatureInfo {
 /** What each plan includes — used by the /upgrade page and docs. */
 export const PLAN_FEATURES: FeatureInfo[] = [
   {
-    name: "Dashboard & net worth",
-    description: "Cash flow, savings, wealth overview",
+    name: "Dashboard",
+    description: "Cash flow, wallets, and wealth overview",
     proOnly: false,
   },
   {
@@ -139,8 +139,8 @@ export const PLAN_FEATURES: FeatureInfo[] = [
     proOnly: true,
   },
   {
-    name: "Savings, goals & debts",
-    description: "Bank savings, savings goals, and loan tracking",
+    name: "Debts",
+    description: "Loan tracking",
     proOnly: true,
   },
   { name: "Reports", description: "Detailed monthly & yearly reports", proOnly: true },
@@ -163,11 +163,6 @@ export const PRO_PLUS_ONLY_FEATURES: FeatureInfo[] = [
     description: "Groq-built budget from last month's actual spending",
     proOnly: false,
   },
-  {
-    name: "AI goal planner",
-    description: "Groq plan to reach a savings goal by your deadline",
-    proOnly: false,
-  },
 ]
 
 /** Route prefixes that require an active Pro plan (or an admin account). */
@@ -178,8 +173,6 @@ export const PRO_ONLY_PATH_PREFIXES = [
   "/recurring",
   "/reports",
   "/analysis",
-  "/savings",
-  "/goals",
   "/debts",
 ]
 

@@ -50,7 +50,6 @@ const SCHEDULE = {
   endDate: null,
   nextDate: new Date(2026, 0, 15),
   active: true,
-  savingsGoalId: null,
 }
 
 function makeRequest(id: string): Request {
@@ -140,7 +139,6 @@ describe("POST /api/recurring-transactions/[id]/skip — advancing", () => {
     mockUpdate.mockImplementation(async (args: { data: Record<string, unknown> }) => ({
       ...SCHEDULE,
       ...args.data,
-      savingsGoal: null,
     }))
 
     const res = await callSkip()
@@ -166,7 +164,6 @@ describe("POST /api/recurring-transactions/[id]/skip — advancing", () => {
     mockUpdate.mockImplementation(async (args: { data: Record<string, unknown> }) => ({
       ...SCHEDULE,
       ...args.data,
-      savingsGoal: null,
     }))
 
     const res = await callSkip()

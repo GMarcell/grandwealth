@@ -44,7 +44,6 @@ export const metadata: Metadata = {
     "investment portfolio",
     "stock portfolio",
     "gold investment",
-    "savings goals",
     "financial dashboard",
     "money management",
     "budget planner",

@@ -4,7 +4,7 @@ import { requirePro } from "@/lib/auth-guard"
 export const metadata: Metadata = {
   title: "Debts & Loans",
   description:
-    "Track loans and installments so your net wealth always reflects your true liabilities.",
+    "Track loans and installments so your financial picture includes your liabilities.",
 }
 
 export default async function DebtsLayout({ children }: { children: React.ReactNode }) {

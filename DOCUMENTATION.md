@@ -1,8 +1,8 @@
 # GrandWealth — Project Documentation
 
 GrandWealth is a full-stack personal wealth management dashboard for tracking
-cash flow, budgets, savings, goals, debts, gold, stocks, dividends, and
-recurring transactions in one place. The interface is English-only, amounts are
+cash flow, budgets, debts, gold, stocks, dividends, and recurring
+transactions in one place. The interface is English-only, amounts are
 shown in IDR, and stock symbols default to the Indonesian exchange (IDX).
 
 It is built as a Next.js App Router application with PostgreSQL, Prisma,
@@ -78,9 +78,9 @@ and the admin "potential MRR" figure, not for billing. A free trial lasts
 
 | Plan / role   | What it unlocks                                                                                                                                                                                                              |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Free**      | Dashboard and net worth view, wallets and transfers, transactions, categories, settings, JSON backup, deterministic in-app assistant commands                                                                                 |
-| **Pro**       | Everything in Free, plus budgets, recurring transactions, reports, savings, goals, debts, gold, stocks and stock sales, dividends, AI monthly analysis, and free-form AI chat. Pro is capped at **5 Groq invocations per calendar month** |
-| **Pro+**      | Everything in Pro, plus the AI budget planner and AI goal planner. Groq usage is unlimited                                                                                                                                   |
+| **Free**      | Dashboard, wallets and transfers, transactions, categories, settings, JSON backup, deterministic in-app assistant commands                                                                                                    |
+| **Pro**       | Everything in Free, plus budgets, recurring transactions, reports, debts, gold, stocks and stock sales, dividends, AI monthly analysis, and free-form AI chat. Pro is capped at **5 Groq invocations per calendar month**          |
+| **Pro+**      | Everything in Pro, plus the AI budget planner. Groq usage is unlimited                                                                                                                                                       |
 | **Admin**     | Admin console and interactive access to Pro and Pro+ features, including unlimited Groq usage, independent of the paid `plan` field                                                                                          |
 | **Suspended** | Cannot sign in, load dashboard pages, or call authenticated APIs |
 
@@ -103,20 +103,22 @@ Entitlement rules live in `src/lib/subscription.ts`:
 
 AI monthly analysis and free-form chat are available to Pro, Pro+, and admins;
 Pro users consume the shared 5-call monthly quota. The AI **budget planner**
-(`/api/budgets/ai-plan`) and **goal planner** (`/api/goals/ai-plan`) require
-Pro+ or admin. The deterministic budget planner (`/api/budgets/plan`) and
+(`/api/budgets/ai-plan`) requires Pro+ or admin. The deterministic budget planner (`/api/budgets/plan`) and
 template are Pro features and do not call Groq.
 
 ## Features
 
 ### Dashboard and reports
 
-- Total Net Wealth hero plus KPI cards for income, expenses, net cash flow,
-  cash on hand, carried balance, and total assets.
-- Wallet balances are part of net worth, and Cash on Hand is the CASH-wallet
+- KPI cards for income, expenses, net cash flow, cash on hand, carried balance,
+  and total assets.
+- Total net wealth = wallets + gold + stocks − debt.
+- Monthly net worth history chart for the last 12 months, including archived
+  wallets. Wallet entries count from their dates.
+- Wallet balances are shown on the wallets page. Cash on Hand is the CASH-wallet
   subtotal.
-- Monthly cash flow chart for the last 13 budget months, wealth breakdown,
-  and a reconstructed net-worth history.
+- Monthly cash flow chart for the last 13 budget months and wealth breakdown
+  for gold and stocks.
 - Budget summary with rollover, remaining amounts, over-budget and near-limit
   indicators; 50/30/20 breakdown for the current budget month.
 - Latest completed AI monthly analysis, recent transactions, and quick links.
@@ -160,24 +162,18 @@ template are Pro features and do not call Groq.
 ### Recurring transactions
 
 - Weekly, monthly, or yearly income/expense schedules with start date, optional
-  end date, next occurrence, active flag, and optional link to a savings goal.
+  end date, next occurrence, and active flag.
 - The daily cron materializes every due occurrence (including missed ones) in
-  one database transaction per schedule and advances `nextDate`. If a schedule
-  is linked to a goal, each occurrence increments the goal's `savedAmount`.
+  one database transaction per schedule and advances `nextDate`.
 - Schedules are deactivated once the next occurrence passes `endDate`.
 - **Skip next** advances `nextDate` by one interval without creating a
   transaction; it deactivates the schedule if that moves past `endDate`.
 - Recurring automation is skipped for users without an active Pro/Pro+ plan.
 
-### Savings, goals, and debts
+### Debts
 
-- **Bank savings:** deposits and withdrawals per named account; total savings
-  is deposits minus withdrawals. Supports `alreadyOwned` opening balances.
-- **Savings goals:** name, target amount, saved amount, optional target date
-  and color; manual contributions/withdrawals and linked recurring deposits.
 - **Loans/debts:** name, principal, remaining balance, optional interest rate
-  and monthly payment, start date, notes. Total remaining balance reduces net
-  worth.
+  and monthly payment, start date, notes.
 
 ### Wallets and transfers
 
@@ -185,7 +181,8 @@ template are Pro features and do not call Groq.
   balance, and an archived flag. Balances are calculated from records, never
   stored.
 - A wallet balance = opening balance + income − expenses − gold buys + gold
-  sells − stock buys + stock sale proceeds + transfers in − transfers out.
+  sells − stock buys + stock sale proceeds + transfers in − transfers out +
+  wallet entries.
 - Transactions, recurring schedules, gold records, stock buys, stock sales,
   and dividends each belong to a wallet. The wallet can be changed on edit.
 - Transfers move money between two different wallets. A fee creates one linked
@@ -244,8 +241,8 @@ template are Pro features and do not call Groq.
 
 - **JSON backup:** Settings → Download backup calls `GET /api/user/export` and
   downloads `grandwealth-backup-YYYY-MM-DD.json` (`formatVersion: 1`). It
-  contains profile/plan/preference fields, wallets, transfers, stock sales, and
-  financial records, and excludes passwords, auth tables, idempotency keys, and
+  contains profile/plan/preference fields, wallets, wallet entries, transfers,
+  stock sales, and financial records, and excludes passwords, auth tables, idempotency keys, and
   alert bookkeeping. Export is one-way; there is no restore/import flow for the
   backup.
 - **Offline/PWA:** a web app manifest and service worker provide installability
@@ -286,8 +283,7 @@ Implemented in `src/lib/budget-months.ts`.
 
 ### Wallets and Cash on hand
 
-Implemented in `src/lib/wallets.ts` and used by the dashboard, wallets page, and
-net-worth history.
+Implemented in `src/lib/wallets.ts` and used by the dashboard and wallets page.
 
 ```text
 Wallet balance =
@@ -296,32 +292,21 @@ Wallet balance =
   − gold buys + gold sells
   − stock buys + stock sale proceeds
   + transfers in − transfers out
+  + wallet entries
 ```
 
 - Each wallet has an opening balance that covers money that existed before
   tracking began.
+- Wallet entries are dated wallet balance changes that are not income or
+  expense. They are created by the savings-to-wallet migration, included in
+  backup export, and deleted with their wallet and user.
+- Net worth = wallets (active and archived) + gold + stocks − debt. History
+  adds each wallet entry from its date, so past balances stay correct.
 - Transfer fees are linked `ADMIN_FEE` expense transactions in the source
   wallet, so only the fee counts as an expense.
-- Records marked `alreadyOwned` are assets and do not affect wallet balances.
+- Records marked `alreadyOwned` are assets and do not affect wallet balances,
+  except migrated savings balances that now sit in their own bank wallets.
 - Cash on hand is the total balance of CASH-type wallets only.
-
-### Net worth
-
-Implemented in `src/lib/wealth-history.ts` and the dashboard/net-worth APIs.
-
-```text
-Net Worth = wallet balances + gold value + stock value + savings − debt
-```
-
-- Gold value uses held weight × current price per gram when available, otherwise
-  the cost basis of held gold.
-- Stock value uses `quantity × (currentPrice × 100)` when a current price is
-  stored, otherwise `quantity × buyPrice` (buy price is per lot).
-- Savings is cumulative deposits minus withdrawals; debt is the sum of loan
-  remaining balances for loans started by the point in time.
-- Cash is intentionally excluded. The net-worth history series reconstructs
-  each budget month's cutoff values from records dated on or before that
-  month's end.
 
 ### Carry-over and 50/30/20
 
@@ -444,16 +429,16 @@ Business-logic modules worth knowing:
 | `budget-months.ts`                                    | Budget-cycle keys, ranges, labels, completed-month helpers      |
 | `budget-carry-over.ts`                                | Compounded per-category rollover chains and spent-by-month maps |
 | `monthly-balance.ts`                                  | Overall monthly surplus/deficit carry chain                     |
-| `wallets.ts`                                          | Wallet balance, total balance, and cash-on-hand calculations    |
+| `wallets.ts`                                          | Wallet balance, total balance, cash-on-hand, and entry logic    |
+| `wealth-history.ts`                                   | Month-by-month net worth history from wallets, gold, stock, debt|
 | `wallet-access.ts`                                    | Wallet ownership checks, write guards, default wallet lookup    |
 | `stocks.ts`                                           | Stock buy/sell accounting, sales, and oversell validation       |
-| `wealth-history.ts`                                   | Historical net-worth series                                     |
 | `gold.ts`                                             | Gold portfolio cost-basis accounting and oversell validation    |
 | `prices.ts`                                           | Yahoo Finance gold/stock price fetching                         |
 | `dividends.ts`                                        | Dividend history, cadence inference, projections                |
 | `budget-planner.ts`                                   | Deterministic budget plan from prior spending                   |
 | `budget-template.ts`                                  | 50/30/20 allocation helper                                      |
-| `budget-ai.ts`, `goal-ai.ts`                          | Groq budget and goal plans                                      |
+| `budget-ai.ts`                                        | Groq budget plans                                               |
 | `analysis-generator.ts`                               | Monthly analysis snapshot, Groq prompt, persistence             |
 | `chat-ai.ts`                                          | Groq chat reply and compact financial snapshot                  |
 | `ai-usage-quota.ts`                                   | Shared monthly Groq quota                                       |
@@ -475,6 +460,7 @@ model relates to `User` with `onDelete: Cascade`.
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `User`                                    | Account, `role` (`USER`/`ADMIN`), `plan` (`FREE`/`PRO`/`PRO_PLUS`), subscription status/period, `isTrial`, `suspended`, `budgetStartDay`, carry-over and alert settings |
 | `Wallet`                                  | User-owned money account: name, `type` (`CASH`/`BANK`/`EWALLET`), opening balance, archived flag; unique per user and name                                                                     |
+| `WalletEntry`                             | Dated wallet balance change that is not income or expense: signed `amount`, `date`, `walletId`; deleted with its wallet and user                                                          |
 | `Transfer`                                | Moves `amount` between two wallets; optional `fee` is one linked `ADMIN_FEE` expense transaction in the source wallet                                                                        |
 | `StockSale`                               | Stock sell record: symbol, name, lots, price per lot, date, notes, wallet                                                                                                                      |
 | `TrialRequest`                            | User's trial request: `status` (`PENDING`/`APPROVED`/`DECLINED`), message, decision note, deciding admin id/time                                                                              |
@@ -485,9 +471,7 @@ model relates to `User` with `onDelete: Cascade`.
 | `GoldDeposit`                             | `BUY`/`SELL`, weight in grams, price per gram, total amount, date, `alreadyOwned`, notes                                                                                                      |
 | `Stock`                                   | Symbol, name, quantity in lots, buy price per lot, optional current price and update time, date, `alreadyOwned`, notes                                                                        |
 | `Dividend`                                | Dividend amount, date, notes, linked to a stock and user                                                                                                                                      |
-| `BankSaving`                              | `DEPOSIT`/`WITHDRAWAL`, account name, amount, date, `alreadyOwned`, notes                                                                                                                     |
-| `SavingsGoal`                             | Name, target amount, saved amount, target date, color                                                                                                                                         |
-| `RecurringTransaction`                    | Recurring income/expense schedule: type, category, amount, description, frequency, start/end/next date, active flag, optional savings goal link                                               |
+| `RecurringTransaction`                    | Recurring income/expense schedule: type, category, amount, description, frequency, start/end/next date, active flag                                                                         |
 | `Loan`                                    | Name, principal, remaining balance, optional interest rate/monthly payment, start date, notes                                                                                                 |
 | `AiUsage`                                 | One row per user per `YYYY-MM` month in which a Groq call was consumed; unique `(userId, monthKey)`                                                                                           |
 | `AlertSend`                               | Deduplication keys for sent email alerts (`bill:…` or `budget:…`); unique `(userId, key)`                                                                                                     |
@@ -495,7 +479,7 @@ model relates to `User` with `onDelete: Cascade`.
 | `Account`, `Session`, `VerificationToken` | NextAuth/Prisma adapter authentication tables                                                                                                                                                 |
 
 Enums: `Role`, `Plan`, `SubscriptionStatus`, `TrialRequestStatus`,
-`TransactionType`, `RuleType`, `GoldType`, `RecurringFrequency`, `SavingType`.
+`TransactionType`, `RuleType`, `GoldType`, `RecurringFrequency`.
 
 ## API reference
 
@@ -544,7 +528,6 @@ All endpoints return JSON unless noted. Access labels:
 | Method | Endpoint         | Access | Purpose                                                               |
 | ------ | ---------------- | ------ | --------------------------------------------------------------------- |
 | `GET`  | `/api/dashboard` | User   | Aggregated dashboard payload (KPIs, charts, budget, 50/30/20, recent) |
-| `GET`  | `/api/net-worth` | User   | Net-worth history series; `months` clamped to 3–36 (default 12)       |
 | `GET`  | `/api/forecast`  | Pro    | 30-day recurring cash-flow projection                                 |
 | `GET`  | `/api/reports`   | Pro    | Report data for a selected period                                     |
 | `GET`  | `/api/health`    | Public | Database/auth/env health check; 200 when healthy, 503 when degraded   |
@@ -580,17 +563,10 @@ All endpoints return JSON unless noted. Access labels:
 | `PATCH/DELETE` | `/api/recurring-transactions/[id]`      | Pro    | Update or delete a schedule                                    |
 | `POST`         | `/api/recurring-transactions/[id]/skip` | Pro    | Skip the next occurrence                                       |
 
-### Savings, goals, debts, gold, and stocks
+### Debts, gold, and stocks
 
 | Method              | Endpoint                    | Access | Purpose                                               |
 | ------------------- | --------------------------- | ------ | ----------------------------------------------------- |
-| `GET`               | `/api/savings`              | Pro    | List savings activity and summary                     |
-| `POST`              | `/api/savings`              | Pro    | Record a deposit/withdrawal                           |
-| `PATCH/DELETE`      | `/api/savings/[id]`         | Pro    | Update or delete a saving record                      |
-| `GET`               | `/api/goals`                | Pro    | List savings goals                                    |
-| `POST`              | `/api/goals`                | Pro    | Create a goal                                         |
-| `PATCH/POST/DELETE` | `/api/goals/[id]`           | Pro    | Update, contribute to/withdraw from, or delete a goal |
-| `POST`              | `/api/goals/ai-plan`        | Pro+   | Groq plan to reach a goal by a deadline               |
 | `GET`               | `/api/loans`                | Pro    | List loans/debts                                      |
 | `POST`              | `/api/loans`                | Pro    | Create a loan                                         |
 | `PATCH/DELETE`      | `/api/loans/[id]`           | Pro    | Update, pay down, or delete a loan                    |
@@ -613,6 +589,7 @@ All endpoints return JSON unless noted. Access labels:
 | Method          | Endpoint                    | Access | Purpose                                              |
 | --------------- | --------------------------- | ------ | ---------------------------------------------------- |
 | `GET`           | `/api/wallets`              | User   | List wallets with balances, total balance, cash      |
+| `GET`           | `/api/net-worth`            | User   | Month-by-month net worth history                     |
 | `POST`          | `/api/wallets`              | User   | Create a wallet                                      |
 | `PATCH`         | `/api/wallets/[id]`         | User   | Update or archive a wallet                           |
 | `GET`           | `/api/transfers`            | User   | List recent transfers                                |
@@ -831,7 +808,7 @@ Response (`200 OK`, deterministic Free response):
 ```json
 {
   "kind": "help",
-  "message": "GrandWealth has two free features:\n\n• [Dashboard & net worth](/dashboard)\n• [Transactions](/transactions)\n\nFor features like budgets, gold, stocks, and reports, you can upgrade to Pro. Type a feature name to try opening it.",
+  "message": "GrandWealth has two free features:\n\n• [Dashboard](/dashboard)\n• [Transactions](/transactions)\n\nFor features like budgets, gold, stocks, and reports, you can upgrade to Pro. Type a feature name to try opening it.",
   "suggestions": ["What is Pro?", "Upgrade", "Dashboard", "Transactions"],
   "_state": {
     "flow": "help"
@@ -909,13 +886,10 @@ an in-memory, per-instance store.
 | `GET` / `POST /api/gold`                     | 60 / 20 | 1 minute   |
 | `GET` / `POST /api/stocks`                   | 60 / 20 | 1 minute   |
 | `GET /api/stocks/search`                     | 30      | 1 minute   |
-| `GET` / `POST /api/savings`                  | 60 / 20 | 1 minute   |
 | `GET` / `POST /api/recurring-transactions`   | 60 / 20 | 1 minute   |
 | `POST /api/recurring-transactions/[id]/skip` | 30      | 1 minute   |
 | `GET /api/dividends/upcoming`                | 20      | 1 minute   |
 | `POST /api/dividends`                        | 30      | 1 minute   |
-| `POST /api/goals`                            | 30      | 1 minute   |
-| `POST /api/goals/ai-plan`                    | 5       | 1 minute   |
 | `POST /api/loans`                            | 30      | 1 minute   |
 | `POST /api/analysis` (regenerate)            | 3       | 1 minute   |
 | `POST /api/chat` (Groq calls)                | 15      | 1 minute   |
@@ -969,7 +943,6 @@ Groq-powered features:
 
 - monthly analysis generation/regeneration (`/api/analysis` and the cron),
 - AI budget planner (`/api/budgets/ai-plan`),
-- AI goal planner (`/api/goals/ai-plan`),
 - free-form replies in the in-app assistant (`/api/chat`).
 
 Quota behavior (`src/lib/ai-usage-quota.ts`):

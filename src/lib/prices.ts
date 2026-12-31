@@ -60,7 +60,7 @@ let cachedGoldPrice: { value: GoldPriceResult; expiresAt: number } | null = null
  * Uses GC=F (Gold Futures) for the gold price and IDR=X for USD/IDR exchange rate.
  *
  * @param options.maxAgeMs Reuse the last successful quote while it is younger
- *   than this. Read paths (dashboard, net worth) pass a few minutes so a page
+ *   than this. Read paths (dashboard, gold page) pass a few minutes so a page
  *   load never blocks on Yahoo Finance; the price cron passes nothing and
  *   always fetches live.
  */
