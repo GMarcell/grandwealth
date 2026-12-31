@@ -72,8 +72,8 @@ Subscription state is read from the database on each request, not trusted from t
 
 ### Wallets and transfers
 - A user can create wallets of type CASH, BANK, or EWALLET with a name and opening balance.
-- Balances are computed from records: opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transferred in − transferred out − transfer fees + wallet entries.
-- Transactions, recurring schedules, gold records, stock buys, stock sales, and dividends belong to a wallet. The wallet can be changed or the record edited, and balances update automatically.
+- Balances are computed from wallet-money records: opening balance + income − expenses + transferred in − transferred out + wallet entries. Transactions are the source of truth for money; linked gold and stock transactions carry the cash effect exactly once.
+- Transactions, recurring schedules, gold records, stock buys, stock sales, and dividends belong to a wallet. Linked asset transactions are created, edited, and deleted with their asset records; `alreadyOwned` records create no cash transaction.
 - Transfers move money between two different wallets. A transfer fee creates one linked `ADMIN_FEE` expense transaction in the source wallet, so only the fee counts as an expense.
 - A wallet can be archived only when its balance is zero. Archived wallets cannot receive new records.
 - The default Bank wallet is created on registration and migration.
@@ -127,6 +127,7 @@ Subscription state is read from the database on each request, not trusted from t
 - Yahoo Finance symbols use the `.JK` suffix for IDX tickers unless the stored symbol already contains a dot.
 - Prices are per share and multiplied by 100 per lot for valuation.
 - Sells are recorded separately with symbol, lots, price per lot, date, wallet, and notes. Average-cost accounting uses buys and sells; overselling is rejected.
+- New stock buys create one linked wallet expense and stock sales create one linked wallet income. Existing unlinked records remain unchanged.
 - Prices are refreshed manually through the stocks page and API and by the scheduled cron for active Pro or Pro+ accounts.
 - Dividends are recorded per stock and paid into a chosen wallet as a linked income transaction.
 - Upcoming dividend estimates infer payment cadence from Yahoo Finance history and project a calendar. Estimates are skipped when data is missing or stale.
@@ -145,7 +146,7 @@ Subscription state is read from the database on each request, not trusted from t
 - JSON backup: Settings → Download backup calls `GET /api/user/export` and downloads `grandwealth-backup-YYYY-MM-DD.json` with `formatVersion: 1`. It includes wallet entries.
 - It contains profile, plan, preference fields, and financial records.
 - It excludes passwords, auth tables, idempotency keys, and alert bookkeeping.
-- Export is one-way. There is no restore or import flow for the backup.
+- Backup restore is not implemented. Transaction CSV import is supported separately; it is not a full backup restore.
 - Offline and PWA: a web app manifest and service worker provide installability and an offline page.
 - Client mutations use `apiMutate`, which attaches a unique `Idempotency-Key`.
 - Network failures queue the write in `localStorage`. On reconnect, the queue replays.
@@ -177,7 +178,7 @@ Subscription state is read from the database on each request, not trusted from t
 
 ### Cash on hand and wallets
 - Each wallet has an opening balance that covers money that existed before tracking began.
-- A wallet balance = opening balance + income − expenses − gold buys + gold sells − stock buys + stock sale proceeds + transfers in − transfers out + wallet entries.
+- A wallet balance = opening balance + transaction income − transaction expenses + transfers in − transfers out + wallet entries. Gold and stock records do not change wallet balances directly.
 - Net worth = wallets (active and archived) + gold + stocks − debt. History counts each wallet entry from its date.
 - Wallet entries are dated wallet balance changes that are not income or expenses. They keep the dates of migrated savings movements.
 - Transfer fees appear as a linked `ADMIN_FEE` expense in the source wallet.
@@ -417,7 +418,7 @@ Useful commands:
 - Subscription state is managed manually by administrators today. There is no online checkout or payment gateway.
 - Prices in `src/lib/subscription.ts` (`PRO_PRICE_IDR = 39,000` and `PRO_PLUS_PRICE_IDR = 79,000`) are used for display and the admin "potential MRR" figure, not for billing.
 - A free trial lasts `PRO_TRIAL_DAYS = 30` days.
-- The backup export is one-way. There is no restore or import flow.
+- Backup export is available, but full backup restore is not implemented. Transaction CSV import is available separately.
 
 ---
 
